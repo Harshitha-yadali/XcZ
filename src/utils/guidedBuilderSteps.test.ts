@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   getGuidedSteps, validateGuidedStep, isStepOptional, createEmptyResume,
-  normalizeDraft, flattenTextOptions, mergeSkillOptions,
+  normalizeDraft, flattenTextOptions, mergeSkillOptions, withHttps, toTitleCase, mergeSkillLists,
 } from './guidedBuilderSteps';
 
 const base = () => createEmptyResume();
@@ -18,6 +18,14 @@ describe('getGuidedSteps', () => {
     const e = getGuidedSteps('experienced');
     expect(e.indexOf('work_experience')).toBeLessThan(e.indexOf('education'));
     expect([...e].sort()).toEqual([...getGuidedSteps('fresher')].sort());
+  });
+  it('asks for the objective/summary only after the main sections, so AI has facts to use', () => {
+    for (const t of ['fresher', 'student', 'experienced'] as const) {
+      const s = getGuidedSteps(t);
+      for (const main of ['education', 'projects', 'skills', 'work_experience'] as const) {
+        expect(s.indexOf(main)).toBeLessThan(s.indexOf('objective_summary'));
+      }
+    }
   });
   it('returns a stable array (no new reference per call)', () => {
     expect(getGuidedSteps('student')).toBe(getGuidedSteps('student'));
@@ -99,5 +107,33 @@ describe('AI option shaping', () => {
   it('merges one-skill options into a single deduplicated list', () => {
     expect(mergeSkillOptions([['Python'], ['SQL'], ['Python']])).toEqual([['Python', 'SQL']]);
     expect(mergeSkillOptions([['a', 'b'], ['c', 'd']])).toEqual([['a', 'b'], ['c', 'd']]);
+  });
+});
+
+describe('withHttps', () => {
+  it('adds https:// once and leaves full or empty links alone', () => {
+    expect(withHttps('linkedin.com/in/a')).toBe('https://linkedin.com/in/a');
+    expect(withHttps('https://linkedin.com/in/a')).toBe('https://linkedin.com/in/a');
+    expect(withHttps('HTTP://x.com ')).toBe('HTTP://x.com');
+    expect(withHttps('  ')).toBe('');
+  });
+});
+
+describe('toTitleCase', () => {
+  it('capitalizes first letters but keeps acronyms and mixed case as typed', () => {
+    expect(toTitleCase('B.Tech in Electronics and Communication Engineering (ECE)'))
+      .toBe('B.Tech in Electronics and Communication Engineering (ECE)');
+    expect(toTitleCase('IoT plant watering system with ESP32')).toBe('IoT Plant Watering System with ESP32');
+    expect(toTitleCase('software engineer at TCS')).toBe('Software Engineer at TCS');
+    expect(toTitleCase('kite labs pvt ltd')).toBe('Kite Labs Pvt. Ltd.');
+  });
+});
+
+describe('mergeSkillLists', () => {
+  it('splits typed comma lists and drops duplicates without losing typed skills', () => {
+    expect(mergeSkillLists(['C, Python, React, SQL'], ['C', 'python', 'React', 'Git']))
+      .toEqual(['C', 'Python', 'React', 'SQL', 'Git']);
+    expect(mergeSkillLists(['Java, Spring Boot'], ['Docker'])).toEqual(['Java', 'Spring Boot', 'Docker']);
+    expect(mergeSkillLists([], [])).toEqual([]);
   });
 });

@@ -6,14 +6,16 @@ export type GuidedStep =
   | 'projects' | 'skills' | 'certifications' | 'additional_sections' | 'review' | 'final_resume';
 
 // Freshers and students lead with education, projects and skills; work experience
-// (internships) comes later and is optional for them.
+// (internships) comes later and is optional for them. The objective/summary comes
+// after the main sections so "Generate with AI" has real facts to work from
+// (asked first, it could only produce generic, made-up text).
 const FRESHER_STEPS: GuidedStep[] = [
-  'experience_level', 'profile', 'objective_summary', 'education', 'projects', 'skills',
-  'work_experience', 'certifications', 'additional_sections', 'review', 'final_resume',
+  'experience_level', 'profile', 'education', 'projects', 'skills', 'work_experience',
+  'objective_summary', 'certifications', 'additional_sections', 'review', 'final_resume',
 ];
 const EXPERIENCED_STEPS: GuidedStep[] = [
-  'experience_level', 'profile', 'objective_summary', 'work_experience', 'skills', 'projects',
-  'education', 'certifications', 'additional_sections', 'review', 'final_resume',
+  'experience_level', 'profile', 'work_experience', 'skills', 'projects', 'education',
+  'objective_summary', 'certifications', 'additional_sections', 'review', 'final_resume',
 ];
 
 export const getGuidedSteps = (userType: UserType): GuidedStep[] =>
@@ -120,4 +122,90 @@ export const mergeSkillOptions = (options: string[][]): string[][] => {
     return [Array.from(new Set(options.map((o) => asText(o[0]).trim()).filter(Boolean)))];
   }
   return options;
+};
+
+/** Adds https:// to a typed profile link (run on blur, not per keystroke). */
+export const withHttps = (v: string): string => {
+  const t = v.trim();
+  return !t || /^https?:\/\//i.test(t) ? t : `https://${t}`;
+};
+
+/**
+ * Format text to professional title case
+ * Handles special cases like company names, job titles, and dates
+ */
+export const toTitleCase = (text: string): string => {
+  if (!text) return text;
+  
+  // Words that should stay lowercase (unless at start)
+  const lowercaseWords = ['a', 'an', 'the', 'and', 'but', 'or', 'for', 'nor', 'on', 'at', 'to', 'by', 'of', 'in', 'with'];
+  
+  // Special case mappings for tech terms and common company names
+  const specialCases: { [key: string]: string } = {
+    'ai': 'AI',
+    'ml': 'ML',
+    'api': 'API',
+    'ui': 'UI',
+    'ux': 'UX',
+    'qa': 'QA',
+    'hr': 'HR',
+    'ceo': 'CEO',
+    'cto': 'CTO',
+    'cfo': 'CFO',
+    'vp': 'VP',
+    'svp': 'SVP',
+    'evp': 'EVP',
+    'llc': 'LLC',
+    'inc': 'Inc.',
+    'ltd': 'Ltd.',
+    'pvt': 'Pvt.',
+    'usa': 'USA',
+    'uk': 'UK',
+    'ios': 'iOS',
+    'aws': 'AWS',
+    'gcp': 'GCP',
+    'sql': 'SQL',
+    'css': 'CSS',
+    'html': 'HTML',
+    'php': 'PHP',
+    'seo': 'SEO',
+    'saas': 'SaaS',
+    'paas': 'PaaS',
+    'iaas': 'IaaS',
+    'devops': 'DevOps',
+    'devsecops': 'DevSecOps',
+  };
+  
+  return text
+    .split(' ')
+    .map((word, index) => {
+      const lowerWord = word.toLowerCase();
+      
+      // Check for special cases first
+      if (specialCases[lowerWord]) {
+        return specialCases[lowerWord];
+      }
+      
+      // Keep lowercase words lowercase (except at start)
+      if (index > 0 && lowercaseWords.includes(lowerWord)) {
+        return lowerWord;
+      }
+      
+      // Capitalize the first letter only; keep the rest as typed (B.Tech, IIT, ECE, IoT, TCS).
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(' ');
+};
+
+/**
+ * Adds AI-suggested skills to what the user typed. Typed entries are often one
+ * comma-separated string ("C, Python, SQL"), so split before de-duplicating
+ * (case-insensitive), or the AI's "C", "Python" show up twice.
+ */
+export const mergeSkillLists = (existing: unknown[], added: unknown[]): string[] => {
+  const seen = new Set<string>();
+  return [...existing, ...added]
+    .flatMap((s) => asText(s).split(','))
+    .map((s) => s.trim())
+    .filter((s) => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
 };

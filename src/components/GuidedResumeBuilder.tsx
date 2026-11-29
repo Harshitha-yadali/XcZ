@@ -42,7 +42,7 @@ import { ExportButtons } from './ExportButtons';
 import { ExportOptionsModal } from './ExportOptionsModal'; // Import the new modal component
 import {
   GuidedStep, getGuidedSteps, STEP_LABELS, asText, isStepOptional, validateGuidedStep,
-  createEmptyResume, normalizeDraft, flattenTextOptions, mergeSkillOptions,
+  createEmptyResume, normalizeDraft, flattenTextOptions, mergeSkillOptions, withHttps, toTitleCase, mergeSkillLists,
 } from '../utils/guidedBuilderSteps';
 
 const DRAFT_KEY = 'guidedResumeBuilder_draft';
@@ -68,74 +68,6 @@ const loadSavedDraft = (): { resume: ResumeData | null; userType: UserType | nul
 };
 
 // src/components/ResumeOptimizer.tsx
-
-/**
- * Format text to professional title case
- * Handles special cases like company names, job titles, and dates
- */
-const toTitleCase = (text: string): string => {
-  if (!text) return text;
-  
-  // Words that should stay lowercase (unless at start)
-  const lowercaseWords = ['a', 'an', 'the', 'and', 'but', 'or', 'for', 'nor', 'on', 'at', 'to', 'by', 'of', 'in', 'with'];
-  
-  // Special case mappings for tech terms and common company names
-  const specialCases: { [key: string]: string } = {
-    'ai': 'AI',
-    'ml': 'ML',
-    'api': 'API',
-    'ui': 'UI',
-    'ux': 'UX',
-    'qa': 'QA',
-    'hr': 'HR',
-    'it': 'IT',
-    'ceo': 'CEO',
-    'cto': 'CTO',
-    'cfo': 'CFO',
-    'vp': 'VP',
-    'svp': 'SVP',
-    'evp': 'EVP',
-    'llc': 'LLC',
-    'inc': 'Inc.',
-    'ltd': 'Ltd.',
-    'pvt': 'Pvt.',
-    'usa': 'USA',
-    'uk': 'UK',
-    'ios': 'iOS',
-    'aws': 'AWS',
-    'gcp': 'GCP',
-    'sql': 'SQL',
-    'css': 'CSS',
-    'html': 'HTML',
-    'php': 'PHP',
-    'seo': 'SEO',
-    'saas': 'SaaS',
-    'paas': 'PaaS',
-    'iaas': 'IaaS',
-    'devops': 'DevOps',
-    'devsecops': 'DevSecOps',
-  };
-  
-  return text
-    .split(' ')
-    .map((word, index) => {
-      const lowerWord = word.toLowerCase();
-      
-      // Check for special cases first
-      if (specialCases[lowerWord]) {
-        return specialCases[lowerWord];
-      }
-      
-      // Keep lowercase words lowercase (except at start)
-      if (index > 0 && lowercaseWords.includes(lowerWord)) {
-        return lowerWord;
-      }
-      
-      // Capitalize first letter of each word
-      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-    })
-    .join(' ');
-};
 
 /**
  * Format date string to professional format
@@ -971,9 +903,7 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
       
       // Apply professional formatting based on field type
       let formattedValue = value;
-      if (field === 'degree' || field === 'school') {
-        formattedValue = toTitleCase(value);
-      } else if (field === 'year') {
+      if (field === 'year') {
         formattedValue = formatDateString(value);
       }
       
@@ -1004,9 +934,7 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
       
       // Apply professional formatting based on field type
       let formattedValue = value;
-      if (field === 'role' || field === 'company') {
-        formattedValue = toTitleCase(value);
-      } else if (field === 'year') {
+      if (field === 'year') {
         formattedValue = formatDateString(value);
       }
       
@@ -1195,10 +1123,7 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
         .filter(Boolean);
 
   // Add the suggestions to what the user already typed instead of replacing it.
-  const mergedList = Array.from(new Set([
-    ...(currentEntry.list || []).map((s) => asText(s).trim()),
-    ...normalizedList.map((s) => s.trim()),
-  ].filter(Boolean)));
+  const mergedList = mergeSkillLists(currentEntry.list || [], normalizedList);
   newSkills[currentBulletGenerationIndex] = { ...currentEntry, list: mergedList, count: mergedList.length };
   newResume.skills = newSkills;
   break;
@@ -1235,7 +1160,12 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
   const handleRegenerateAIBullets = async () => {
     if (currentBulletGenerationIndex !== null && optimizedResume) {
       setIsGeneratingBullets(true);
-      setSelectedBulletOptionIndex(null); // Clear selection on regenerate
+      // Keep selectedBulletOptionIndex: it is the line being replaced. Clearing it made
+      // "Select This Option" do nothing after a regenerate. Clear the picked option instead.
+      setSelectedAIOptionIndex(null);
+      // Rewrite the targeted line, as the first generation does (not all lines joined).
+      const lineToRewrite = (bullets: unknown[] | undefined) =>
+        asText((bullets || [])[selectedBulletOptionIndex ?? 0]) || (bullets || []).map(asText).join(' ');
       try {
         let generated: string[][] | string[]; // Can be string[][] for multiple variations or string[] for single
         if (currentBulletGenerationSection === 'workExperience') {
@@ -1246,7 +1176,7 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
               role: currentWork.role,
               company: currentWork.company,
               year: currentWork.year,
-              description: currentWork.bullets.join(' '), // Pass existing bullets as description
+              description: lineToRewrite(currentWork.bullets),
               userType: userType,
             },
             undefined, // modelOverride
@@ -1258,7 +1188,7 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
             'projectBullets',
             {
               title: currentProject.title,
-              description: currentProject.bullets.join(' '), // Pass existing bullets as description
+              description: lineToRewrite(currentProject.bullets),
               userType: userType,
             },
             undefined, // modelOverride
@@ -1270,7 +1200,7 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
             'additionalSectionBullets',
             {
               title: currentSection.title,
-              details: currentSection.bullets.join(' '), // Pass existing bullets as details
+              details: lineToRewrite(currentSection.bullets),
               userType: userType,
             },
             undefined, // modelOverride
@@ -1331,10 +1261,7 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
       const updatedProjects = [...(prev?.projects || [])];
       
       // Apply professional formatting for project title
-      let formattedValue = value;
-      if (field === 'title') {
-        formattedValue = toTitleCase(value);
-      }
+      const formattedValue = value; // title-cased on blur
       
       updatedProjects[index] = { ...updatedProjects[index], [field]: formattedValue };
       return { ...prev!, projects: updatedProjects };
@@ -1768,6 +1695,8 @@ const handleGenerateProjectBullets = async (
           targetRole: targetRole, // Pass target role if available
           experience: optimizedResume.workExperience,
           education: optimizedResume.education,
+          projects: optimizedResume.projects,
+          skills: optimizedResume.skills,
         },
         undefined, // modelOverride
         3, // Request 3 variations
@@ -1934,13 +1863,8 @@ const handleGenerateProjectBullets = async (
                   type="url"
                   name="linkedin"
                   value={optimizedResume?.linkedin || ''}
-                  onChange={(e) => {
-                    let value = e.target.value;
-                    if (value && !value.startsWith('http://') && !value.startsWith('https://')) {
-                      value = 'https://' + value;
-                    }
-                    setOptimizedResume(prev => ({ ...prev!, linkedin: value }));
-                  }}
+                  onChange={(e) => setOptimizedResume(prev => ({ ...prev!, linkedin: e.target.value }))}
+                  onBlur={(e) => setOptimizedResume(prev => ({ ...prev!, linkedin: withHttps(e.target.value) }))}
                   placeholder="https://linkedin.com/in/yourprofile"
                   className="input-base"
                 />
@@ -1951,13 +1875,8 @@ const handleGenerateProjectBullets = async (
                   type="url"
                   name="github"
                   value={optimizedResume?.github || ''}
-                  onChange={(e) => {
-                    let value = e.target.value;
-                    if (value && !value.startsWith('http://') && !value.startsWith('https://')) {
-                      value = 'https://' + value;
-                    }
-                    setOptimizedResume(prev => ({ ...prev!, github: value }));
-                  }}
+                  onChange={(e) => setOptimizedResume(prev => ({ ...prev!, github: e.target.value }))}
+                  onBlur={(e) => setOptimizedResume(prev => ({ ...prev!, github: withHttps(e.target.value) }))}
                   placeholder="https://github.com/yourusername"
                   className="input-base"
                 />
@@ -2043,6 +1962,7 @@ const handleGenerateProjectBullets = async (
                     type="text"
                     value={edu.degree}
                     onChange={(e) => handleUpdateEducation(index, 'degree', e.target.value)}
+                    onBlur={(e) => handleUpdateEducation(index, 'degree', toTitleCase(e.target.value))}
                     placeholder="e.g., Bachelor of Technology"
                     className="input-base"
                     required
@@ -2054,6 +1974,7 @@ const handleGenerateProjectBullets = async (
                     type="text"
                     value={edu.school}
                     onChange={(e) => handleUpdateEducation(index, 'school', e.target.value)}
+                    onBlur={(e) => handleUpdateEducation(index, 'school', toTitleCase(e.target.value))}
                     placeholder="e.g., University of Example"
                     className="input-base"
                     required
@@ -2125,6 +2046,7 @@ const handleGenerateProjectBullets = async (
                     type="text"
                     value={work.role}
                     onChange={(e) => handleUpdateWorkExperience(workIndex, 'role', e.target.value)}
+                    onBlur={(e) => handleUpdateWorkExperience(workIndex, 'role', toTitleCase(e.target.value))}
                     placeholder="e.g., Software Engineer"
                     className="input-base"
                     required
@@ -2136,6 +2058,7 @@ const handleGenerateProjectBullets = async (
                     type="text"
                     value={work.company}
                     onChange={(e) => handleUpdateWorkExperience(workIndex, 'company', e.target.value)}
+                    onBlur={(e) => handleUpdateWorkExperience(workIndex, 'company', toTitleCase(e.target.value))}
                     placeholder="e.g., TechCorp Inc."
                     className="input-base"
                     required
@@ -2239,6 +2162,7 @@ const handleGenerateProjectBullets = async (
                     type="text"
                     value={project.title}
                     onChange={(e) => handleUpdateProject(projectIndex, 'title', e.target.value)}
+                    onBlur={(e) => handleUpdateProject(projectIndex, 'title', toTitleCase(e.target.value))}
                     placeholder="e.g., E-commerce Platform"
                     className="input-base"
                     required
@@ -3174,7 +3098,7 @@ const handleGenerateProjectBullets = async (
                 </h2>
                 <p className="text-gray-600 dark:text-gray-300">
                   {currentBulletGenerationSection === 'skills'
-                    ? 'Select the list to replace this category, or regenerate.'
+                    ? 'Pick the list to add to this category (only keep skills you really have), or regenerate.'
                     : 'Select the best option to replace the selected line, or regenerate.'}
                 </p>
               </div>

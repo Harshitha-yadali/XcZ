@@ -997,6 +997,18 @@ CRITICAL ATS OPTIMIZATION RULES:
 4. Avoid personal pronouns ("I", "my")
 `;
 
+    // Summary/objective must only restate what the user entered; without this the
+    // model padded them with tools, hackathons, leadership or "multinational" teams.
+    const facts = `
+FACTS FROM THE USER'S RESUME (use ONLY these; do not add any skill, tool, employer, project, duty, award, metric, domain or level of seniority that is not listed here):
+- Career stage: ${sectionData.userType}${sectionData.userType === 'student' ? ' (currently studying; looking for an internship)' : ''}
+- Target role: ${sectionData.targetRole || 'not given (infer it from the facts; do not invent one)'}
+- Education: ${JSON.stringify(sectionData.education || [])}
+- Work experience: ${JSON.stringify(sectionData.experience || [])}
+- Projects: ${JSON.stringify(sectionData.projects || [])}
+- Skills: ${JSON.stringify(sectionData.skills || [])}
+`;
+
     if (draft) {
       // If draft text is provided, instruct AI to polish it
       switch (type) {
@@ -1004,6 +1016,7 @@ CRITICAL ATS OPTIMIZATION RULES:
           return `You are an expert resume writer specializing in ATS optimization for experienced professionals.
 Generate ${count} distinctly different polished professional summary variations based on the following draft:
 Draft: "${draft}"
+${facts}
 ${baseInstructions}
 Each summary should be 2-3 sentences (50-80 words max).
 Return ONLY a JSON array with exactly ${count} variations: ["summary1", "summary2", "summary3"]`;
@@ -1011,6 +1024,7 @@ Return ONLY a JSON array with exactly ${count} variations: ["summary1", "summary
           return `You are an expert resume writer specializing in ATS optimization for entry-level professionals and students.
 Generate ${count} distinctly different polished career objective variations based on the following draft:
 Draft: "${draft}"
+${facts}
 ${baseInstructions}
 Each objective should be 2 sentences (30-50 words max) and have a different approach:
 - Variation 1: Learning and growth-focused
@@ -1025,23 +1039,19 @@ Return ONLY a JSON array with exactly ${count} variations: ["objective1", "objec
     switch (type) {
       case 'summary':
         return `You are an expert resume writer specializing in ATS optimization for experienced professionals.
-Generate ${count} distinctly different professional summary variations based on:
-- User Type: ${sectionData.userType}
-- Target Role: ${sectionData.targetRole || 'General Professional Role'}
-- Experience: ${JSON.stringify(sectionData.experience || [])}
+Generate ${count} distinctly different professional summary variations.
+${facts}
 ${baseInstructions}
 Each summary should be 2-3 sentences (50-80 words max) and have a different focus:
 - Variation 1: Achievement-focused (metrics only if provided by the user)
 - Variation 2: Skills and expertise-focused
-- Variation 3: Leadership and impact-focused
+- Variation 3: Impact-focused (mention leadership only if the facts show it)
 Return ONLY a JSON array with exactly ${count} variations: ["summary1", "summary2", "summary3"]`;
 
       case 'careerObjective':
         return `You are an expert resume writer specializing in ATS optimization for entry-level professionals and students.
-Generate ${count} distinctly different career objective variations based on:
-- User Type: ${sectionData.userType}
-- Target Role: ${sectionData.targetRole || 'Entry-level Professional Position'}
-- Education: ${JSON.stringify(sectionData.education || [])}
+Generate ${count} distinctly different career objective variations.
+${facts}
 ${baseInstructions}
 Each objective should be 2 sentences (30-50 words max) and have a different approach:
 - Variation 1: Learning and growth-focused
@@ -1051,7 +1061,7 @@ Return ONLY a JSON array with exactly ${count} variations: ["objective1", "objec
 
       case 'workExperienceBullets': // MODIFIED PROMPT: Generate individual bullet points
         return `You are an expert resume writer specializing in ATS optimization.
-The following are DRAFT bullet points provided by the user for a work experience entry. Your task is to POLISH and REWRITE these drafts, maintaining their core meaning and achievements, while strictly adhering to the ATS optimization rules. If the drafts are very short or generic, expand upon them using the provided role, company, and duration context.
+The following are DRAFT bullet points provided by the user for a work experience entry. Your task is to POLISH and REWRITE these drafts, maintaining their core meaning and achievements, while strictly adhering to the ATS optimization rules. Do not add facts that are not in the draft.
 
 DRAFT BULLET POINTS TO POLISH:
 ${sectionData.description}
@@ -1063,49 +1073,49 @@ CONTEXT:
 - User Type: ${sectionData.userType}
 
 CRITICAL ATS OPTIMIZATION RULES:
-1. Each bullet point MUST be concise with maximum 10 words.
+1. Each bullet point MUST be concise (about 10-18 words).
 2. Start each bullet with STRONG ACTION VERBS (Developed, Implemented, Led, Managed, Optimized, Achieved, Increased, Reduced)
 3. NO weak verbs (helped, assisted, worked on, responsible for)
 4. Show achievements (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
 5. Use industry-standard keywords
 6. Focus on impact and results, not just responsibilities
 7. Avoid repetitive words across bullets
-8. Make each bullet distinct and valuable
+8. Make the rewrites differ in wording, not in facts
 
-Generate exactly ${count} individual polished bullet points.
-Return ONLY a JSON array of strings, where each string is a single polished bullet point:
-["polished_bullet_point_1", "polished_bullet_point_2", "polished_bullet_point_3", ...]`;
+Generate exactly ${count} ALTERNATIVE rewrites of the same draft line (the user picks one to replace it). Each rewrite must keep the draft's full meaning and must NOT add tools, technologies, tasks, results or claims that are not in the draft or context.
+Return ONLY a JSON array of strings, where each string is one complete rewrite:
+["rewrite_1", "rewrite_2", "rewrite_3"]`;
 
       case 'projectBullets': // MODIFIED PROMPT: Generate individual bullet points
         return `You are an expert resume writer specializing in ATS optimization.
-The following are DRAFT bullet points provided by the user for a project entry. Your task is to POLISH and REWRITE these drafts, maintaining their core meaning and achievements, while strictly adhering to the ATS optimization rules. If the drafts are very short or generic, expand upon them using the provided project title, tech stack, and user type context.
+The following are DRAFT bullet points provided by the user for a project entry. Your task is to POLISH and REWRITE these drafts, maintaining their core meaning and achievements, while strictly adhering to the ATS optimization rules. Do not add facts that are not in the draft or the project title.
 
 DRAFT BULLET POINTS TO POLISH:
 ${sectionData.description}
 
 CONTEXT:
 - Project Title: ${sectionData.title}
-- Tech Stack: ${sectionData.techStack || 'Modern technologies'}
+- Tech Stack: ${sectionData.techStack || 'not given'}
 - User Type: ${sectionData.userType}
 
 CRITICAL ATS OPTIMIZATION RULES:
-1. Each bullet point MUST be concise with maximum 10 words.
+1. Each bullet point MUST be concise (about 10-18 words).
 2. Start with STRONG ACTION VERBS (Developed, Built, Implemented, Designed, Created, Architected)
-3. Include specific technologies mentioned in tech stack
+3. Keep the specific technologies the draft mentions
 4. Focus on technical achievements and impact
 5. Show results (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
 6. Use industry-standard technical keywords
 7. Highlight problem-solving and innovation
-8. Make each bullet showcase different aspects
+8. Make the rewrites differ in wording, not in facts
 
-Generate exactly ${count} individual polished bullet points.
-Return ONLY a JSON array of strings, where each string is a single polished bullet point:
-["polished_bullet_point_1", "polished_bullet_point_2", "polished_bullet_point_3", ...]`;
+Generate exactly ${count} ALTERNATIVE rewrites of the same draft line (the user picks one to replace it). Each rewrite must keep the draft's full meaning and must NOT add tools, technologies, tasks, results or claims that are not in the draft or context.
+Return ONLY a JSON array of strings, where each string is one complete rewrite:
+["rewrite_1", "rewrite_2", "rewrite_3"]`;
 
       case 'additionalSectionBullets': // NEW/MODIFIED PROMPT FOR POLISHING
         return `You are an expert resume writer specializing in ATS optimization.
 
-The following are DRAFT bullet points provided by the user for a custom section. Your task is to POLISH and REWRITE these drafts, maintaining their core meaning and achievements, while strictly adhering to the ATS optimization rules. If the drafts are very short or generic, expand upon them using the provided section title and user type context.
+The following are DRAFT bullet points provided by the user for a custom section. Your task is to POLISH and REWRITE these drafts, maintaining their core meaning and achievements, while strictly adhering to the ATS optimization rules. Do not add facts that are not in the draft.
 
 DRAFT BULLET POINTS TO POLISH:
 ${sectionData.details}
@@ -1115,17 +1125,17 @@ CONTEXT:
 - User Type: ${sectionData.userType}
 
 CRITICAL ATS OPTIMIZATION RULES:
-1. Each bullet point MUST be concise with maximum 10 words.
+1. Each bullet point MUST be concise (about 10-18 words).
 2. Start with STRONG ACTION VERBS (e.g., Awarded, Recognized, Achieved, Led, Volunteered, Fluent in)
 3. Focus on achievements, contributions, or relevant details for the section type
 4. Use industry-standard keywords where applicable
-5. Quantify results where possible
+5. Never invent numbers; use figures only if the draft contains them
 6. Avoid repetitive words across bullets
 7. Make each bullet distinct and valuable
 
-Generate exactly ${count} individual polished bullet points.
-Return ONLY a JSON array of strings, where each string is a single polished bullet point:
-["polished_bullet_point_1", "polished_bullet_point_2", "polished_bullet_point_3", ...]`;
+Generate exactly ${count} ALTERNATIVE rewrites of the same draft line (the user picks one to replace it). Each rewrite must keep the draft's full meaning and must NOT add tools, technologies, tasks, results or claims that are not in the draft or context.
+Return ONLY a JSON array of strings, where each string is one complete rewrite:
+["rewrite_1", "rewrite_2", "rewrite_3"]`;
 
       case 'certifications': // NEW/MODIFIED PROMPT FOR POLISHING
         return `You are an expert resume writer specializing in ATS optimization.

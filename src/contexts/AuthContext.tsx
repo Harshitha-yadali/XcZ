@@ -99,7 +99,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           return; // Exit early, don't treat this as full sign-in
         }
 
-        if (event === 'SIGNED_IN' && session?.user) {
+        // INITIAL_SESSION too: when the stored token had expired, supabase-js refreshes it
+        // on load and emits TOKEN_REFRESHED + INITIAL_SESSION but no SIGNED_IN, which
+        // left returning users looking signed out.
+        if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
           try {
             // New account = created within the last 5 minutes.
             if (Date.now() - new Date(session.user.created_at).getTime() < 5 * 60 * 1000) trackOnce('signup');
