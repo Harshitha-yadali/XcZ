@@ -2,18 +2,23 @@ import { useParams, Link, Navigate } from 'react-router-dom';
 import { CheckCircle2, Sparkles, Tag } from 'lucide-react';
 import { Seo } from '../../../seo/Seo';
 import { faqPageSchema, webPageSchema } from '../../../seo/schema';
-import { getRoleBySlug, getRelatedRoles } from '../../../data/seo/roles';
+import { getRoleBySlug, getRelatedRoles, type ResumeRole } from '../../../data/seo/roles';
 import { Breadcrumbs } from '../../seo/Breadcrumbs';
 import { ContextualLinks } from '../../seo/ContextualLinks';
 import { roleContextualLinks } from '../../../seo/internalLinks';
 
-function buildSampleBullets(skills: string[], title: string): string[] {
-  const [a, b, c] = skills;
-  return [
-    `Delivered ${title.toLowerCase()} work using ${a} and ${b}, contributing directly to project/team goals.`,
+// Keywords that are credentials or resume types, not work a skill can be used for.
+const NON_TASK_KEYWORD = /certification|qualification|resume|achievements|experience|CCNA|PMP/i;
+
+function buildSampleBullets(role: Pick<ResumeRole, 'skills' | 'keywords' | 'title'>): string[] {
+  const [a, b, c, d] = role.skills;
+  const bullets = [
+    `Delivered ${role.title.toLowerCase()} work using ${a} and ${b}, contributing directly to project/team goals.`,
     `Applied ${c || a} to improve reliability, quality or turnaround time on a real project — quantify this with your own numbers (e.g. "%", "hours saved", "users impacted").`,
-    `Collaborated cross-functionally to ship features/deliverables end-to-end, from requirement to review.`,
   ];
+  const kw = role.keywords.find((k) => !NON_TASK_KEYWORD.test(k));
+  if (kw) bullets.push(`Used ${d || a} for ${kw} work and documented the approach so teammates could reuse it.`);
+  return bullets;
 }
 
 export function RoleResumePage() {
@@ -27,7 +32,7 @@ export function RoleResumePage() {
   const path = `/resume-for/${role.slug}`;
   const title = `Resume for ${role.title} — ATS Score Check`;
   const description = `Build an ATS-friendly resume for a ${role.title} role in India. See the exact skills, keywords and resume structure recruiters and ATS software look for, then check your score.`;
-  const sampleBullets = buildSampleBullets(role.skills, role.title);
+  const sampleBullets = buildSampleBullets(role);
   const relatedRoles = getRelatedRoles(role);
 
   const faqs = [
