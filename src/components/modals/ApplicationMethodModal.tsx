@@ -73,7 +73,7 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
                 className="flex min-h-11 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-2 py-2 text-white hover:from-emerald-600 hover:to-cyan-600"
               >
                 <span className="text-xs font-semibold sm:text-sm">Check my resume</span>
-                <span className="text-[10px] text-white/90 sm:text-xs">Match score in about 2 min</span>
+                <span className="text-[10px] text-white/90 sm:text-xs">Match score in 30 sec</span>
               </button>
               <button
                 onClick={onAIOptimizedApply}

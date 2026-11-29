@@ -338,7 +338,7 @@ const faqs = [
   {
     question: 'Why should I check my ATS score first?',
     answer:
-      'A score check shows your match, missing keywords and formatting risks in about 2 minutes, so you know exactly what to fix before you apply.',
+      'A score check shows your match, missing keywords and formatting risks in about 30 seconds, so you know exactly what to fix before you apply.',
   },
   {
     question: 'What happens after I receive my score?',
