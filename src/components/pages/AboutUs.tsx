@@ -63,10 +63,10 @@ export const AboutUs: React.FC = () => {
   const isChristmas = new Date().getMonth() === 11 || new Date().getMonth() === 0;
 
   const stats = [
-    { number: "50,000+", label: "Resumes Optimized", icon: <TrendingUp className="w-5 h-5" />, microcopy: "Trusted by professionals worldwide" },
-    { number: "95%", label: "Success Rate", icon: <Award className="w-5 h-5" />, microcopy: "Achieved by our AI-driven approach" },
+    { number: "30,000+", label: "Job Seekers Signed Up", icon: <TrendingUp className="w-5 h-5" />, microcopy: "Students and professionals across India" },
+    { number: "30", label: "ATS Checks per Resume", icon: <Award className="w-5 h-5" />, microcopy: "Every score explained check by check" },
     { number: "24/7", label: "AI Support", icon: <Clock className="w-5 h-5" />, microcopy: "Instant assistance anytime" },
-    { number: "100+", label: "Countries Served", icon: <Globe className="w-5 h-5" />, microcopy: "Empowering careers globally" }
+    { number: "1,500+", label: "Live Job Listings", icon: <Globe className="w-5 h-5" />, microcopy: "Links checked every day" }
   ];
 
   const features = [
@@ -107,7 +107,7 @@ export const AboutUs: React.FC = () => {
     <>
     <Seo
       title="About Us"
-      description="Learn about PrimoBoost AI — the AI-powered resume optimization platform trusted by 50,000+ professionals to land more interviews."
+      description="Learn about PrimoBoost AI — the AI-powered resume optimization platform used by 30,000+ job seekers in India to prepare stronger applications."
       canonicalPath="/about"
       ogType="website"
     />
@@ -176,7 +176,7 @@ export const AboutUs: React.FC = () => {
               }`}
             >
               <span className="text-sm sm:text-base font-semibold text-white">
-                {isChristmas ? '🎄 ' : ''}Trusted by 50,000+ professionals{isChristmas ? ' 🎄' : ''}
+                {isChristmas ? '🎄 ' : ''}Used by 30,000+ job seekers{isChristmas ? ' 🎄' : ''}
               </span>
             </motion.div>
           </motion.div>

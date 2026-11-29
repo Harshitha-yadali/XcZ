@@ -44,17 +44,17 @@ export const Contact: React.FC = () => {
     },
     {
       icon: <MessageCircle className="w-6 h-6" />,
-      title: 'Live Chat',
+      title: 'AI Chat Assistant',
       details: 'Available 24/7',
-      description: 'Instant support via chat',
+      description: 'Instant answers from our AI assistant',
       color: 'from-purple-500 to-pink-500',
       borderColor: 'border-purple-400/40'
     },
     {
       icon: <Globe className="w-6 h-6" />,
-      title: 'Global Presence',
-      details: 'Serving customers worldwide',
-      description: 'Available in 100+ countries',
+      title: 'Made for India',
+      details: 'Serving job seekers across India',
+      description: 'Freshers and experienced professionals',
       color: 'from-orange-500 to-red-500',
       borderColor: 'border-orange-400/40'
     },
@@ -62,7 +62,7 @@ export const Contact: React.FC = () => {
       icon: <Headphones className="w-6 h-6" />,
       title: 'Customer Service',
       details: 'Dedicated support team',
-      description: 'Mon-Fri, 9 AM - 6 PM PST',
+      description: 'We reply by email on working days (IST)',
       color: 'from-green-500 to-emerald-500',
       borderColor: 'border-green-400/40'
     }
@@ -92,10 +92,10 @@ export const Contact: React.FC = () => {
   ];
 
   const stats = [
-    { number: '2hrs', label: 'Avg Response', icon: <Clock className="w-5 h-5" /> },
-    { number: '98%', label: 'Satisfaction', icon: <Heart className="w-5 h-5" /> },
-    { number: '24/7', label: 'Availability', icon: <Zap className="w-5 h-5" /> },
-    { number: '5★', label: 'Rating', icon: <Star className="w-5 h-5" /> },
+    { number: '30,000+', label: 'Job Seekers', icon: <Clock className="w-5 h-5" /> },
+    { number: '1,500+', label: 'Live Jobs', icon: <Heart className="w-5 h-5" /> },
+    { number: '24/7', label: 'AI Assistant', icon: <Zap className="w-5 h-5" /> },
+    { number: '₹19', label: 'Plans From', icon: <Star className="w-5 h-5" /> },
   ];
 
   return (
@@ -231,7 +231,7 @@ export const Contact: React.FC = () => {
                         ? 'bg-gradient-to-r from-red-500 to-green-600 shadow-red-500/30'
                         : 'bg-gradient-to-r from-emerald-500 to-cyan-500 shadow-emerald-500/30'
                     }`}>
-                      {isChristmas ? '🎅' : 'WO'}
+                      {isChristmas ? '🎅' : 'K'}
                     </div>
                     <h3 className="text-lg sm:text-xl font-bold text-white">Karthik</h3>
                     <p className={`font-medium ${isChristmas ? 'text-green-400' : 'text-emerald-400'}`}>Developer</p>
