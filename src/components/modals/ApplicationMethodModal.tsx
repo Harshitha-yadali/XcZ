@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, ExternalLink, Sparkles, Target } from 'lucide-react';
 import { JobListing } from '../../types/jobs';
 
@@ -12,8 +12,8 @@ interface ApplicationMethodModalProps {
 }
 
 // Users called the old popup a fraud: the paid option was the default and the
-// free one was red and labelled "Risky". Now: three buttons in one row, apply
-// (free) first, every price shown before the click.
+// free one was red and labelled "Risky". Now: three plain buttons in one row,
+// no scare words; prices are shown on the tool pages before any payment.
 export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
   isOpen,
   onClose,
@@ -22,12 +22,16 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
   onAIOptimizedApply,
   onScoreCheck,
 }) => {
+  // 'Apply now' first shows a one-step nudge; "Continue" is always one tap away.
+  const [nudge, setNudge] = useState(false);
+  useEffect(() => { if (isOpen) setNudge(false); }, [isOpen]);
+
   if (!isOpen) return null;
 
   const options = [
-    { key: 'direct', icon: ExternalLink, label: 'Apply now', price: 'Free', onClick: onManualApply, primary: true },
-    { key: 'score', icon: Target, label: 'Check score', price: '1st free, then Rs.9', onClick: onScoreCheck, primary: false },
-    { key: 'optimize', icon: Sparkles, label: 'Tailor resume', price: 'From Rs.19', onClick: onAIOptimizedApply, primary: false },
+    { key: 'score', icon: Target, label: 'Check score', price: 'See your match', onClick: onScoreCheck, primary: true },
+    { key: 'optimize', icon: Sparkles, label: 'Tailor resume', price: 'AI rewrite for this job', onClick: onAIOptimizedApply, primary: false },
+    { key: 'direct', icon: ExternalLink, label: 'Apply now', price: 'Company site', onClick: () => setNudge(true), primary: false },
   ];
 
   return (
@@ -57,6 +61,30 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
           </button>
         </div>
 
+        {nudge ? (
+          <div className="mt-4">
+            <p className="text-sm font-semibold text-slate-100">Quick check before you apply?</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Most companies filter resumes by the job's keywords before a person reads them. In 1 minute you can see your match score and what's missing.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                onClick={onScoreCheck}
+                className="flex min-h-11 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-2 py-2 text-white hover:from-emerald-600 hover:to-cyan-600"
+              >
+                <span className="text-xs font-semibold sm:text-sm">Check my resume</span>
+                <span className="text-[10px] text-white/90 sm:text-xs">Takes 1 minute</span>
+              </button>
+              <button
+                onClick={onManualApply}
+                className="flex min-h-11 flex-col items-center justify-center rounded-xl border border-slate-600 bg-slate-800/60 px-2 py-2 text-slate-100 hover:border-slate-400"
+              >
+                <span className="text-xs font-semibold sm:text-sm">Continue to apply</span>
+                <span className="text-[10px] text-slate-400 sm:text-xs">Opens company site</span>
+              </button>
+            </div>
+          </div>
+        ) : (<>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {options.map(({ key, icon: Icon, label, price, onClick, primary }) => (
             <button
@@ -78,6 +106,7 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
         <p className="mt-3 text-center text-[11px] leading-snug text-slate-400 sm:text-xs">
           Apply now opens the company website. Score check and tailoring are optional.
         </p>
+        </>)}
       </div>
     </div>
   );
