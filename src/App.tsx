@@ -15,6 +15,7 @@ import { TricolorConfetti } from './components/ui/IndependenceTheme';
 import { SnowEffect, SantaSleigh } from './components/ui/ChristmasTheme';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SuspenseFallback } from './components/SuspenseFallback';
+import { OfflineNotice } from './components/common/OfflineNotice';
 
 const HomePage = lazy(() => import('./components/pages/HomePage').then(m => ({ default: m.HomePage })));
 const ResumeOptimizer = lazy(() => import('./components/ResumeOptimizer'));
@@ -504,6 +505,7 @@ const handleDiwaliCTAClick = useCallback(() => {
             : ''
         }
       >
+        <OfflineNotice />
         {showSuccessNotification && (
           <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 p-3 text-white rounded-lg shadow-lg animate-fade-in-down ${
             isChristmasSeason ? 'bg-gradient-to-r from-red-500 to-green-600' : 'bg-emerald-500'
