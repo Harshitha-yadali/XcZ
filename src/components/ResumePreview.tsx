@@ -689,6 +689,10 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
           paddingRight: mmToPx(PDF_CONFIG.margins.right),
           width: mmToPx(PDF_CONFIG.pageWidth),
           minHeight: mmToPx(PDF_CONFIG.pageHeight),
+          // Keep the real page width in narrow (phone) containers: as a flex item the
+          // page used to shrink to the container, re-wrapping text into a thin strip
+          // that did not match the PDF. The scale transform below does the fitting.
+          flexShrink: 0,
           transform: `scale(${scaleFactor})`,
           transformOrigin: 'top center',
           boxSizing: 'border-box',

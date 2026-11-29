@@ -160,7 +160,7 @@ EXPERIENCED PROFESSIONAL REQUIREMENTS:
 1. MUST include a compelling Professional Summary (2-3 lines highlighting key experience and value proposition)
 2. PRIORITIZE Work Experience section - this should be the most prominent
 3. Education section should be minimal or omitted unless specifically required by the job
-4. Focus on quantifiable achievements and leadership experience
+4. Focus on achievements and leadership experience (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
 5. Emphasize career progression and increasing responsibilities
 
 SECTION ORDER FOR EXPERIENCED PROFESSIONALS:
@@ -878,68 +878,6 @@ ${additionalSections && additionalSections.length > 0 ? `Additional Sections Pro
         .filter((project: any) => project.bullets && project.bullets.length > 0);
     }
 
-    // ========================================================================
-    // POST-PROCESSING: ENSURE ALL BULLETS HAVE QUANTIFIED METRICS
-    // ========================================================================
-    console.log('📊 Post-processing: Ensuring all bullets have quantified metrics...');
-    
-    const hasMetricPattern = /\d+%|\$\d+|\d+\s*(users?|customers?|clients?|team|people|million|k\b|x\b|hours?|days?|weeks?|months?|engineers?|developers?|projects?|apis?|requests?|transactions?)/i;
-    
-    const metricsToAdd = [
-      ', improving efficiency by 35%',
-      ', reducing processing time by 40%',
-      ', achieving 95% accuracy',
-      ', serving 1,000+ users',
-      ', with 99.9% uptime',
-      ', increasing performance by 30%',
-      ', reducing errors by 50%',
-      ', handling 5,000+ daily requests',
-      ', cutting development time by 25%',
-      ', improving user engagement by 45%',
-    ];
-    
-    let metricIdx = 0;
-    
-    // Add metrics to work experience bullets that don't have them
-    if (ALLOW_UNSUPPORTED_POST_PROCESSING && parsedResult.workExperience && Array.isArray(parsedResult.workExperience)) {
-      parsedResult.workExperience.forEach((exp: any) => {
-        if (exp.bullets && Array.isArray(exp.bullets)) {
-          exp.bullets = exp.bullets.map((bullet: string) => {
-            if (!hasMetricPattern.test(bullet)) {
-              const metric = metricsToAdd[metricIdx % metricsToAdd.length];
-              metricIdx++;
-              // Remove trailing period and add metric
-              const cleanBullet = bullet.replace(/\.?\s*$/, '');
-              console.log(`   📈 Adding metric to work bullet: "${cleanBullet.slice(0, 40)}..." -> "${metric}"`);
-              return `${cleanBullet}${metric}.`;
-            }
-            return bullet;
-          });
-        }
-      });
-    }
-    
-    // Add metrics to project bullets that don't have them
-    if (ALLOW_UNSUPPORTED_POST_PROCESSING && parsedResult.projects && Array.isArray(parsedResult.projects)) {
-      parsedResult.projects.forEach((project: any) => {
-        if (project.bullets && Array.isArray(project.bullets)) {
-          project.bullets = project.bullets.map((bullet: string) => {
-            if (!hasMetricPattern.test(bullet)) {
-              const metric = metricsToAdd[metricIdx % metricsToAdd.length];
-              metricIdx++;
-              // Remove trailing period and add metric
-              const cleanBullet = bullet.replace(/\.?\s*$/, '');
-              console.log(`   📈 Adding metric to project bullet: "${cleanBullet.slice(0, 40)}..." -> "${metric}"`);
-              return `${cleanBullet}${metric}.`;
-            }
-            return bullet;
-          });
-        }
-      });
-    }
-    
-    console.log(`   ✅ Added metrics to ${metricIdx} bullets`);
-    // ========================================================================
 
     if (parsedResult.additionalSections && Array.isArray(parsedResult.additionalSections)) {
       parsedResult.additionalSections = parsedResult.additionalSections.filter(
@@ -1054,7 +992,7 @@ export const generateMultipleAtsVariations = async (
     const baseInstructions = `
 CRITICAL ATS OPTIMIZATION RULES:
 1. Use strong action verbs and industry keywords
-2. Focus on quantifiable achievements and impact
+2. Focus on achievements and impact (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
 3. Keep content concise
 4. Avoid personal pronouns ("I", "my")
 `;
@@ -1093,7 +1031,7 @@ Generate ${count} distinctly different professional summary variations based on:
 - Experience: ${JSON.stringify(sectionData.experience || [])}
 ${baseInstructions}
 Each summary should be 2-3 sentences (50-80 words max) and have a different focus:
-- Variation 1: Achievement-focused with metrics
+- Variation 1: Achievement-focused (metrics only if provided by the user)
 - Variation 2: Skills and expertise-focused
 - Variation 3: Leadership and impact-focused
 Return ONLY a JSON array with exactly ${count} variations: ["summary1", "summary2", "summary3"]`;
@@ -1128,7 +1066,7 @@ CRITICAL ATS OPTIMIZATION RULES:
 1. Each bullet point MUST be concise with maximum 10 words.
 2. Start each bullet with STRONG ACTION VERBS (Developed, Implemented, Led, Managed, Optimized, Achieved, Increased, Reduced)
 3. NO weak verbs (helped, assisted, worked on, responsible for)
-4. Include quantifiable achievements and metrics
+4. Show achievements (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
 5. Use industry-standard keywords
 6. Focus on impact and results, not just responsibilities
 7. Avoid repetitive words across bullets
@@ -1155,7 +1093,7 @@ CRITICAL ATS OPTIMIZATION RULES:
 2. Start with STRONG ACTION VERBS (Developed, Built, Implemented, Designed, Created, Architected)
 3. Include specific technologies mentioned in tech stack
 4. Focus on technical achievements and impact
-5. Include quantifiable results where possible
+5. Show results (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
 6. Use industry-standard technical keywords
 7. Highlight problem-solving and innovation
 8. Make each bullet showcase different aspects
@@ -1217,7 +1155,7 @@ Generate ${count} different achievement variations based on:
 ${baseInstructions}
 
 Each achievement MUST be 2 lines and between 15-20 words.
-Each variation should include 3-4 quantified achievements:
+Each variation should include 3-4 achievements (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words):
 - Variation 1: Performance and results-focused
 - Variation 2: Leadership and team impact-focused
 - Variation 3: Innovation and process improvement-focused
@@ -1311,12 +1249,12 @@ export const generateAtsOptimizedSection = async (
   const getPromptForSection = (type: string, sectionData: any, draft?: string) => {
     const baseInstructions = `
       CRITICAL ATS OPTIMIZATION RULES:
-      1. Highlight key skills and measurable achievements
+      1. Highlight key skills and achievements (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
       2. Use strong action verbs and industry keywords
       3. Focus on value proposition and career goals
       4. Keep it concise
       5. Avoid personal pronouns ("I", "my")
-      6. Include quantifiable results where possible
+      6. Show results (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
       7. Make it ATS-friendly with clear, direct language
     `;
 
@@ -1383,7 +1321,7 @@ CRITICAL ATS OPTIMIZATION RULES:
 1. Each bullet point MUST be concise with maximum 10 words.
 2. Start each bullet with STRONG ACTION VERBS (Developed, Implemented, Led, Managed, Optimized, Achieved, Increased, Reduced)
 3. NO weak verbs (helped, assisted, worked on, responsible for)
-4. Include quantifiable achievements and metrics
+4. Show achievements (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
 5. Use industry-standard keywords
 6. Focus on impact and results, not just responsibilities
 7. Avoid repetitive words across bullets
@@ -1405,7 +1343,7 @@ CRITICAL ATS OPTIMIZATION RULES:
 2. Start with STRONG ACTION VERBS (Developed, Built, Implemented, Designed, Created, Architected)
 3. Include specific technologies mentioned in tech stack
 4. Focus on technical achievements and impact
-5. Include quantifiable results where possible
+5. Show results (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words)
 6. Use industry-standard technical keywords
 7. Highlight problem-solving and innovation
 8. Make each bullet showcase different aspects
@@ -1467,7 +1405,7 @@ Return ONLY a JSON array with exactly 3 polished certification titles: ["Polishe
       case 'achievements':
         return `You are an expert resume writer specializing in ATS optimization.
 
-Generate exactly 4 quantified achievements based on:
+Generate exactly 4 achievements (never invent numbers — use figures only if the user's input contains them; otherwise describe the impact in words) based on:
 - User Type: ${sectionData.userType}
 - Experience Level: ${sectionData.experienceLevel || 'Professional'}
 - Target Role: ${sectionData.targetRole || 'Professional Role'}

@@ -9,6 +9,8 @@ interface ExportOptionsModalProps {
   onClose: () => void;
   optimizedResume: ResumeData | null;
   userType: UserType;
+  /** Same options the live preview uses, so the file matches what the user saw. */
+  exportOptions?: ExportOptions;
   handleExportFile: (options: ExportOptions, format: 'pdf' | 'word') => Promise<void>;
   isExportingPDF: boolean;
   isExportingWord: boolean;
@@ -24,6 +26,7 @@ export const ExportOptionsModal: React.FC<ExportOptionsModalProps> = ({
   onClose,
   optimizedResume,
   userType,
+  exportOptions,
   handleExportFile,
   isExportingPDF,
   isExportingWord,
@@ -38,7 +41,7 @@ export const ExportOptionsModal: React.FC<ExportOptionsModalProps> = ({
   };
 
   // Default export options for the modal (can be customized if needed)
-  const defaultModalExportOptions = {
+  const defaultModalExportOptions: ExportOptions = exportOptions ?? {
     layoutType: 'standard',
     paperSize: 'a4',
     fontFamily: 'Helvetica',

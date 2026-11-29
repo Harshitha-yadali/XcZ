@@ -1,5 +1,5 @@
 // src/components/GuidedResumeBuilder.tsx
-import React, { useState, useEffect, useCallback } from 'react'; // Import useCallback
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
@@ -24,7 +24,6 @@ const GradientOrb: React.FC<{ className?: string; delay?: number }> = ({ classNa
 import { ResumePreview } from './ResumePreview';
 import { ResumeExportSettings } from './ResumeExportSettings';
 import { ProjectAnalysisModal } from './ProjectAnalysisModal';
-import { MobileOptimizedInterface } from './MobileOptimizedInterface';
 import { ProjectEnhancement } from './ProjectEnhancement';
 import { SubscriptionPlans } from './payment/SubscriptionPlans';
 import { SubscriptionStatus } from './payment/SubscriptionStatus';
@@ -41,6 +40,32 @@ import { exportToPDF, exportToWord } from '../utils/exportUtils';
 import { useNavigate } from 'react-router-dom';
 import { ExportButtons } from './ExportButtons';
 import { ExportOptionsModal } from './ExportOptionsModal'; // Import the new modal component
+import {
+  GuidedStep, getGuidedSteps, STEP_LABELS, asText, isStepOptional, validateGuidedStep,
+  createEmptyResume, normalizeDraft, flattenTextOptions, mergeSkillOptions,
+} from '../utils/guidedBuilderSteps';
+
+const DRAFT_KEY = 'guidedResumeBuilder_draft';
+const TYPE_KEY = 'guidedResumeBuilder_userType';
+const STEP_KEY = 'guidedResumeBuilder_step';
+const OLD_INDEX_KEY = 'guidedResumeBuilder_sectionIndex';
+
+// Read the autosaved draft once, before the first render, so a refresh never
+// shows an empty form or overwrites the draft with one.
+const loadSavedDraft = (): { resume: ResumeData | null; userType: UserType | null; stepIndex: number } => {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    const t = localStorage.getItem(TYPE_KEY);
+    const userType = t === 'fresher' || t === 'student' || t === 'experienced' ? t : null;
+    const steps = getGuidedSteps(userType ?? 'fresher');
+    const step = localStorage.getItem(STEP_KEY) as GuidedStep | null;
+    let stepIndex = step ? steps.indexOf(step) : parseInt(localStorage.getItem(OLD_INDEX_KEY) || '0', 10);
+    if (!(stepIndex >= 0 && stepIndex < steps.length)) stepIndex = 0;
+    return { resume: raw ? normalizeDraft(JSON.parse(raw)) : null, userType, stepIndex };
+  } catch {
+    return { resume: null, userType: null, stepIndex: 0 };
+  }
+};
 
 // src/components/ResumeOptimizer.tsx
 
@@ -197,40 +222,24 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
   const navigate = useNavigate();
 
   // --- NEW: State for sequential UI flow ---
-  const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
-  const resumeSections = [
-    'experience_level', // NEW: Experience Level Selection
-    'profile', // Contact Info
-    'objective_summary', // Career Objective/Summary
-    'education',
-    'work_experience',
-    'projects',
-    'skills',
-    'certifications',
-    'additional_sections',
-    'review',
-    'final_resume',
-  ];
-  // --- END NEW ---
-const asText = (v: any): string => {
-  if (typeof v === 'string') return v;
-  if (Array.isArray(v)) return v.filter(Boolean).join(' ');
-  if (v && typeof v === 'object' && 'text' in v) return String(v.text ?? '');
-  return v == null ? '' : String(v);
-};
+  const [savedDraft] = useState(loadSavedDraft);
+  const [currentSectionIndex, setCurrentSectionIndex] = useState(savedDraft.stepIndex);
 
   const [extractionResult, setExtractionResult] = useState<ExtractionResult>({ text: '', extraction_mode: 'TEXT', trimmed: false });
   const [jobDescription, setJobDescription] = useState('');
   const [targetRole, setTargetRole] = useState('');
-  const [userType, setUserType] = useState<UserType>('fresher'); // Default to fresher
+  const [userType, setUserType] = useState<UserType>(savedDraft.userType ?? 'fresher'); // Default to fresher
+  // Step order depends on the career stage (freshers: education/projects/skills first).
+  // getGuidedSteps returns module-level arrays, so this reference is stable.
+  const resumeSections = getGuidedSteps(userType);
+  const currentStep = resumeSections[currentSectionIndex];
+  const [stepError, setStepError] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [confirmStartOver, setConfirmStartOver] = useState(false);
   const [scoringMode, setScoringMode] = useState<ScoringMode>('general');
   const [autoScoreOnUpload, setAutoScoreOnUpload] = useState(true);
 
-  const [optimizedResume, setOptimizedResume] = useState<ResumeData | null>({
-    name: '', phone: '', email: '', linkedin: '', github: '', location: '',
-    education: [], workExperience: [], projects: [], skills: [], certifications: [], additionalSections: [],
-    summary: '', careerObjective: '', achievements: []
-  });
+  const [optimizedResume, setOptimizedResume] = useState<ResumeData | null>(savedDraft.resume ?? createEmptyResume());
   const [parsedResumeData, setParsedResumeData] = useState<ResumeData | null>(null);
   const [pendingResumeData, setPendingResumeData] = useState<ResumeData | null>(null);
 
@@ -250,18 +259,7 @@ const asText = (v: any): string => {
   const [showMissingSectionsModal, setShowMissingSectionsModal] = useState(false);
   const [missingSections, setMissingSections] = useState<string[]>([]);
 
-  const [isMobileView, setIsMobileView] = useState(window.innerWidth < 768);
   const [showProjectMismatch, setShowProjectMismatch] = useState(false);
-  
-  // Responsive check for mobile/desktop view - updates on window resize
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobileView(window.innerWidth < 768);
-    };
-    
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
   const [showProjectOptions, setShowProjectOptions] = useState(false);
   const [showManualProjectAdd, setShowManualProjectAdd] = useState(false);
   const [lowScoringProjects, setLowScoringProjects] = useState<any[]>([]);
@@ -300,7 +298,6 @@ const asText = (v: any): string => {
   const [showExportOptionsModal, setShowExportOptionsModal] = useState(false);
 
   // NEW STATE: Auto-save tracking
-  const [lastSavedData, setLastSavedData] = useState<string>('');
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
 
@@ -356,17 +353,15 @@ const asText = (v: any): string => {
     setActiveTab('resume');
     setOptimizationInterrupted(false);
 
-    // Clear localStorage draft
+    setStepError(null);
+    setAiError(null);
+    // Clear localStorage draft (the autosave effect then stores the empty form)
     try {
-      localStorage.removeItem('guidedResumeBuilder_draft');
-      localStorage.removeItem('guidedResumeBuilder_userType');
-      localStorage.removeItem('guidedResumeBuilder_sectionIndex');
-      setLastSavedData('');
-      setSaveStatus('idle');
-      console.log('[Auto-Save] Draft cleared from localStorage');
-    } catch (error) {
-      console.error('[Auto-Save] Failed to clear draft:', error);
+      [DRAFT_KEY, TYPE_KEY, STEP_KEY, OLD_INDEX_KEY].forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // storage blocked (private mode) - nothing to clear
     }
+    setSaveStatus('idle');
   }, []);
 
   const checkSubscriptionStatus = useCallback(async () => { // Memoize
@@ -389,81 +384,41 @@ const asText = (v: any): string => {
     }
   }, [isAuthenticated, user, checkSubscriptionStatus]);
 
-  // NEW: Auto-save resume data to localStorage with debounce
+  // Autosave the draft (resume, career stage and current step) to localStorage.
   useEffect(() => {
-    if (!optimizedResume) return;
-
-    const currentData = JSON.stringify(optimizedResume);
-
-    // Skip if data hasn't changed
-    if (currentData === lastSavedData) {
-      return;
-    }
-
-    // Debounce auto-save
+    setSaveStatus('saving');
     const saveTimer = setTimeout(() => {
       try {
-        setSaveStatus('saving');
-        localStorage.setItem('guidedResumeBuilder_draft', currentData);
-        localStorage.setItem('guidedResumeBuilder_userType', userType);
-        localStorage.setItem('guidedResumeBuilder_sectionIndex', currentSectionIndex.toString());
-        setLastSavedData(currentData);
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(optimizedResume));
+        localStorage.setItem(TYPE_KEY, userType);
+        localStorage.setItem(STEP_KEY, resumeSections[currentSectionIndex] ?? '');
         setSaveStatus('saved');
-
-        console.log('[Auto-Save] Resume data saved to localStorage');
-
-        // Reset status after 2 seconds
-        setTimeout(() => setSaveStatus('idle'), 2000);
-      } catch (error) {
-        console.error('[Auto-Save] Failed to save resume data:', error);
-        setSaveStatus('idle');
+      } catch {
+        setSaveStatus('idle'); // storage full or blocked: keep working without autosave
       }
-    }, 1000); // 1 second debounce
-
+    }, 800);
     return () => clearTimeout(saveTimer);
-  }, [optimizedResume, userType, currentSectionIndex, lastSavedData]);
+  }, [optimizedResume, userType, currentSectionIndex, resumeSections]);
 
-  // NEW: Load draft data on component mount
+  // A validation message belongs to the step and the data it was about.
+  useEffect(() => { setStepError(null); }, [optimizedResume, currentSectionIndex]);
+  useEffect(() => { setAiError(null); }, [currentSectionIndex]);
+
+  // Open list steps with one empty entry so the user can start typing right away.
   useEffect(() => {
-    try {
-      const savedData = localStorage.getItem('guidedResumeBuilder_draft');
-      const savedUserType = localStorage.getItem('guidedResumeBuilder_userType');
-      const savedSectionIndex = localStorage.getItem('guidedResumeBuilder_sectionIndex');
-
-      if (savedData) {
-        const parsedData = JSON.parse(savedData);
-        // Only restore if the current resume is empty (user hasn't started yet)
-        if (!optimizedResume?.name && !optimizedResume?.email) {
-          setOptimizedResume(parsedData);
-          setLastSavedData(savedData);
-          console.log('[Auto-Restore] Draft resume data restored from localStorage');
-        }
-      }
-
-      if (savedUserType) {
-        setUserType(savedUserType as UserType);
-      }
-
-      if (savedSectionIndex) {
-        const index = parseInt(savedSectionIndex, 10);
-        if (!isNaN(index) && index >= 0 && index < resumeSections.length) {
-          setCurrentSectionIndex(index);
-        }
-      }
-    } catch (error) {
-      console.error('[Auto-Restore] Failed to restore draft data:', error);
-    }
-  }, []); // Run only once on mount // Add checkSubscriptionStatus to dependencies
-
-  // Debug: Log optimizedResume changes
-  useEffect(() => {
-    console.log('[GuidedResumeBuilder] optimizedResume updated:', {
-      name: optimizedResume?.name,
-      careerObjective: optimizedResume?.careerObjective,
-      summary: optimizedResume?.summary,
-      userType: userType
+    setOptimizedResume(prev => {
+      if (!prev) return prev;
+      if (currentStep === 'education' && (prev.education || []).length === 0)
+        return { ...prev, education: [{ degree: '', school: '', year: '' }] };
+      if (currentStep === 'projects' && (prev.projects || []).length === 0)
+        return { ...prev, projects: [{ title: '', bullets: [''] }] };
+      if (currentStep === 'skills' && (prev.skills || []).length === 0)
+        return { ...prev, skills: [{ category: 'Technical Skills', count: 0, list: [''] }] };
+      if (currentStep === 'work_experience' && userType === 'experienced' && (prev.workExperience || []).length === 0)
+        return { ...prev, workExperience: [{ role: '', company: '', year: '', bullets: [''] }] };
+      return prev;
     });
-  }, [optimizedResume, userType]);
+  }, [currentStep, userType]);
 
   // useEffect(() => {
   //   if (extractionResult.text.trim().length > 0 && currentStep === 0) {
@@ -691,12 +646,17 @@ const asText = (v: any): string => {
     resumeSections // Added resumeSections to dependencies
   ]); // Dependencies for memoized function
 
+  // Register the trigger ONCE with a stable wrapper. Registering handleOptimize
+  // directly re-set App state on every render (handleOptimize changes whenever
+  // its deps do), which caused "Maximum update depth exceeded" render loops.
+  const handleOptimizeRef = useRef(handleOptimize);
+  handleOptimizeRef.current = handleOptimize;
   useEffect(() => {
-    setToolProcessTrigger(() => handleOptimize);
+    setToolProcessTrigger(() => () => handleOptimizeRef.current());
     return () => {
       setToolProcessTrigger(null);
     };
-  }, [setToolProcessTrigger, handleOptimize]);
+  }, [setToolProcessTrigger]);
 
   useEffect(() => {
     // This useEffect should now primarily reset the flag, not re-trigger the process
@@ -841,9 +801,10 @@ const asText = (v: any): string => {
         bullets: (proj.bullets || []).filter(bullet => bullet?.trim())
       })),
 
-      skills: (optimizedResume.skills || []).filter(skill =>
-        skill.category?.trim() && skill.list && skill.list.length > 0
-      ),
+      skills: (optimizedResume.skills || [])
+        .map(skill => ({ ...skill, list: (skill.list || []).map(asText).filter(item => item.trim()) }))
+        .filter(skill => skill.category?.trim() && skill.list.length > 0)
+        .map(skill => ({ ...skill, count: skill.list.length })),
 
       certifications: (optimizedResume.certifications || []).filter(cert => {
         if (typeof cert === 'string') return cert?.trim();
@@ -857,8 +818,8 @@ const asText = (v: any): string => {
         bullets: section.bullets.filter(bullet => bullet?.trim())
       })),
 
-      summary: optimizedResume.summary?.trim() || '',
-      careerObjective: optimizedResume.careerObjective?.trim() || '',
+      summary: asText(optimizedResume.summary).trim(),
+      careerObjective: asText(optimizedResume.careerObjective).trim(),
       achievements: (optimizedResume.achievements || []).filter(ach => ach?.trim()),
       targetRole: optimizedResume.targetRole?.trim() || ''
     };
@@ -888,12 +849,12 @@ const asText = (v: any): string => {
 
     // Validate minimum requirements
     if (!consolidatedResume.name) {
-      alert('Name is required to export your resume.');
+      setExportStatus({ type: null, status: 'error', message: 'Your name is missing. Add it in Contact Info, then download again.' });
       return null;
     }
 
     if (!consolidatedResume.email && !consolidatedResume.phone) {
-      alert('At least one contact method (email or phone) is required to export your resume.');
+      setExportStatus({ type: null, status: 'error', message: 'Add an email or phone number in Contact Info, then download again.' });
       return null;
     }
 
@@ -902,7 +863,6 @@ const asText = (v: any): string => {
 
   const handleExportFile = useCallback(async (options: ExportOptions, format: 'pdf' | 'word') => {
     if (!isAuthenticated) {
-      alert('Please sign in to download your resume.');
       onShowAuth();
       return;
     }
@@ -940,15 +900,8 @@ const asText = (v: any): string => {
         message: `${format.toUpperCase()} exported successfully!`
       });
 
-      // Clear draft after successful export
-      try {
-        localStorage.removeItem('guidedResumeBuilder_draft');
-        localStorage.removeItem('guidedResumeBuilder_userType');
-        localStorage.removeItem('guidedResumeBuilder_sectionIndex');
-        console.log('[Export] Draft cleared after successful export');
-      } catch (error) {
-        console.error('[Export] Failed to clear draft:', error);
-      }
+      // The draft is kept after download so a typo can still be fixed;
+      // "Start over" clears it.
 
       setTimeout(() => {
         setExportStatus({ type: null, status: null, message: '' });
@@ -971,30 +924,6 @@ const asText = (v: any): string => {
     }
   }, [isAuthenticated, onShowAuth, validateAndConsolidateResumeData, userType, isExportingPDF, isExportingWord]);
 
-  // Show mobile interface only when on mobile screen AND resume is optimized
-  // Show mobile interface only when on mobile screen AND resume is optimized AND no modals are open
-  if (isMobileView && optimizedResume && !showProjectAnalysis && !showMissingSectionsModal) {
-    const mobileSections = [
-      {
-        id: 'resume',
-        title: 'Optimized Resume',
-        icon: <FileText className="w-5 h-5" />,
-        component: (
-          // ResumePreview with exportOptions to apply font/style changes
-          <ResumePreview 
-            resumeData={optimizedResume} 
-            userType={userType} 
-            exportOptions={exportOptions}
-            defaultZoom={0.98} 
-          />
-        ),
-        resumeData: optimizedResume,
-        userType: userType
-      }
-    ];
-    return <MobileOptimizedInterface sections={mobileSections} onStartNewResume={handleStartNewResume} exportOptions={exportOptions} />;
-  }
-
   if (isOptimizing || isCalculatingScore || isProcessingMissingSections) {
     let loadingMessage = 'Optimizing Your Resume...';
     let subMessage = 'Please wait while our AI analyzes your resume and job description to generate the best possible match.';
@@ -1009,94 +938,23 @@ const asText = (v: any): string => {
   }
 
   // --- NEW: Navigation Handlers ---
-const handleNextSection = () => {
-  let isValid = true;
+  const goToStep = (index: number) => {
+    setCurrentSectionIndex(index);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  if (optimizedResume) {
-    switch (resumeSections[currentSectionIndex]) {
-      case 'experience_level':
-        isValid = !!userType;
-        break;
-
-      case 'profile':
-        isValid =
-          asText(optimizedResume.name).trim().length > 0 &&
-          asText(optimizedResume.email).trim().length > 0;
-        break;
-
-      case 'objective_summary': {
-        const raw =
-          userType === 'experienced'
-            ? optimizedResume.summary
-            : optimizedResume.careerObjective;
-        isValid = asText(raw).trim().length > 0;
-        break;
-      }
-
-      case 'education':
-        isValid = (optimizedResume.education || []).some(
-          (edu) =>
-            asText(edu.degree).trim().length > 0 &&
-            asText(edu.school).trim().length > 0 &&
-            asText(edu.year).trim().length > 0
-        );
-        break;
-
-      case 'work_experience':
-        isValid = (optimizedResume.workExperience || []).some(
-          (we) =>
-            asText(we.role).trim().length > 0 &&
-            asText(we.company).trim().length > 0 &&
-            asText(we.year).trim().length > 0
-        );
-        break;
-
-      case 'projects':
-        isValid = (optimizedResume.projects || []).some(
-          (p) =>
-            asText(p.title).trim().length > 0 &&
-            (p.bullets || []).some((b) => asText(b).trim().length > 0)
-        );
-        break;
-
-      case 'skills':
-        isValid = (optimizedResume.skills || []).some(
-          (s) =>
-            asText(s.category).trim().length > 0 &&
-            (s.list || []).some((item) => asText(item).trim().length > 0)
-        );
-        break;
-
-      case 'certifications':
-        isValid = (optimizedResume.certifications || []).some((c: any) =>
-          typeof c === 'string'
-            ? asText(c).trim().length > 0
-            : asText(c?.title).trim().length > 0
-        );
-        break;
-
-      case 'additional_sections':
-      case 'review':
-      case 'final_resume':
-      default:
-        isValid = true;
+  const handleNextSection = () => {
+    if (!optimizedResume || !currentStep) return;
+    const error = validateGuidedStep(currentStep, optimizedResume, userType);
+    if (error) {
+      setStepError(error);
+      return;
     }
-  } else {
-    isValid = false;
-  }
-
-  if (isValid && currentSectionIndex < resumeSections.length - 1) {
-    setCurrentSectionIndex((prev) => prev + 1);
-  } else if (!isValid) {
-    alert('Please fill in all required fields for the current section before proceeding.');
-  }
-};
-
+    if (currentSectionIndex < resumeSections.length - 1) goToStep(currentSectionIndex + 1);
+  };
 
   const handlePreviousSection = () => {
-    if (currentSectionIndex > 0) {
-      setCurrentSectionIndex(prev => prev - 1);
-    }
+    if (currentSectionIndex > 0) goToStep(currentSectionIndex - 1);
   };
 
   // --- Education Section Handlers ---
@@ -1136,7 +994,7 @@ const handleNextSection = () => {
   const handleAddWorkExperience = () => {
     setOptimizedResume(prev => ({
       ...prev!,
-      workExperience: [...(prev?.workExperience || []), { role: '', company: '', year: '', bullets: [] }] // Changed bullets: [''] to bullets: []
+      workExperience: [...(prev?.workExperience || []), { role: '', company: '', year: '', bullets: [''] }] // Changed bullets: [''] to bullets: []
     }));
   };
 
@@ -1194,6 +1052,8 @@ const handleNextSection = () => {
   seedText?: string
 ) => {
   if (!optimizedResume) return;
+  setAiError(null);
+  setSelectedAIOptionIndex(null);
   setIsGeneratingBullets(true);
 
   const bullets = optimizedResume.workExperience?.[workIndex]?.bullets || [];
@@ -1240,7 +1100,8 @@ const handleNextSection = () => {
     setAIGeneratedBullets(generated as string[][]);
     setShowAIBulletOptions(true);
   } catch (e) {
-    console.error(e);
+    console.error('Error generating work experience bullets:', e);
+    setAiError('Could not generate suggestions right now. Please try again in a moment.');
   } finally {
     setIsGeneratingBullets(false);
   }
@@ -1333,8 +1194,12 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
         .map((s) => s.trim())
         .filter(Boolean);
 
-  currentEntry.list = normalizedList;
-  currentEntry.count = normalizedList.length;
+  // Add the suggestions to what the user already typed instead of replacing it.
+  const mergedList = Array.from(new Set([
+    ...(currentEntry.list || []).map((s) => asText(s).trim()),
+    ...normalizedList.map((s) => s.trim()),
+  ].filter(Boolean)));
+  newSkills[currentBulletGenerationIndex] = { ...currentEntry, list: mergedList, count: mergedList.length };
   newResume.skills = newSkills;
   break;
 }
@@ -1439,10 +1304,13 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
             3 // Request 3 variations
           );
         }
-        setAIGeneratedBullets(generated as string[][]); // Pass directly, it's already string[][]
+        setAIGeneratedBullets(
+          currentBulletGenerationSection === 'skills' ? mergeSkillOptions(generated as string[][]) : (generated as string[][])
+        );
       } catch (error) {
         console.error('Error regenerating bullets:', error);
-        alert('Failed to regenerate bullets. Please try again.');
+        setAiError('Could not regenerate suggestions. Please try again.');
+        setShowAIBulletOptions(false);
       } finally {
         setIsGeneratingBullets(false);
       }
@@ -1454,7 +1322,7 @@ const handleSelectAIGeneratedOption = (selectedOption: string[]) => {
   const handleAddProject = () => {
     setOptimizedResume(prev => ({
       ...prev!,
-      projects: [...(prev?.projects || []), { title: '', bullets: [] }] // Changed bullets: [''] to bullets: []
+      projects: [...(prev?.projects || []), { title: '', bullets: [''] }] // Changed bullets: [''] to bullets: []
     }));
   };
 
@@ -1510,6 +1378,8 @@ const handleGenerateProjectBullets = async (
   seedText?: string
 ) => {
   if (!optimizedResume) return;
+  setAiError(null);
+  setSelectedAIOptionIndex(null);
   setIsGeneratingBullets(true);
 
   const bullets = optimizedResume.projects?.[projectIndex]?.bullets || [];
@@ -1556,7 +1426,7 @@ const handleGenerateProjectBullets = async (
     setShowAIBulletOptions(true);
   } catch (error) {
     console.error('Error generating project bullets:', error);
-    alert('Failed to generate project bullets. Please try again.');
+    setAiError('Could not generate project suggestions right now. Please try again in a moment.');
   } finally {
     setIsGeneratingBullets(false);
   }
@@ -1568,7 +1438,7 @@ const handleGenerateProjectBullets = async (
   const handleAddSkillCategory = () => {
     setOptimizedResume(prev => ({
       ...prev!,
-      skills: [...(prev?.skills || []), { category: '', count: 0, list: [] }]
+      skills: [...(prev?.skills || []), { category: '', count: 0, list: [''] }]
     }));
   };
 
@@ -1614,6 +1484,8 @@ const handleGenerateProjectBullets = async (
 
   const handleGenerateSkills = async (categoryIndex: number) => {
     if (!optimizedResume) return;
+    setAiError(null);
+    setSelectedAIOptionIndex(null);
     setIsGeneratingBullets(true); // Reusing bullet generation loading state
     setCurrentBulletGenerationIndex(categoryIndex);
     setCurrentBulletGenerationSection('skills');
@@ -1630,11 +1502,12 @@ const handleGenerateProjectBullets = async (
         undefined, // modelOverride
         3 // Request 3 variations
       );
-      setAIGeneratedBullets(generated as string[][]); // Pass directly, it's already string[][]
+      // skillsList returns one skill per entry: offer them as one list, not 8 one-skill options
+      setAIGeneratedBullets(mergeSkillOptions(generated as string[][]));
       setShowAIBulletOptions(true);
     } catch (error) {
       console.error('Error generating skills:', error);
-      alert('Failed to generate skills. Please try again.');
+      setAiError('Could not suggest skills right now. Please try again in a moment.');
     } finally {
       setIsGeneratingBullets(false);
     }
@@ -1692,8 +1565,10 @@ const handleGenerateProjectBullets = async (
     const hasJobDescription = jobDescription.trim().length > 0;
     const hasSkills = optimizedResume.skills && optimizedResume.skills.length > 0 && optimizedResume.skills.some(s => s.list && s.list.length > 0);
 
+    setAiError(null);
+    setSelectedAIOptionIndex(null);
     if (!hasJobDescription && !hasSkills) {
-      alert('Warning: No job description or skills provided. AI-generated certifications might be very generic. Please fill in more details for better results.');
+      console.warn('Generating certifications without skills context; results may be generic.');
     }
     // --- END NEW ---
 
@@ -1721,7 +1596,7 @@ const handleGenerateProjectBullets = async (
       setShowAIBulletOptions(true);
     } catch (error) {
       console.error('Error generating certifications:', error);
-      alert('Failed to generate certifications. Please try again.');
+      setAiError('Could not suggest certifications right now. Please try again in a moment.');
     } finally {
       setIsGeneratingBullets(false);
     }
@@ -1747,7 +1622,7 @@ const handleGenerateProjectBullets = async (
   const handleAddAdditionalSection = () => {
     setOptimizedResume(prev => ({
       ...prev!,
-      additionalSections: [...(prev?.additionalSections || []), { title: '', bullets: [] }] // Changed bullets: [''] to bullets: []
+      additionalSections: [...(prev?.additionalSections || []), { title: '', bullets: [''] }] // Changed bullets: [''] to bullets: []
     }));
   };
 
@@ -1823,8 +1698,10 @@ const handleGenerateProjectBullets = async (
     });
   };
 
-  const handleGenerateAdditionalBullets = async (sectionIndex: number) => {
+  const handleGenerateAdditionalBullets = async (sectionIndex: number, bulletIndex?: number) => {
   if (!optimizedResume) return;
+  setAiError(null);
+  setSelectedAIOptionIndex(null);
   setIsGeneratingBullets(true);
 
   const bullets = optimizedResume.additionalSections?.[sectionIndex]?.bullets || [];
@@ -1834,9 +1711,11 @@ const handleGenerateProjectBullets = async (
   // 2) first empty bullet
   // 3) second bullet if exists, else first
   let targetBulletIndex =
-    typeof selectedBulletOptionIndex === 'number'
-      ? selectedBulletOptionIndex
-      : bullets.findIndex(b => !b || !b.trim());
+    typeof bulletIndex === 'number'
+      ? bulletIndex
+      : typeof selectedBulletOptionIndex === 'number'
+        ? selectedBulletOptionIndex
+        : bullets.findIndex(b => !b || !b.trim());
 
   if (targetBulletIndex == null || targetBulletIndex < 0) {
     targetBulletIndex = bullets.length > 1 ? 1 : 0;
@@ -1865,7 +1744,7 @@ const handleGenerateProjectBullets = async (
     setShowAIBulletOptions(true);
   } catch (error) {
     console.error('Error generating additional section bullets:', error);
-    alert('Failed to generate additional section bullets. Please try again.');
+    setAiError('Could not generate suggestions right now. Please try again in a moment.');
   } finally {
     setIsGeneratingBullets(false);
   }
@@ -1876,6 +1755,7 @@ const handleGenerateProjectBullets = async (
   // --- Objective/Summary AI Generation Handlers ---
   const handleGenerateObjectiveSummary = async () => {
     if (!optimizedResume) return;
+    setAiError(null);
     setIsGeneratingOptions(true);
     setSelectedAIOptionIndex(null); // Clear selection on regenerate
     try {
@@ -1893,7 +1773,11 @@ const handleGenerateProjectBullets = async (
         3, // Request 3 variations
         currentDraft || '' // Pass current draft text
       );
-      setAIGeneratedOptions(generated);
+      // Variations come back as string[][]; each option must be ONE string, or the
+      // objective is saved as an array and later .trim() calls crash the export.
+      const options = flattenTextOptions(generated);
+      if (options.length === 0) throw new Error('The AI returned no suggestions.');
+      setAIGeneratedOptions(options);
       setShowAIOptionsModal(true);
     } catch (error) {
       console.error('Error generating objective/summary:', error);
@@ -1903,9 +1787,8 @@ const handleGenerateProjectBullets = async (
           : typeof error === 'string'
             ? error
             : '';
-      alert(
-        `Failed to generate objective/summary.${errorMessage ? `\n\nReason: ${errorMessage}` : ' Please try again.'}`
-      );
+      setShowAIOptionsModal(false);
+      setAiError(`Could not generate suggestions${errorMessage ? ` (${errorMessage})` : ''}. Please try again.`);
     } finally {
       setIsGeneratingOptions(false);
     }
@@ -1939,16 +1822,8 @@ const handleGenerateProjectBullets = async (
     });
   };
 
-  const reviewSectionMap: { [key: string]: number } = {
-    'profile': 1,
-    'objective_summary': 2,
-    'education': 3,
-    'work_experience': 4,
-    'projects': 5,
-    'skills': 6,
-    'certifications': 7,
-    'additional_sections': 8,
-  };
+  // Step order differs per career stage, so look indices up by name.
+  const reviewSectionMap = Object.fromEntries(resumeSections.map((step, i) => [step, i])) as Record<string, number>;
   // --- End Review Section State ---
 
   // --- NEW: Conditional Section Rendering ---
@@ -2049,7 +1924,7 @@ const handleGenerateProjectBullets = async (
                   name="phone"
                   value={optimizedResume?.phone || ''}
                   onChange={(e) => setOptimizedResume(prev => ({ ...prev!, phone: e.target.value }))}
-                  placeholder="+1 (123) 456-7890"
+                  placeholder="+91 98765 43210"
                   className="input-base"
                 />
               </div>
@@ -2306,7 +2181,7 @@ const handleGenerateProjectBullets = async (
                           <Trash2 className="w-5 h-5" />
                         </button>
                       </div>
-                      {bullet.trim().length > 0 && (
+                      {(bullet.trim().length > 0 || asText(work.role).trim().length > 0) && (
                         <div className="flex justify-end mt-2">
                           <button
                             onClick={() => handleGenerateWorkExperienceBullets(workIndex, bulletIndex)}
@@ -2398,7 +2273,7 @@ const handleGenerateProjectBullets = async (
                           <Trash2 className="w-5 h-5" />
                         </button>
                       </div>
-                      {bullet.trim().length > 0 && (
+                      {(bullet.trim().length > 0 || asText(project.title).trim().length > 0) && (
                         <div className="flex justify-end mt-2">
                           <button
                             onClick={() => handleGenerateProjectBullets(projectIndex, bulletIndex)}
@@ -2632,7 +2507,7 @@ const handleGenerateProjectBullets = async (
                           <Trash2 className="w-5 h-5" />
                         </button>
                       </div>
-                      {bullet.trim().length > 0 && (
+                      {(bullet.trim().length > 0 || asText(section.title).trim().length > 0) && (
                         <div className="flex justify-end mt-2">
                           <button
                             onClick={() => handleGenerateAdditionalBullets(index, bulletIndex)}
@@ -2862,13 +2737,13 @@ const handleGenerateProjectBullets = async (
         );
       case 'final_resume':
         return (
-          <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200 dark:bg-dark-50 dark:border-dark-400">
+          <div className="card p-6 mb-6 shadow-lg">
   <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center dark:text-gray-100">
     <Sparkles className="w-5 h-5 mr-2 text-purple-600 dark:text-purple-400" />
     Your Resume is Ready!
   </h2>
   <div className="text-center space-y-6">
-    <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-6 dark:from-blue-900/20 dark:to-purple-900/20">
+    <div className="rounded-xl p-6 bg-emerald-500/10 border border-emerald-400/30">
       <h3 className="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100">
         Your resume is ready to export as PDF or Word.
       </h3>
@@ -2923,7 +2798,7 @@ const handleGenerateProjectBullets = async (
   // --- END NEW ---
 
   return (
-   <div className="relative min-h-screen bg-gradient-to-b from-teal-dark-900 via-surface-sunken to-surface-deepest text-slate-100 pb-16 lg:pl-16 transition-colors duration-300 overflow-hidden">
+   <div className="dark relative min-h-screen bg-gradient-to-b from-teal-dark-900 via-surface-sunken to-surface-deepest text-slate-100 pb-16 lg:pl-16 transition-colors duration-300 overflow-hidden">
       {/* Animated background gradients */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <GradientOrb className="w-[500px] h-[500px] -top-40 -left-40 bg-emerald-500/20" delay={0} />
@@ -2946,7 +2821,7 @@ const handleGenerateProjectBullets = async (
 
         <div className="max-w-7xl mx-auto space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6">
           {/* Left Column: Guided Builder Sections & Navigation */}
-          <div className="lg:col-span-1 space-y-6 order-2 lg:order-1">
+          <div className="lg:col-span-1 space-y-6 min-w-0">
             {/* Step Progress Bar */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
@@ -2955,7 +2830,7 @@ const handleGenerateProjectBullets = async (
               className="bg-slate-900/80 backdrop-blur-xl rounded-xl shadow-[0_25px_80px_rgba(16,185,129,0.12)] p-6 border border-emerald-400/30"
             >
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-2xl font-bold text-emerald-50">
+                <h2 className="text-xl sm:text-2xl font-bold text-emerald-50">
                   Guided Resume Builder
                 </h2>
                 <div className="flex items-center space-x-3">
@@ -2971,7 +2846,7 @@ const handleGenerateProjectBullets = async (
                       Saved
                     </span>
                   )}
-                  <div className="text-sm font-medium text-slate-400">
+                  <div className="text-sm font-medium text-slate-400 whitespace-nowrap">
                     Step {currentSectionIndex + 1} of {resumeSections.length}
                   </div>
                 </div>
@@ -2984,13 +2859,35 @@ const handleGenerateProjectBullets = async (
                   className="bg-gradient-to-r from-emerald-500 to-cyan-500 h-2 rounded-full"
                 />
               </div>
-              <p className="text-slate-300 mt-2">
-                {resumeSections[currentSectionIndex].replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-              </p>
+              <div className="flex items-center justify-between gap-3 mt-2">
+                <p className="text-slate-300">
+                  {STEP_LABELS[currentStep]}
+                  {isStepOptional(currentStep, userType) && (
+                    <span className="ml-2 text-xs px-2 py-0.5 rounded-full border border-slate-600 text-slate-400">Optional - press Next to skip</span>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirmStartOver) { handleStartNewResume(); setConfirmStartOver(false); }
+                    else { setConfirmStartOver(true); setTimeout(() => setConfirmStartOver(false), 4000); }
+                  }}
+                  className={`text-xs whitespace-nowrap ${confirmStartOver ? 'text-red-400 font-semibold' : 'text-slate-500 hover:text-slate-300'}`}
+                >
+                  {confirmStartOver ? 'Click again to clear everything' : 'Start over'}
+                </button>
+              </div>
             </motion.div>
 
             {/* Render Current Section */}
             {renderCurrentSection()}
+
+            {(stepError || aiError) && (
+              <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-400" />
+                <span>{stepError || aiError}</span>
+              </div>
+            )}
 
             {/* Navigation Buttons */}
             <motion.div 
@@ -3007,19 +2904,20 @@ const handleGenerateProjectBullets = async (
                 <ArrowLeft className="w-5 h-5" />
                 <span>Previous</span>
               </button>
-              <button
-                onClick={handleNextSection}
-                // The disabled state will now be handled by the validation inside handleNextSection
-                className="btn-primary flex items-center space-x-2"
-              >
-                <span>Next</span>
-                <ArrowRight className="w-5 h-5" />
-              </button>
+              {currentStep !== 'final_resume' && (
+                <button
+                  onClick={handleNextSection}
+                  className="btn-primary flex items-center space-x-2"
+                >
+                  <span>{currentStep === 'review' ? 'Finish' : 'Next'}</span>
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+              )}
             </motion.div>
           </div>
 
           {/* Right Column: Resume Preview & Export Buttons */}
-          <div className="lg:col-span-1 space-y-6 order-1 lg:order-2">
+          <div className="lg:col-span-1 space-y-6 min-w-0">
             <motion.div 
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -3034,11 +2932,12 @@ const handleGenerateProjectBullets = async (
                   Live Resume Preview
                 </h2>
               </div>
-              <div className="relative bg-slate-800/50 h-[500px] sm:h-[600px] md:h-[700px] lg:h-[calc(100vh-200px)] lg:min-h-[600px] lg:max-h-[900px]">
+              <div className="relative bg-slate-800/50 h-[480px] sm:h-[600px] md:h-[700px] lg:h-[calc(100vh-200px)] lg:min-h-[600px] lg:max-h-[900px]">
                 {optimizedResume ? (
                   <ResumePreview
                     resumeData={optimizedResume}
                     userType={userType}
+                    exportOptions={exportOptions}
                     showControls={true}
                     defaultZoom={0.65}
                   />
@@ -3060,6 +2959,7 @@ const handleGenerateProjectBullets = async (
               onClose={() => setShowExportOptionsModal(false)}
               optimizedResume={optimizedResume}
               userType={userType}
+              exportOptions={exportOptions}
               handleExportFile={handleExportFile}
               isExportingPDF={isExportingPDF}
               isExportingWord={isExportingWord}
@@ -3269,8 +3169,14 @@ const handleGenerateProjectBullets = async (
                 <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Sparkles className="w-8 h-8 text-blue-600" />
                 </div>
-                <h2 className="text-xl font-bold text-gray-900 mb-2">Choose Your AI-Generated Options</h2>
-                <p className="text-gray-600">Select the best option or regenerate for new suggestions.</p>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+                  {currentBulletGenerationSection === 'skills' ? 'Suggested Skills' : 'Choose Your AI-Generated Options'}
+                </h2>
+                <p className="text-gray-600 dark:text-gray-300">
+                  {currentBulletGenerationSection === 'skills'
+                    ? 'Select the list to replace this category, or regenerate.'
+                    : 'Select the best option to replace the selected line, or regenerate.'}
+                </p>
               </div>
 
               {isGeneratingBullets ? (
@@ -3285,8 +3191,8 @@ const handleGenerateProjectBullets = async (
     key={optionIndex}
     className={`block border rounded-lg p-4 cursor-pointer transition-all ${
       selectedAIOptionIndex === optionIndex
-        ? 'border-blue-500 bg-blue-50 shadow-md'
-        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+        ? 'border-emerald-400 bg-emerald-500/15 shadow-md'
+        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-dark-300 dark:hover:bg-dark-200'
     }`}
   >
     <input
@@ -3299,9 +3205,11 @@ const handleGenerateProjectBullets = async (
     <div className="flex items-start">
       <div className="flex-grow">
         {currentBulletGenerationSection === 'certifications' ? (
-          <p className="text-gray-700">{option[0]}</p>
+          <p className="text-gray-700 dark:text-gray-200">{option[0]}</p>
+        ) : currentBulletGenerationSection === 'skills' ? (
+          <p className="text-gray-700 dark:text-gray-200">{option.join(', ')}</p>
         ) : (
-          <ul className="list-disc pl-5 space-y-1 text-gray-700">
+          <ul className="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-200">
             {option.map((b, i) => <li key={i}>{b}</li>)}
           </ul>
         )}
@@ -3351,8 +3259,8 @@ const handleGenerateProjectBullets = async (
                 <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Sparkles className="w-8 h-8 text-blue-600" />
                 </div>
-                <h2 className="text-xl font-bold text-gray-900 mb-2">Choose Your AI-Generated {userType === 'experienced' ? 'Summary' : 'Objective'}</h2>
-                <p className="text-gray-600">Select the best option or regenerate for new suggestions.</p>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">Choose Your AI-Generated {userType === 'experienced' ? 'Summary' : 'Objective'}</h2>
+                <p className="text-gray-600 dark:text-gray-300">Select the best option or regenerate for new suggestions.</p>
               </div>
 
               {isGeneratingOptions ? (
@@ -3367,8 +3275,8 @@ const handleGenerateProjectBullets = async (
                       key={optionIndex}
                       className={`block border rounded-lg p-4 cursor-pointer transition-all ${
                         selectedAIOptionIndex === optionIndex
-                          ? 'border-blue-500 bg-blue-50 shadow-md'
-                          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                          ? 'border-emerald-400 bg-emerald-500/15 shadow-md'
+                          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-dark-300 dark:hover:bg-dark-200'
                       }`}
                     >
                       <input
@@ -3380,7 +3288,7 @@ const handleGenerateProjectBullets = async (
                       />
                       <div className="flex items-start">
                         <div className="flex-grow">
-                          <p className="text-gray-700">{option}</p>
+                          <p className="text-gray-700 dark:text-gray-200">{option}</p>
                         </div>
                         <div className="w-5 h-5 rounded-full border-2 flex-shrink-0 ml-4 flex items-center justify-center">
                           {selectedAIOptionIndex === optionIndex && (
