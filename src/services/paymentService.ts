@@ -950,64 +950,18 @@ class PaymentService {
   }
 
   // ---------- Free trial ----------
-  async activateFreeTrial(userId: string): Promise<void> {
-    console.log('PaymentService: Attempting to activate free trial for userId:', userId);
+  /** Grants the one free score check (server-side, once per user). True if granted now. */
+  async claimFreeScoreCheck(): Promise<boolean> {
     try {
-      const { data: existingTrial, error: fetchError } = await supabase
-        .from('subscriptions')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('plan_id', 'lite_check')
-        .maybeSingle();
-
-      if (fetchError) {
-        console.error('PaymentService: Error checking for existing free trial:', fetchError.message, fetchError.details);
-        throw new Error('Failed to check for existing free trial.');
+      const { data, error } = await supabase.rpc('claim_free_score_check');
+      if (error) {
+        console.error('PaymentService: claim_free_score_check failed:', error.message);
+        return false;
       }
-      if (existingTrial) {
-        console.log('PaymentService: User already has a free trial, skipping activation.');
-        return;
-      }
-
-      const freePlan = this.getPlanById('lite_check');
-      if (!freePlan) throw new Error('Free trial plan configuration not found.');
-      if (typeof freePlan.durationInHours !== 'number' || !isFinite(freePlan.durationInHours)) {
-        console.error('PaymentService: Invalid durationInHours detected for plan:', freePlan);
-        throw new Error('Invalid plan duration configuration. Please contact support.');
-      }
-
-      const { error: insertError } = await supabase.from('subscriptions').insert({
-        user_id: userId,
-        plan_id: freePlan.id,
-        status: 'active',
-        start_date: new Date().toISOString(),
-        end_date: new Date(Date.now() + freePlan.durationInHours * 60 * 60 * 1000).toISOString(),
-        optimizations_used: 0,
-        optimizations_total: freePlan.optimizations,
-        quick_optimizations_used: 0,
-        quick_optimizations_total: freePlan.optimizations,
-        smart_optimizations_used: 0,
-        smart_optimizations_total: 0,
-        deep_optimizations_used: 0,
-        deep_optimizations_total: 0,
-        score_checks_used: 0,
-        score_checks_total: freePlan.scoreChecks,
-        linkedin_messages_used: 0,
-        linkedin_messages_total: freePlan.linkedinMessages,
-        guided_builds_used: 0,
-        guided_builds_total: freePlan.guidedBuilds,
-        payment_id: null,
-        coupon_used: 'free_trial',
-      });
-
-      if (insertError) {
-        console.error('PaymentService: Error activating free trial:', insertError.message, insertError.details);
-        throw new Error('Failed to activate free trial.');
-      }
-      console.log('PaymentService: Free trial activated successfully for userId:', userId);
-    } catch (error: any) {
-      console.error('PaymentService: Unexpected error in activateFreeTrial:', error.message);
-      throw error;
+      return data === true;
+    } catch (err: any) {
+      console.error('PaymentService: claim_free_score_check error:', err?.message);
+      return false;
     }
   }
 

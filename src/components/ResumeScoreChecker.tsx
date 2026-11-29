@@ -380,35 +380,12 @@ const addOnCredits = await paymentService.getAddOnCreditsByType(user.id, 'score_
 const totalCredits = Math.max(0, subscriptionCredits) + addOnCredits;
 const hasScoreCheckCredits = totalCredits > 0;
 
-const liteCheckPlan = paymentService.getPlanById("lite_check");
-const hasFreeTrialAvailable =
-  liteCheckPlan &&
-  (!currentSubscription || currentSubscription.planId !== "lite_check");
-
+// First check is free, once per user (granted on the server).
 if (hasScoreCheckCredits) {
   _analyzeResumeInternal();
-} else if (hasFreeTrialAvailable) {
-  onShowAlert(
-    "Activating Free Trial",
-    "Activating your free trial for Resume Score Check...",
-    "info"
-  );
-  try {
-    await paymentService.activateFreeTrial(user.id);
-    await refreshUserSubscription();
-    onShowAlert(
-      "Free Trial Activated!",
-      "Your free trial has been activated. Analyzing your resume now.",
-      "success"
-    );
-    _analyzeResumeInternal();
-  } catch (error: any) {
-    onShowAlert(
-      "Free Trial Activation Failed",
-      "Failed to activate free trial: " + (error.message || "Unknown error"),
-      "error"
-    );
-  }
+} else if (await paymentService.claimFreeScoreCheck()) {
+  await refreshUserSubscription();
+  _analyzeResumeInternal();
 } else {
   const planName = currentSubscription
     ? paymentService.getPlanById(currentSubscription.planId)?.name ||
@@ -998,13 +975,13 @@ if (hasScoreCheckCredits) {
                     disabled={isAuthenticated && !isReady}
                     className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-6 text-base font-semibold text-white shadow-lg shadow-emerald-500/20 transition-colors hover:from-emerald-400 hover:to-cyan-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-deepest disabled:cursor-not-allowed disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 disabled:shadow-none"
                   >
-                    {isAuthenticated ? 'Check my score' : 'Sign in to check my score'}
+                    {isAuthenticated ? 'Check my score' : 'Sign in to check my score free'}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <p className="mt-2 text-center text-xs text-slate-500">
                     {isAuthenticated && missingInputs.length > 0
                       ? `Add ${missingInputs.join(', ')} to continue.`
-                      : 'Each check uses 1 score credit.'}
+                      : 'Your first check is free. After that, ₹9 per check.'}
                   </p>
                 </div>
               </motion.section>

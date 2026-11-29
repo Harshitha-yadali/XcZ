@@ -906,7 +906,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-6 py-3.5 text-sm font-semibold text-slate-200 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/[0.07] sm:text-base"
               >
                 <Gauge className="h-4 w-4 text-emerald-300" />
-                Check my resume score
+                Check my resume score free
               </button>
             </motion.div>
 
@@ -1110,7 +1110,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               onClick={() => navigate('/score-checker')}
               className="group inline-flex items-center gap-2 text-sm font-semibold text-emerald-200 transition hover:text-white"
             >
-              Check my resume score <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              Check my resume score free <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </button>
           </div>
         </div>
@@ -1193,8 +1193,8 @@ export const HomePage: React.FC<HomePageProps> = ({
             {[
               {
                 name: 'ATS Check',
-                price: '₹9',
-                note: 'One resume score check, about 2 minutes',
+                price: 'Free',
+                note: 'First check free, then ₹9 per check',
                 features: ['Resume-to-JD score', 'ATS issue summary', 'Missing keyword signals', 'Clear next steps'],
                 cta: 'Check My Resume',
                 action: () => navigate('/score-checker'),
