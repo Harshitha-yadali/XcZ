@@ -31,7 +31,7 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
   const options = [
     { key: 'score', icon: Target, label: 'Check score', price: 'Does your resume match this JD?', onClick: onScoreCheck, primary: true },
     { key: 'optimize', icon: Sparkles, label: 'JD based resume', price: 'Optimize your resume for this JD', onClick: onAIOptimizedApply, primary: false },
-    { key: 'direct', icon: ExternalLink, label: 'Apply now', price: 'Company site', onClick: () => setNudge(true), primary: false },
+    { key: 'direct', icon: ExternalLink, label: 'Apply now', price: 'Apply with your current resume', onClick: () => setNudge(true), primary: false },
   ];
 
   return (
