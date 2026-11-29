@@ -103,9 +103,6 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
           ))}
         </div>
 
-        <p className="mt-3 text-center text-[11px] leading-snug text-slate-400 sm:text-xs">
-          Apply now opens the company website. Score check and JD based resume are optional.
-        </p>
         </>)}
       </div>
     </div>
