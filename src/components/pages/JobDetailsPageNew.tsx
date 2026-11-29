@@ -695,7 +695,7 @@ export const JobDetailsPageNew: React.FC<JobDetailsPageProps> = ({ onShowAuth })
                 <h3 className="text-base font-bold text-white mb-3">Apply for this role</h3>
                 <p className="text-sm text-slate-400 mb-5">
                   {jobOpen
-                    ? 'Choose manual apply or optimize your resume with AI for a better match.'
+                    ? 'Applying on the company website is free. Checking or tailoring your resume first is optional.'
                     : 'This job is no longer accepting applications on PrimoBoost because the deadline has passed or the listing is inactive.'}
                 </p>
                 <button
