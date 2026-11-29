@@ -57,7 +57,12 @@ const resolveAllowedModel = (requestedModel: unknown): string | null => {
 
 // Hidden reasoning counts against max_tokens; keep it short so the JSON is not
 // cut off and the cost of an order stays predictable.
-const LOW_REASONING_MODELS = new Set(["openai/gpt-6.1-terra", "anthropic/claude-sonnet-5.5"]);
+const LOW_REASONING_MODELS = new Set([
+  "openai/gpt-6.1-terra",
+  "anthropic/claude-sonnet-5.5",
+  // Free, but thinks before answering: unbounded it used a guest's whole budget and replied empty.
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+]);
 const withReasoning = (model: string) =>
   LOW_REASONING_MODELS.has(model) ? { reasoning: { effort: "low" } } : {};
 
@@ -70,6 +75,8 @@ const logUsage = (model: string, caller: Caller, body: any) => {
 
 const MAX_OUTPUT_TOKENS = 8000;
 const GUEST_MAX_OUTPUT_TOKENS = 500;
+// Free models cost nothing, so guests may get a full JSON answer from them.
+const GUEST_FREE_MODEL_MAX_OUTPUT_TOKENS = 1500;
 
 // GitHub names are [A-Za-z0-9._-]; anything else (e.g. "../user/repos") would
 // let callers walk the API path with our token.
@@ -125,7 +132,9 @@ async function denyUnpaidModel(model: string, caller: Caller): Promise<Response 
 
 async function handleOpenRouter(action: string, params: any, caller: Caller) {
   const isGuest = !caller.user;
-  const outputCap = isGuest ? GUEST_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS;
+  const outputCap = (model: string) => !isGuest
+    ? MAX_OUTPUT_TOKENS
+    : model.endsWith(":free") ? GUEST_FREE_MODEL_MAX_OUTPUT_TOKENS : GUEST_MAX_OUTPUT_TOKENS;
 
   switch (action) {
     case "chat": {
@@ -147,7 +156,7 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
           messages: [{ role: "user", content: prompt }],
           ...withSupportedSampling(model, temperature),
           ...withReasoning(model),
-          max_tokens: Math.min(Math.max(1, Number(maxTokens) || 4000), outputCap),
+          max_tokens: Math.min(Math.max(1, Number(maxTokens) || 4000), outputCap(model)),
         }),
       });
       return jsonResponse(logUsage(model, caller, await res.json()), res.status);
@@ -175,7 +184,7 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
           ],
           ...withSupportedSampling(model, temperature),
           ...withReasoning(model),
-          max_tokens: outputCap,
+          max_tokens: outputCap(model),
         }),
       });
       return jsonResponse(logUsage(model, caller, await res.json()), res.status);

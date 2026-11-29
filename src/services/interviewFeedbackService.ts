@@ -44,7 +44,7 @@ SCORING CRITERIA:
 Be constructive, specific, and encouraging in your feedback. Focus on both what was done well and what could be improved.`;
 
     try {
-      const response = await this.callOpenRouter(prompt);
+      const response = await this.callEdenAI(prompt);
       const cleanedResponse = response.replace(/```json/g, '').replace(/```/g, '').trim();
       const feedback: AIFeedback = JSON.parse(cleanedResponse);
 
@@ -98,7 +98,7 @@ Evaluate based on:
 Be encouraging and provide actionable feedback.`;
 
     try {
-      const response = await this.callOpenRouter(prompt);
+      const response = await this.callEdenAI(prompt);
       const cleanedResponse = response.replace(/```json/g, '').replace(/```/g, '').trim();
       const feedback: AIFeedback = JSON.parse(cleanedResponse);
 
@@ -151,7 +151,7 @@ Evaluate specifically for:
 Provide feedback that helps them tell more compelling stories.`;
 
     try {
-      const response = await this.callOpenRouter(prompt);
+      const response = await this.callEdenAI(prompt);
       const cleanedResponse = response.replace(/```json/g, '').replace(/```/g, '').trim();
       const feedback: AIFeedback = JSON.parse(cleanedResponse);
 

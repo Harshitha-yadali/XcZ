@@ -51,9 +51,8 @@ const AdminJobUpdatesManager = lazy(() => import('./components/admin/AdminJobUpd
 const AdminUsersPage = lazy(() => import('./components/admin/AdminUsersPage').then(m => ({ default: m.AdminUsersPage })));
 const AdminPlanCouponsPage = lazy(() => import('./components/admin/AdminPlanCouponsPage').then(m => ({ default: m.AdminPlanCouponsPage })));
 const PortfolioBuilderPage = lazy(() => import('./components/pages/PortfolioBuilderPage').then(m => ({ default: m.PortfolioBuilderPage })));
-const MockInterviewPage = lazy(() => import('./components/pages/MockInterviewPage').then(m => ({ default: m.MockInterviewPage })));
+const PracticeInterview = lazy(() => import('./components/interview/PracticeInterview').then(m => ({ default: m.PracticeInterview })));
 const ResumeBasedInterviewPage = lazy(() => import('./components/pages/ResumeBasedInterviewPage').then(m => ({ default: m.ResumeBasedInterviewPage })));
-const UnifiedInterviewOrchestrator = lazy(() => import('./components/interview/UnifiedInterviewOrchestrator').then(m => ({ default: m.UnifiedInterviewOrchestrator })));
 const SmartInterviewPage = lazy(() => import('./components/pages/SmartInterviewPage').then(m => ({ default: m.SmartInterviewPage })));
 const EnhancedBlogPage = lazy(() => import('./components/pages/EnhancedBlogPage').then(m => ({ default: m.EnhancedBlogPage })));
 const BlogPostPage = lazy(() => import('./components/pages/BlogPostPage').then(m => ({ default: m.BlogPostPage })));
@@ -561,9 +560,9 @@ const handleDiwaliCTAClick = useCallback(() => {
           <Route path="/linkedin-generator" element={<LinkedInMessageGenerator {...commonPageProps} />} />
           <Route path="/linkedin-optimizer" element={<LinkedInOptimizerPage {...commonPageProps} />} />
           <Route path="/portfolio-builder" element={<PortfolioBuilderPage isAuthenticated={isAuthenticated} onShowAuth={handleShowAuth} />} />
-          <Route path="/mock-interview" element={<MockInterviewPage isAuthenticated={isAuthenticated} onShowAuth={handleShowAuth} />} />
+          <Route path="/mock-interview" element={<PracticeInterview />} />
           <Route path="/resume-interview" element={<ResumeBasedInterviewPage />} />
-          <Route path="/realistic-interview" element={<UnifiedInterviewOrchestrator />} />
+          <Route path="/realistic-interview" element={<Navigate to="/mock-interview" replace />} />
           <Route path="/smart-interview" element={<SmartInterviewPage isAuthenticated={isAuthenticated} onShowAuth={handleShowAuth} />} />
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<Contact />} />
