@@ -64,7 +64,7 @@ export const FloatingChatbot: React.FC = () => {
     setLoading(true);
 
     try {
-      const reply = await getChatResponse(trimmed);
+      const reply = await getChatResponse(trimmed, messages.slice(1).map(({ role, content }) => ({ role, content })));
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: reply, timestamp: new Date() },

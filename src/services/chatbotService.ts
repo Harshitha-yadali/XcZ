@@ -1,185 +1,104 @@
 import { SUPABASE_ANON_KEY, fetchWithSupabaseFallback, getSupabaseEdgeFunctionUrl } from '../config/env';
-import { DEFAULT_OPENROUTER_MODEL } from './openrouterModelConfig';
+import { FREE_OPENROUTER_MODELS } from './openrouterModelConfig';
 
 const AI_PROXY_URL = getSupabaseEdgeFunctionUrl('ai-proxy');
 
-interface KnowledgeEntry {
-  keywords: string[];
-  response: string;
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
 }
 
-const knowledgeBase: KnowledgeEntry[] = [
-  {
-    keywords: ["what is primoboost", "about primoboost", "tell me about", "what does primoboost do", "primoboost ai"],
-    response:
-      "PrimoBoost AI is an AI-powered career platform that helps you optimize your resume for ATS systems, match with relevant jobs, and prepare for interviews.\n\nOur tools analyze your resume against job descriptions and provide actionable improvements to increase your interview callback rate.",
-  },
-  {
-    keywords: ["optimize", "resume optimization", "improve resume", "fix resume", "enhance resume", "rewrite resume"],
-    response:
-      "To optimize your resume:\n\n1. Go to the Resume Optimizer from the AI Tools menu\n2. Upload your resume (PDF or text)\n3. Paste the job description you're targeting\n4. Our AI analyzes keyword alignment, ATS compatibility, and content quality\n5. Get specific suggestions to improve your match score\n\nThe optimizer checks 16 parameters including skills match, experience relevance, and formatting.",
-  },
-  {
-    keywords: ["ats score", "score checker", "check score", "ats check", "resume score", "how good is my resume"],
-    response:
-      "The ATS Score Checker evaluates your resume across 16 key parameters:\n\n- Keyword matching with the job description\n- Skills alignment and gap analysis\n- Experience relevance scoring\n- Formatting and structure compliance\n- Content quality assessment\n\nUpload your resume and paste a job description to get your detailed score breakdown.",
-  },
-  {
-    keywords: ["job", "jobs", "job listing", "latest jobs", "find jobs", "job search", "openings"],
-    response:
-      "We post fresh job listings daily across multiple industries and experience levels.\n\nVisit the Latest Jobs page to browse current openings. You can filter by role, location, and experience level. Each listing shows the full job description so you can optimize your resume specifically for that role.",
-  },
-  {
-    keywords: ["price", "pricing", "plan", "subscription", "cost", "buy", "payment", "pay", "credit"],
-    response:
-      "Our plans (50% OFF - one-time purchase):\n\nLeader Plan - Rs.16,400 - 100 Resume Credits\nAchiever Plan - Rs.13,200 - 50 Resume Credits\nAccelerator Plan - Rs.11,600 - 25 Resume Credits\nStarter Plan - Rs.1,640 - 10 Resume Credits\nKickstart Plan - Rs.1,320 - 5 Resume Credits\n\nEach plan includes Resume Optimizations, ATS Score Checks, and Premium Support.\n\nFor billing inquiries, email primoboostai@gmail.com.",
-  },
-  {
-    keywords: ["contact", "support", "help", "email", "reach", "talk to", "customer service"],
-    response:
-      "You can reach our support team at:\n\nEmail: primoboostai@gmail.com\n\nOur team typically responds within 2 minutes during business hours. For payment or billing issues, please include a screenshot of the issue in your email.",
-  },
-  {
-    keywords: ["interview", "mock interview", "interview prep", "practice interview"],
-    response:
-      "PrimoBoost offers multiple interview preparation tools:\n\n- Mock Interviews with AI-generated questions based on your target role\n- Resume-Based Interviews that test you on your own experience\n- Smart Coding Interviews for technical roles\n- Real-time feedback and performance scoring\n\nFind these under the AI Tools menu.",
-  },
-  {
-    keywords: ["portfolio", "portfolio builder", "create portfolio", "build portfolio"],
-    response:
-      "The Portfolio Builder helps you create a professional online portfolio showcasing your projects and skills.\n\nYou can add project descriptions, link to repositories, and organize your work in a clean, presentable format that you can share with potential employers.",
-  },
-  {
-    keywords: ["linkedin", "linkedin message", "linkedin generator", "cold message", "outreach"],
-    response:
-      "The LinkedIn Message Generator creates personalized connection requests and outreach messages.\n\nIt uses the job description and your profile to craft compelling messages for recruiters and hiring managers, helping you stand out in their inbox.",
-  },
-  {
-    keywords: ["webinar", "webinars", "live session", "workshop"],
-    response:
-      "We host regular webinars and live sessions on resume building, interview preparation, and career growth strategies.\n\nCheck the Webinars page for upcoming sessions. You can register and get reminders before each event.",
-  },
-  {
-    keywords: ["guided builder", "build resume", "create resume", "resume builder", "new resume"],
-    response:
-      "The Guided Resume Builder walks you through creating a professional resume step by step.\n\nIt covers all essential sections: contact info, summary, experience, education, skills, projects, and certifications. Perfect for freshers or anyone starting from scratch.",
-  },
-  {
-    keywords: ["gaming", "aptitude", "spatial reasoning", "cognitive", "game", "assessment"],
-    response:
-      "Our Gaming & Aptitude section helps you prepare for cognitive assessments used by top companies.\n\nAvailable games include Spatial Reasoning, Path Finder, Key Finder, and Bubble Selection - all modeled after real assessment tests used in hiring.",
-  },
-  {
-    keywords: ["fresher", "no experience", "first job", "graduate", "entry level", "beginner"],
-    response:
-      "PrimoBoost is great for freshers! Here's how to get started:\n\n1. Use the Guided Resume Builder to create your first resume\n2. Highlight projects, internships, and coursework\n3. Use the ATS Score Checker to ensure your resume passes filters\n4. Browse Latest Jobs for entry-level openings\n5. Practice with Mock Interviews\n\nEven without work experience, a well-optimized resume makes a strong impression.",
-  },
-  {
-    keywords: ["pdf", "export", "download", "save resume"],
-    response:
-      "You can export your optimized resume as a PDF directly from the preview panel.\n\nAfter optimization, click the Export/Download button to save your ATS-friendly resume ready for submission.",
-  },
-  {
-    keywords: ["blog", "articles", "career tips", "resources"],
-    response:
-      "Visit our Blog for the latest career tips, resume writing guides, interview strategies, and industry insights.\n\nWe regularly publish content to help you stay ahead in your job search.",
-  },
-  {
-    keywords: ["refund", "money back", "cancel", "cancellation"],
-    response:
-      "For refund requests or cancellation inquiries, please email primoboostai@gmail.com with your account details and a screenshot of your purchase.\n\nOur team will review and respond within 2 minutes during business hours.",
-  },
-  {
-    keywords: ["how to use", "tutorial", "guide", "getting started", "start", "how it works"],
-    response:
-      "Getting started with PrimoBoost AI is easy:\n\n1. Sign up for a free account\n2. Upload your resume (PDF or paste text)\n3. Paste the job description you're targeting\n4. Get your ATS score and optimization suggestions\n5. Apply the improvements and export your optimized resume\n\nCheck the Tutorials page for detailed walkthroughs of each feature.",
-  },
+// The only facts the bot may state. Keep in line with src/config/jdOptimizationTiers.ts,
+// the home page pricing cards and src/data/tutorials.ts.
+const FACTS = `PrimoBoost AI (primoboostai.in) helps job seekers in India, mostly freshers: resume ATS score, resume tailoring to a job, a resume builder, job listings with Auto Apply, LinkedIn profile optimizer and AI mock interviews.
+
+Prices:
+- Resume Score Checker (/score-checker): upload resume + paste the job description, get a match score out of 100 and what to fix. First check free once per account, then Rs.9 per check.
+- JD Optimizer (/optimizer): rewrites the resume for one job, shows score before and after. Quick Scan Rs.19 (aims about +20 points), Smart Optimize Rs.49 (aims 80+), Deep Optimize Rs.99 (aims 90+, plus interview questions and a cover letter). Packs are cheaper per credit (e.g. 5 Quick for Rs.89). It never invents skills, numbers or companies; it may ask the user to confirm skills.
+- Auto Apply (/jobs): tailors the resume to a job, fills and submits the application. Smart Apply (for sites that block automation) tailors the resume and the user submits it. Both use 1 Quick credit per job. Needs full name, email, 10-digit phone, city and education in the profile. Credit refunded if the employer site fails.
+- Guided Resume Builder (/guided-builder): step-by-step resume for freshers or experienced people, download PDF or Word.
+- LinkedIn Optimizer (/linkedin-optimizer): free score, fix list and one headline sample; full profile rewrite costs 1 Quick credit.
+- Mock Interview (/mock-interview): free, no camera. HR, technical, behavioural or mixed; type or speak; feedback per answer and a final report.
+- Step-by-step guides: /tutorials. Blog: /blog.
+Support: primoboostai@gmail.com (payments, refunds, account problems).`;
+
+const SYSTEM_PROMPT = `You are the support assistant for PrimoBoost AI.
+Rules:
+- Answer in at most 5 short lines, in plain text. No markdown, no asterisks, no emojis.
+- Use only the facts below. If the answer is not in them, say you are not sure and suggest emailing primoboostai@gmail.com. Never invent prices, plans, features or numbers.
+- Mention the page path (like /score-checker) when it helps the user.
+- Reply in the user's language if they write in Telugu, Hindi or another language.
+
+${FACTS}`;
+
+// Used only when every AI model is busy. Matched by keyword.
+const FALLBACKS: { keywords: string[]; response: string }[] = [
+  { keywords: ['price', 'pricing', 'cost', 'plan', 'pay', 'credit', 'rupees', 'free', 'charge'],
+    response: 'Your first resume score check is free, then Rs.9 per check.\nJD Optimizer: Quick Rs.19, Smart Rs.49, Deep Rs.99 per job (packs are cheaper).\nAuto Apply and Smart Apply use 1 Quick credit per job. Mock interviews are free.' },
+  { keywords: ['score', 'ats', 'check'],
+    response: 'Go to /score-checker, upload your resume and paste the job description. You get a match score out of 100 and what to fix.\nYour first check is free, then Rs.9 per check.' },
+  { keywords: ['optimize', 'optimizer', 'tailor', 'improve', 'fix', 'rewrite'],
+    response: 'Use the JD Optimizer at /optimizer: upload your resume, paste the job description and pick Quick (Rs.19), Smart (Rs.49) or Deep (Rs.99).\nYou see your score before and after. Guide: /tutorials/tailor-resume-to-job-description' },
+  { keywords: ['auto', 'apply', 'job', 'jobs', 'openings'],
+    response: 'Browse new jobs at /jobs. Auto Apply tailors your resume and submits the application for 1 Quick credit per job.\nComplete your profile first (name, email, phone, city, education). Guide: /tutorials/find-jobs-and-auto-apply' },
+  { keywords: ['build', 'builder', 'create', 'new', 'fresher'],
+    response: 'Use the Guided Resume Builder at /guided-builder. Pick Fresher or Experienced and fill each step, then download PDF or Word.' },
+  { keywords: ['linkedin'],
+    response: 'The LinkedIn Optimizer at /linkedin-optimizer gives a free score and fix list. A full profile rewrite costs 1 Quick credit.' },
+  { keywords: ['interview', 'mock'],
+    response: 'Practise free at /mock-interview: pick role, level and type, answer by typing or speaking, and get feedback on every answer plus a final report.' },
+  { keywords: ['refund', 'payment', 'contact', 'support', 'email', 'help', 'problem'],
+    response: 'Email primoboostai@gmail.com with your account email and a screenshot of the problem.' },
 ];
 
-function normalizeText(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
-}
+const DEFAULT_REPLY = "I can help with resume scores, the JD Optimizer, jobs and Auto Apply, LinkedIn and mock interviews.\nCould you rephrase your question? Or email primoboostai@gmail.com.";
 
-function findBestMatch(query: string): string | null {
-  const normalized = normalizeText(query);
-  const words = normalized.split(/\s+/);
-
+export function fallbackReply(message: string): string {
+  const words = new Set(message.toLowerCase().split(/[^a-z0-9]+/));
+  let best: string | null = null;
   let bestScore = 0;
-  let bestResponse: string | null = null;
-
-  for (const entry of knowledgeBase) {
-    let score = 0;
-    for (const keyword of entry.keywords) {
-      const kwNorm = normalizeText(keyword);
-      if (normalized.includes(kwNorm)) {
-        score += kwNorm.split(/\s+/).length * 3;
-      } else {
-        const kwWords = kwNorm.split(/\s+/);
-        for (const kw of kwWords) {
-          if (words.includes(kw)) {
-            score += 1;
-          }
-        }
-      }
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestResponse = entry.response;
-    }
+  for (const f of FALLBACKS) {
+    const score = f.keywords.filter((k) => words.has(k)).length;
+    if (score > bestScore) { bestScore = score; best = f.response; }
   }
-
-  return bestScore >= 1 ? bestResponse : null;
+  return best ?? DEFAULT_REPLY;
 }
 
-async function tryAIResponse(userMessage: string): Promise<string | null> {
-  if (!SUPABASE_ANON_KEY) return null;
+/** Models often ignore "no markdown"; the chat shows plain text. */
+export function toPlainText(reply: string): string {
+  return reply
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/^#+\s*/gm, '')
+    .replace(/^\s*\*\s+/gm, '- ')
+    .trim();
+}
 
+async function askModel(model: string, userPrompt: string): Promise<string | null> {
   try {
     const res = await fetchWithSupabaseFallback(AI_PROXY_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        service: "openrouter",
-        action: "chat_with_system",
-        systemPrompt: `You are PrimoBoost AI, the support assistant for PrimoBoostAI.in - an AI-powered resume optimization and career platform.
-
-Rules:
-- Keep responses under 5 lines, conversational and professional.
-- Never use markdown formatting, bold, asterisks, or emojis.
-- Answer questions about resume optimization, job listings, interview prep, pricing, and platform features.
-- For payment/billing issues, direct users to email primoboostai@gmail.com.
-
-Pricing (50% OFF, one-time purchase):
-Leader Plan - Rs.16,400 - 100 Resume Credits
-Achiever Plan - Rs.13,200 - 50 Resume Credits
-Accelerator Plan - Rs.11,600 - 25 Resume Credits
-Starter Plan - Rs.1,640 - 10 Resume Credits
-Kickstart Plan - Rs.1,320 - 5 Resume Credits`,
-        userPrompt: userMessage,
-        model: DEFAULT_OPENROUTER_MODEL,
-        temperature: 0.4,
-      }),
+      method: 'POST',
+      headers: { Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service: 'openrouter', action: 'chat_with_system', systemPrompt: SYSTEM_PROMPT, userPrompt, model, temperature: 0.3 }),
     });
-
     if (!res.ok) return null;
-
     const data = await res.json();
-    return data?.choices?.[0]?.message?.content || null;
+    const text = data?.choices?.[0]?.message?.content;
+    return typeof text === 'string' && text.trim() ? toPlainText(text) : null;
   } catch {
     return null;
   }
 }
 
-export async function getChatResponse(userMessage: string): Promise<string> {
-  const localMatch = findBestMatch(userMessage);
-
-  const aiResponse = await tryAIResponse(userMessage);
-  if (aiResponse) return aiResponse;
-
-  if (localMatch) return localMatch;
-
-  return "I can help you with resume optimization, ATS scores, job listings, interview prep, pricing, and more.\n\nCould you rephrase your question? Or feel free to email primoboostai@gmail.com for personalized support.";
+/** history: earlier turns of this chat, oldest first (without the new message). */
+export async function getChatResponse(message: string, history: ChatTurn[] = []): Promise<string> {
+  if (SUPABASE_ANON_KEY) {
+    const recent = history.slice(-6).map((t) => `${t.role === 'user' ? 'User' : 'Assistant'}: ${t.content}`).join('\n');
+    const prompt = recent ? `Conversation so far:\n${recent}\n\nUser: ${message}` : message;
+    // Free models are often rate-limited; try the next one.
+    for (const model of FREE_OPENROUTER_MODELS) {
+      const reply = await askModel(model, prompt);
+      if (reply) return reply;
+    }
+  }
+  return fallbackReply(message);
 }
