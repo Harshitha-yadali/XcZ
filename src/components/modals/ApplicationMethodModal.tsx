@@ -63,9 +63,9 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
 
         {nudge ? (
           <div className="mt-4">
-            <p className="text-sm font-semibold text-slate-100">Quick check before you apply?</p>
+            <p className="text-sm font-semibold text-slate-100">Is your resume ready for this job?</p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
-              Most companies filter resumes by the job's keywords before a person reads them. In 1 minute you can see your match score and what's missing.
+              Most companies use ATS software that filters resumes by the job's keywords before a recruiter sees them. Make sure yours gets through.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button
@@ -73,16 +73,22 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
                 className="flex min-h-11 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-2 py-2 text-white hover:from-emerald-600 hover:to-cyan-600"
               >
                 <span className="text-xs font-semibold sm:text-sm">Check my resume</span>
-                <span className="text-[10px] text-white/90 sm:text-xs">Takes 1 minute</span>
+                <span className="text-[10px] text-white/90 sm:text-xs">Match score in about 2 min</span>
               </button>
               <button
-                onClick={onManualApply}
-                className="flex min-h-11 flex-col items-center justify-center rounded-xl border border-slate-600 bg-slate-800/60 px-2 py-2 text-slate-100 hover:border-slate-400"
+                onClick={onAIOptimizedApply}
+                className="flex min-h-11 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-2 py-2 text-white hover:from-purple-700 hover:to-pink-700"
               >
-                <span className="text-xs font-semibold sm:text-sm">Continue to apply</span>
-                <span className="text-[10px] text-slate-400 sm:text-xs">Opens company site</span>
+                <span className="text-xs font-semibold sm:text-sm">JD based resume</span>
+                <span className="text-[10px] text-white/90 sm:text-xs">Optimize it for this JD</span>
               </button>
             </div>
+            <button
+              onClick={onManualApply}
+              className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-600 px-2 text-xs font-semibold text-slate-200 hover:border-slate-400 sm:text-sm"
+            >
+              Continue to apply with current resume
+            </button>
           </div>
         ) : (<>
         <div className="mt-4 grid grid-cols-3 gap-2">
