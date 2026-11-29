@@ -23,6 +23,7 @@ async function collectRoutes(server) {
     server.ssrLoadModule('/src/data/seo/comparisons.ts'),
     server.ssrLoadModule('/src/data/seo/landingPages.ts'),
   ]);
+  const { TUTORIALS } = await server.ssrLoadModule('/src/data/tutorials.ts');
 
   return [
     '/resume-for',
@@ -32,6 +33,8 @@ async function collectRoutes(server) {
     '/compare',
     ...RESUME_COMPARISONS.map((c) => `/compare/${c.slug}`),
     ...SEO_LANDING_PAGES.map((p) => p.path),
+    '/tutorials',
+    ...TUTORIALS.map((t) => `/tutorials/${t.slug}`),
   ];
 }
 

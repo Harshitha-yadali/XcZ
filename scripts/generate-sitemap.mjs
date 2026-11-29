@@ -72,7 +72,8 @@ async function loadSeoData() {
       server.ssrLoadModule('/src/data/seo/companies.ts'),
       server.ssrLoadModule('/src/data/seo/comparisons.ts'),
     ]);
-    return { RESUME_ROLES, RESUME_COMPANIES, RESUME_COMPARISONS };
+    const { TUTORIALS } = await server.ssrLoadModule('/src/data/tutorials.ts');
+    return { RESUME_ROLES, RESUME_COMPANIES, RESUME_COMPARISONS, TUTORIALS };
   } finally {
     await server.close();
   }
@@ -114,14 +115,16 @@ function toUrlEntry({ path: routePath, changefreq, priority, lastmod }) {
 }
 
 async function main() {
-  const { RESUME_ROLES, RESUME_COMPANIES, RESUME_COMPARISONS } = await loadSeoData();
+  const { RESUME_ROLES, RESUME_COMPANIES, RESUME_COMPARISONS, TUTORIALS } = await loadSeoData();
   const blogUrls = await fetchBlogSlugs();
 
   const roleUrls = RESUME_ROLES.map((r) => ({ path: `/resume-for/${r.slug}`, changefreq: 'monthly', priority: 0.6 }));
   const companyUrls = RESUME_COMPANIES.map((c) => ({ path: `/resume-for-company/${c.slug}`, changefreq: 'monthly', priority: 0.6 }));
   const comparisonUrls = RESUME_COMPARISONS.map((c) => ({ path: `/compare/${c.slug}`, changefreq: 'monthly', priority: 0.5 }));
 
-  const allUrls = [...STATIC_ROUTES, ...roleUrls, ...companyUrls, ...comparisonUrls, ...blogUrls.map((b) => ({ ...b, changefreq: 'monthly', priority: 0.6 }))];
+  const tutorialUrls = TUTORIALS.map((t) => ({ path: `/tutorials/${t.slug}`, changefreq: 'monthly', priority: 0.6 }));
+
+  const allUrls = [...STATIC_ROUTES, ...roleUrls, ...companyUrls, ...comparisonUrls, ...tutorialUrls, ...blogUrls.map((b) => ({ ...b, changefreq: 'monthly', priority: 0.6 }))];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls
     .map(toUrlEntry)

@@ -29,6 +29,7 @@ const FaqPage = lazy(() => import('./components/pages/FaqPage').then(m => ({ def
 const PrivacyPolicyPage = lazy(() => import('./components/pages/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const TermsAndConditionsPage = lazy(() => import('./components/pages/TermsAndConditionsPage').then(m => ({ default: m.TermsAndConditionsPage })));
 const Tutorials = lazy(() => import('./components/pages/Tutorials').then(m => ({ default: m.Tutorials })));
+const TutorialPage = lazy(() => import('./components/pages/Tutorials').then(m => ({ default: m.TutorialPage })));
 const UserProfileManagement = lazy(() => import('./components/UserProfileManagement').then(m => ({ default: m.UserProfileManagement })));
 const SubscriptionPlans = lazy(() => import('./components/payment/SubscriptionPlans').then(m => ({ default: m.SubscriptionPlans })));
 const ToolsAndPagesNavigation = lazy(() => import('./components/pages/ToolsAndPagesNavigation').then(m => ({ default: m.ToolsAndPagesNavigation })));
@@ -570,6 +571,7 @@ const handleDiwaliCTAClick = useCallback(() => {
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-and-conditions" element={<TermsAndConditionsPage />} />
           <Route path="/tutorials" element={<Tutorials />} />
+          <Route path="/tutorials/:slug" element={<TutorialPage />} />
           <Route path="/all-tools" element={<ToolsAndPagesNavigation {...commonPageProps} />} />
           <Route path="/pricing" element={
             <SubscriptionPlans

@@ -10,6 +10,7 @@ import { ComparisonHubPage } from './components/pages/seo/ComparisonHubPage';
 import { ComparisonPage } from './components/pages/seo/ComparisonPage';
 import { SeoLandingPage } from './components/pages/seo/SeoLandingPage';
 import { SEO_LANDING_PAGES } from './data/seo/landingPages';
+import { Tutorials, TutorialPage } from './components/pages/Tutorials';
 
 /**
  * Server-only render entry used exclusively by scripts/prerender.mjs (via Vite's
@@ -38,6 +39,8 @@ export function render(url: string): ServerRenderResult {
           <Route path="/resume-for-company/:companySlug" element={<CompanyResumePage />} />
           <Route path="/compare" element={<ComparisonHubPage />} />
           <Route path="/compare/:comparisonSlug" element={<ComparisonPage />} />
+          <Route path="/tutorials" element={<Tutorials showAds={false} />} />
+          <Route path="/tutorials/:slug" element={<TutorialPage showAds={false} />} />
           {SEO_LANDING_PAGES.map((page) => (
             <Route key={page.slug} path={page.path} element={<SeoLandingPage slug={page.slug} />} />
           ))}
