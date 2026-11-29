@@ -30,7 +30,7 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
 
   const options = [
     { key: 'score', icon: Target, label: 'Check score', price: 'See your match', onClick: onScoreCheck, primary: true },
-    { key: 'optimize', icon: Sparkles, label: 'Tailor resume', price: 'AI rewrite for this job', onClick: onAIOptimizedApply, primary: false },
+    { key: 'optimize', icon: Sparkles, label: 'JD based resume', price: 'AI rewrite for this job', onClick: onAIOptimizedApply, primary: false },
     { key: 'direct', icon: ExternalLink, label: 'Apply now', price: 'Company site', onClick: () => setNudge(true), primary: false },
   ];
 
@@ -104,7 +104,7 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
         </div>
 
         <p className="mt-3 text-center text-[11px] leading-snug text-slate-400 sm:text-xs">
-          Apply now opens the company website. Score check and tailoring are optional.
+          Apply now opens the company website. Score check and JD based resume are optional.
         </p>
         </>)}
       </div>
