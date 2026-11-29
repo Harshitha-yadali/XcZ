@@ -80,7 +80,7 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
                 className="flex min-h-11 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-2 py-2 text-white hover:from-purple-700 hover:to-pink-700"
               >
                 <span className="text-xs font-semibold sm:text-sm">JD based resume</span>
-                <span className="text-[10px] text-white/90 sm:text-xs">Optimize it for this JD</span>
+                <span className="text-[10px] text-white/90 sm:text-xs">Ready for this JD in 1 min</span>
               </button>
             </div>
             <button
