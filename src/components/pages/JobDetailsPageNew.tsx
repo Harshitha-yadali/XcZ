@@ -28,7 +28,10 @@ import {
   Bookmark,
   ChevronRight,
   Zap,
+  ClipboardList,
+  Lightbulb,
 } from 'lucide-react';
+import { buildJobSummary, eligibleYearTokens } from '../../services/jobSummary';
 import { jobsService } from '../../services/jobsService';
 import { JobListing } from '../../types/jobs';
 import { useAuth } from '../../contexts/AuthContext';
@@ -53,18 +56,12 @@ export const JobDetailsPageNew: React.FC<JobDetailsPageProps> = ({ onShowAuth })
   const [copiedReferralCode, setCopiedReferralCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const eligibleYearTags = useMemo(() => {
-    if (!job?.eligible_years) return [];
-    const raw = job.eligible_years;
-    const tokens = Array.isArray(raw)
-      ? raw
-      : raw.includes(',') || raw.includes('|') || raw.includes('/')
-        ? raw.split(/[,|/]/)
-        : raw.split(/\s+/);
-    return tokens
-      .map((value) => value.trim())
-      .filter((value, index, arr) => value.length > 0 && arr.indexOf(value) === index);
-  }, [job?.eligible_years]);
+  const eligibleYearTags = useMemo(() => eligibleYearTokens(job?.eligible_years), [job?.eligible_years]);
+
+  const summary = useMemo(
+    () => (job ? buildJobSummary(job, { autoApplyEnabled: import.meta.env.VITE_ENABLE_AUTO_APPLY === 'true' }) : null),
+    [job],
+  );
 
   const postedDaysAgo = useMemo(() => {
     if (!job?.posted_date) return 0;
@@ -116,12 +113,8 @@ export const JobDetailsPageNew: React.FC<JobDetailsPageProps> = ({ onShowAuth })
 
   const seoTag = (
     <Seo
-      title={job ? `${job.role_title} at ${job.company_name} - Apply Now` : 'Job Details'}
-      description={
-        job
-          ? `Apply for ${job.role_title} at ${job.company_name}${job.location_city ? ` in ${job.location_city}` : ''}.${job.experience_required ? ` ${job.experience_required} experience.` : ''}${job.qualification ? ` ${job.qualification}.` : ''} ${(job.short_description || job.description || '').substring(0, 150)}`
-          : 'View job details and apply on PrimoBoost AI.'
-      }
+      title={job ? `${job.role_title} at ${job.company_name}${job.location_city ? `, ${job.location_city}` : ''}` : 'Job Details'}
+      description={summary ? summary.metaDescription : 'View job details and apply on PrimoBoost AI.'}
       canonicalPath={jobId ? `/jobs/${jobId}` : '/jobs'}
       ogType="article"
       ogImage={job?.company_logo_url || undefined}
@@ -398,6 +391,68 @@ export const JobDetailsPageNew: React.FC<JobDetailsPageProps> = ({ onShowAuth })
                 </div>
               </div>
             </div>
+
+            {/* Quick summary: our own words, built from the job's fields */}
+            {summary && (
+              <section aria-labelledby="quick-summary" className="bg-slate-800/60 rounded-2xl border border-emerald-500/20 p-4 sm:p-6">
+                <h2 id="quick-summary" className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                  <ClipboardList className="w-5 h-5 text-emerald-400" />
+                  Quick summary
+                </h2>
+
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                  {summary.facts.map((fact) => (
+                    <div key={fact.label} className="min-w-0">
+                      <dt className="text-[11px] text-slate-500 uppercase tracking-wider font-medium">{fact.label}</dt>
+                      <dd className="text-sm text-white font-medium break-words">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                {summary.skills.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-[11px] text-slate-500 uppercase tracking-wider font-medium mb-2">
+                      Key skills{summary.skillsFromDescription ? ' (from the description)' : ''}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {summary.skills.map((skill) => (
+                        <span key={skill} className="px-2 py-0.5 bg-slate-900/55 text-cyan-200 rounded-md text-xs font-medium border border-cyan-500/25">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="mt-4 rounded-xl bg-slate-900/50 border border-slate-700/50 p-3">
+                  <p className="text-sm font-semibold text-emerald-300 flex items-center gap-1.5">
+                    {summary.apply.kind === 'auto' ? <Zap className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+                    How to apply on PrimoBoost: {summary.apply.label}
+                  </p>
+                  <p className="text-sm text-slate-400 mt-1">{summary.apply.detail}</p>
+                </div>
+
+                <div className="mt-4">
+                  <p className="text-sm font-semibold text-white flex items-center gap-1.5 mb-2">
+                    <Lightbulb className="w-4 h-4 text-amber-400" />
+                    Before you apply
+                  </p>
+                  <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-300">
+                    {summary.tips.map((tip) => <li key={tip}>{tip}</li>)}
+                  </ul>
+                </div>
+
+                <a
+                  href="/score-checker"
+                  onClick={(e) => { e.preventDefault(); handleScoreCheck(); }}
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                >
+                  <Target className="w-4 h-4" />
+                  Check your resume against this job
+                  <ChevronRight className="w-4 h-4" />
+                </a>
+              </section>
+            )}
 
             {/* Key Details Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

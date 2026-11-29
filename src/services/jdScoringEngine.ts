@@ -125,7 +125,7 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function extractJDKeywords(jobDescription: string): JDKeywordExtraction {
+export function extractJDKeywords(jobDescription: string): JDKeywordExtraction {
   const hardSkillPatterns = ALL_HARD_SKILLS.map(s => escapeRegExp(s));
   const softSkillPatterns = TAXONOMY_SOFT_SKILLS.map(s => s.replace(/-/g, '.'));
   const toolPatterns = ALL_TOOL_SKILLS
