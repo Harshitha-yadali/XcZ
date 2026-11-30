@@ -33,6 +33,9 @@ const getSpeechRec = (): SpeechRecCtor | undefined => {
 };
 const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
+const NO_MIC = 'No microphone found. Plug in earphones with a mic, or turn on microphone access for your browser in your computer or phone settings, then tap Speak again. You can type your answer meanwhile.';
+const MIC_BLOCKED = 'Microphone is blocked for this site. Tap the lock icon next to the web address, allow Microphone, then tap Speak again. Or type your answer.';
+
 function useDictation(onFinal: (text: string) => void) {
   const Ctor = useMemo(getSpeechRec, []);
   const recRef = useRef<SpeechRecLike | null>(null);
@@ -67,8 +70,18 @@ function useDictation(onFinal: (text: string) => void) {
       setInterim(live);
     };
     rec.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setMicError('Microphone permission was blocked. You can type your answer instead.');
-      else if (e.error !== 'no-speech' && e.error !== 'aborted') setMicError('Voice input stopped. Tap the mic to continue, or type.');
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      if (e.error === 'audio-capture') { setMicError(NO_MIC); return; }
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        setMicError(MIC_BLOCKED);
+        // Chrome also says "not-allowed" when the computer has no mic at all; tell the user the real fix.
+        navigator.mediaDevices?.enumerateDevices?.()
+          .then((d) => { if (!d.some((x) => x.kind === 'audioinput')) setMicError(NO_MIC); })
+          .catch(() => {});
+        return;
+      }
+      if (e.error === 'network') { setMicError('Voice input needs a working internet connection. Check it and tap Speak again, or type your answer.'); return; }
+      setMicError('Voice input stopped. Tap Speak to continue, or type your answer.');
     };
     // Browsers end recognition after a pause; we just show the mic as off. Never auto-submits.
     rec.onend = () => { setListening(false); setInterim(''); };
