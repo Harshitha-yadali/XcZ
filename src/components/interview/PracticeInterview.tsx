@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   ArrowRight, CheckCircle2, Circle, Loader2, Mic, MicOff, Printer, RotateCcw, SkipForward,
-  Sparkles, Timer, Volume2, AlertTriangle, MessageSquarePlus,
+  Sparkles, Timer, Volume2, VolumeX, AlertTriangle, MessageSquarePlus,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Seo } from '../../seo/Seo';
@@ -51,6 +51,7 @@ function useDictation(onFinal: (text: string) => void) {
 
   const start = useCallback(() => {
     if (!Ctor) return;
+    if (canSpeak) window.speechSynthesis.cancel(); // don't transcribe the interviewer's voice
     setMicError(null);
     const rec = new Ctor();
     rec.lang = 'en-IN';
@@ -87,6 +88,31 @@ function useDictation(onFinal: (text: string) => void) {
 // ---------------------------------------------------------------------------
 // Small UI pieces
 // ---------------------------------------------------------------------------
+
+/** Illustrated AI interviewer; the mouth moves while the question is read aloud. */
+function InterviewerAvatar({ speaking }: { speaking: boolean }) {
+  return (
+    <div className="relative h-16 w-16 flex-none sm:h-20 sm:w-20">
+      {speaking && <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30" aria-hidden />}
+      <svg viewBox="0 0 80 80" className="relative h-full w-full rounded-full bg-gradient-to-br from-emerald-500/30 to-cyan-500/20 ring-2 ring-emerald-400/60" aria-hidden>
+        <path d="M14 80c2-16 13-24 26-24s24 8 26 24z" fill="#0f766e" />
+        <path d="M33 56l7 9 7-9z" fill="#e2e8f0" />
+        <circle cx="40" cy="36" r="17" fill="#d6a77a" />
+        <path d="M22 33c0-12 8-19 18-19s18 7 18 19c-3-6-9-9-18-9s-15 3-18 9z" fill="#1e293b" />
+        <circle cx="34" cy="36" r="2" fill="#1e293b" />
+        <circle cx="46" cy="36" r="2" fill="#1e293b" />
+        <ellipse cx="40" cy="45" rx="5" ry="1.5" fill="#7c2d12" className={speaking ? 'origin-center animate-[mouth_0.25s_ease-in-out_infinite_alternate]' : ''} style={{ transformBox: 'fill-box' }} />
+      </svg>
+      <style>{'@keyframes mouth{from{transform:scaleY(1)}to{transform:scaleY(3)}}'}</style>
+    </div>
+  );
+}
+
+/** Prefer an Indian English voice, then any English one. */
+const pickVoice = () => {
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find((v) => v.lang === 'en-IN') || voices.find((v) => v.lang.startsWith('en'));
+};
 
 const scoreTone = (n: number) => (n >= 7 ? 'text-emerald-300' : n >= 5 ? 'text-amber-300' : 'text-rose-300');
 const card = 'rounded-2xl border border-white/10 bg-slate-900/70 p-4 sm:p-6';
@@ -262,6 +288,8 @@ export const PracticeInterview: React.FC = () => {
   draftRef.current = state.draft;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const [muted, setMuted] = useState(() => { try { return localStorage.getItem('mi_muted') === '1'; } catch { return false; } });
 
   useEffect(() => saveSession(state), [state]);
   useEffect(() => {
@@ -339,13 +367,38 @@ export const PracticeInterview: React.FC = () => {
     else dispatch({ type: 'SKIP', timeSpentSeconds: elapsed() });
   };
 
-  const readAloud = (text: string) => {
+  const readAloud = useCallback((text: string) => {
     if (!canSpeak) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-IN';
+    const voice = pickVoice();
+    if (voice) u.voice = voice;
+    u.rate = 0.95;
+    u.onstart = () => setSpeaking(true);
+    u.onend = u.onerror = () => setSpeaking(false);
     window.speechSynthesis.speak(u);
+  }, []);
+
+  const stopVoice = () => {
+    if (canSpeak) window.speechSynthesis.cancel();
+    setSpeaking(false);
   };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    try { localStorage.setItem('mi_muted', next ? '1' : '0'); } catch { /* private mode */ }
+    if (next) stopVoice();
+  };
+
+  // The interviewer asks each new question (and follow-up) out loud.
+  const spokenText = state.phase === 'answering' ? q?.text : state.phase === 'followup' ? result?.followUp?.question : undefined;
+  useEffect(() => {
+    if (spokenText && !muted) readAloud(spokenText);
+    return () => { if (canSpeak) window.speechSynthesis.cancel(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spokenText, state.index, state.phase]);
 
   const reset = () => {
     dictation.stop();
@@ -442,9 +495,20 @@ export const PracticeInterview: React.FC = () => {
               </div>
 
               <section className={`${card} space-y-3`}>
-                <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold leading-snug text-white focus:outline-none sm:text-xl">{q.text}</h2>
-                {canSpeak && state.phase === 'answering' && (
-                  <button type="button" className={btnGhost} onClick={() => readAloud(q.text)}><Volume2 className="h-4 w-4" aria-hidden /> Repeat question</button>
+                <div className="flex items-start gap-3 sm:gap-4">
+                  <InterviewerAvatar speaking={speaking} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-emerald-300">AI interviewer{speaking ? ' · speaking…' : ''}</p>
+                    <h2 ref={headingRef} tabIndex={-1} className="mt-1 text-lg font-semibold leading-snug text-white focus:outline-none sm:text-xl">{q.text}</h2>
+                  </div>
+                </div>
+                {canSpeak && (state.phase === 'answering' || state.phase === 'followup') && (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={btnGhost} onClick={() => spokenText && readAloud(spokenText)}><Volume2 className="h-4 w-4" aria-hidden /> Repeat question</button>
+                    <button type="button" className={btnGhost} onClick={toggleMute} aria-pressed={muted}>
+                      {muted ? <VolumeX className="h-4 w-4" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />} {muted ? 'Voice off' : 'Voice on'}
+                    </button>
+                  </div>
                 )}
                 {result && !result.skipped && state.phase !== 'answering' && (
                   <div className="rounded-xl bg-slate-950/50 p-3 text-sm text-slate-300">
