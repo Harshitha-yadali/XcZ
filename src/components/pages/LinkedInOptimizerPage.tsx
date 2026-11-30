@@ -68,7 +68,7 @@ function askExtension(message: Record<string, unknown>, finalType: string, timeo
   const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   return new Promise((resolve, reject) => {
     const finish = (done: () => void) => { clearTimeout(timer); window.removeEventListener('message', onMessage); done(); };
-    const timer = setTimeout(() => finish(() => reject(new Error("LinkedIn didn't answer in time. Try again, or use the PDF upload instead."))), timeoutMs);
+    const timer = setTimeout(() => finish(() => reject(new Error("LinkedIn didn't answer. Check you are signed in to LinkedIn in this browser, then try again. Or use the PDF upload."))), timeoutMs);
     function onMessage(event: MessageEvent) {
       const d = event.data;
       if (event.source !== window || event.origin !== window.location.origin || d?.source !== 'primoboost-extension' || d.id !== id) return;
@@ -198,7 +198,7 @@ export const LinkedInOptimizerPage: React.FC<LinkedInOptimizerPageProps> = ({
     if (!requireLogin()) return;
     setLoadingSource(true); setError(null);
     try {
-      const reply = await askExtension({ type: 'linkedin-import' }, 'linkedin-profile', 120000);
+      const reply = await askExtension({ type: 'linkedin-import' }, 'linkedin-profile', 60000);
       if (!reply.ok) throw new Error(reply.error || "Couldn't read your profile. Use the PDF upload instead.");
       const { profile: p, skillsTotal, truncated } = profileFromExtension(reply.profile);
       if (!p.headline && !p.about && !p.experience.length) throw new Error("Couldn't read your profile. Use the PDF upload instead.");

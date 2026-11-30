@@ -29,7 +29,11 @@ async function startLinkedIn(message, sender) {
 
 async function takeJob(sender) {
   const { linkedinJob: job } = await chrome.storage.session.get('linkedinJob');
-  if (!job || job.taken || job.tabId !== sender.tab?.id || Date.now() - job.at > JOB_MAX_AGE) return null;
+  if (!job || job.tabId !== sender.tab?.id || Date.now() - job.at > JOB_MAX_AGE) return null;
+  // LinkedIn often loads /in/me/ and then moves on (to the profile, or to its
+  // sign-in wall), losing the first page's script. An import may be picked up
+  // again by the same tab until it answers; a fill runs only once.
+  if (job.taken && job.kind !== 'import') return null;
   await chrome.storage.session.set({ linkedinJob: { ...job, taken: true } });
   return { kind: job.kind, field: job.field, text: job.text };
 }

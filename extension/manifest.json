@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PrimoBoost Auto Apply Helper",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Fills LinkedIn Easy Apply, Google Forms and your own LinkedIn profile when you ask. You check, then press Submit or Save.",
   "permissions": ["storage"],
   "action": { "default_title": "PrimoBoost", "default_popup": "popup.html" },
