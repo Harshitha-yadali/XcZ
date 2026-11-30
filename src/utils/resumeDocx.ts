@@ -98,6 +98,10 @@ export function buildInterviewPackDocx(questions: { question: string; answer: st
   ].join(''));
 }
 
+export function buildCoverLetterDocx(letter: string): Uint8Array {
+  return toDocx(letter.split('\n').map((line) => paragraph(run(line))).join(''));
+}
+
 function toDocx(body: string): Uint8Array {
   return zipSync({
     '[Content_Types].xml': strToU8(TYPES),

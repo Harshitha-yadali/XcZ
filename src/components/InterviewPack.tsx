@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, Download, MessageSquare } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import type { InterviewPack as Pack } from '../services/interviewPackService';
-import { buildInterviewPackDocx, DOCX_MIME } from '../utils/resumeDocx';
+import { buildCoverLetterDocx, buildInterviewPackDocx, DOCX_MIME } from '../utils/resumeDocx';
 
 const BUTTON = 'inline-flex items-center gap-1.5 min-h-[44px] px-3 text-sm rounded-lg border border-slate-600 text-slate-200 hover:border-slate-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400';
 
@@ -22,6 +22,9 @@ export const InterviewPack: React.FC<{ pack: Pack; name: string }> = ({ pack, na
 
   const download = () =>
     saveAs(new Blob([buildInterviewPackDocx(pack.questions, letter) as BlobPart], { type: DOCX_MIME }), `${name.replace(/\s+/g, '_') || 'Interview'}_Interview_Pack.docx`);
+
+  const downloadLetter = () =>
+    saveAs(new Blob([buildCoverLetterDocx(letter) as BlobPart], { type: DOCX_MIME }), `${name.replace(/\s+/g, '_') || 'My'}_Cover_Letter.docx`);
 
   return (
     <section aria-label="Interview pack" className="bg-slate-900/80 rounded-xl shadow-lg border border-slate-700/50 overflow-hidden">
@@ -49,10 +52,13 @@ export const InterviewPack: React.FC<{ pack: Pack; name: string }> = ({ pack, na
       <div className="p-4 border-t border-slate-700/50 space-y-3">
         <h4 className="text-sm font-semibold text-white">Cover letter</h4>
         <p className="text-sm text-slate-300 whitespace-pre-line break-words">{letter}</p>
-        <button type="button" className={BUTTON} onClick={copy}>
-          {copied === 'done' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-          <span aria-live="polite">{copied === 'done' ? 'Copied' : copied === 'failed' ? 'Copy failed, select the text' : 'Copy cover letter'}</span>
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={BUTTON} onClick={downloadLetter}><Download className="w-4 h-4" /> Download cover letter (Word)</button>
+          <button type="button" className={BUTTON} onClick={copy}>
+            {copied === 'done' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            <span aria-live="polite">{copied === 'done' ? 'Copied' : copied === 'failed' ? 'Copy failed, select the text' : 'Copy cover letter'}</span>
+          </button>
+        </div>
       </div>
     </section>
   );
