@@ -93,7 +93,7 @@ function useDictation(onFinal: (text: string) => void) {
 function InterviewerAvatar({ speaking }: { speaking: boolean }) {
   return (
     <div className="relative h-16 w-16 flex-none sm:h-20 sm:w-20">
-      {speaking && <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30" aria-hidden />}
+      {speaking && <span className="absolute -inset-1 animate-pulse rounded-full ring-4 ring-emerald-400/50" aria-hidden />}
       <svg viewBox="0 0 80 80" className="relative h-full w-full rounded-full bg-gradient-to-br from-emerald-500/30 to-cyan-500/20 ring-2 ring-emerald-400/60" aria-hidden>
         <path d="M14 80c2-16 13-24 26-24s24 8 26 24z" fill="#0f766e" />
         <path d="M33 56l7 9 7-9z" fill="#e2e8f0" />
@@ -372,8 +372,7 @@ export const PracticeInterview: React.FC = () => {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-IN';
-    const voice = pickVoice();
-    if (voice) u.voice = voice;
+    try { const voice = pickVoice(); if (voice) u.voice = voice; } catch { /* keep the default voice; never crash the page */ }
     u.rate = 0.95;
     u.onstart = () => setSpeaking(true);
     u.onend = u.onerror = () => setSpeaking(false);
