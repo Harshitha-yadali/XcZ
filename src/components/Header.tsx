@@ -119,10 +119,10 @@ export const Header: React.FC<HeaderProps> = ({
                 />
               </div>
               <div className="hidden xs:block">
-                <h1 className="text-lg sm:text-xl font-bold text-white">PrimoBoost AI</h1>
+                <span className="text-lg sm:text-xl font-bold text-white">PrimoBoost AI</span>
               </div>
               <div className="xs:hidden">
-                <h1 className="text-base font-bold text-white">PrimoBoost AI</h1>
+                <span className="text-base font-bold text-white">PrimoBoost AI</span>
               </div>
             </Link>
 

@@ -481,10 +481,10 @@ const handleDiwaliCTAClick = useCallback(() => {
     } text-slate-100`}>
       {/* Global Christmas Effects */}
       {isChristmasSeason && !isInterviewMode && (
-        <>
+        <div aria-hidden="true">
           <SnowEffect intensity="light" />
           <SantaSleigh />
-        </>
+        </div>
       )}
 
       {/* Independence Day effects + banner */}

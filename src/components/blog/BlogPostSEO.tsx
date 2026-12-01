@@ -10,7 +10,8 @@ interface BlogPostSEOProps {
 }
 
 export const BlogPostSEO: React.FC<BlogPostSEOProps> = ({ post, faqs }) => {
-  const metaTitle = post.meta_title || post.title;
+  // meta_title is often saved with "| PrimoBoost AI" already; the blog suffix is added below.
+  const metaTitle = (post.meta_title || post.title).replace(/\s*[|\-–]\s*PrimoBoost AI(\s+Blog)?\s*$/i, '');
   const metaDescription = post.meta_description || post.excerpt || post.body_content.replace(/<[^>]+>/g, '').slice(0, 160);
   const path = `/blog/${post.slug}`;
   const imageUrl = post.featured_image_url || DEFAULT_OG_IMAGE;

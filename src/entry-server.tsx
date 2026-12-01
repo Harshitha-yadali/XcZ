@@ -11,6 +11,45 @@ import { ComparisonPage } from './components/pages/seo/ComparisonPage';
 import { SeoLandingPage } from './components/pages/seo/SeoLandingPage';
 import { SEO_LANDING_PAGES } from './data/seo/landingPages';
 import { Tutorials, TutorialPage } from './components/pages/Tutorials';
+import { BlogPostPage } from './components/pages/BlogPostPage';
+import { Seo } from './seo/Seo';
+import { APP_PAGES, type AppPageSeo } from './seo/appPages';
+import type { BlogPostWithRelations } from './types/blog';
+
+export interface RenderExtras {
+  /** The post for a /blog/:slug route. */
+  blogPost?: BlogPostWithRelations;
+  /** Every published post, listed on the /blog page. */
+  blogPosts?: { slug: string; title: string; excerpt?: string | null }[];
+}
+
+/** Static stand-in for an app page: right head tags, one H1, a summary and links. */
+function StaticAppPage({ path, page, blogPosts }: { path: string; page: AppPageSeo; blogPosts?: RenderExtras['blogPosts'] }) {
+  return (
+    <>
+      <Seo title={page.title} description={page.description} canonicalPath={path} />
+      <main style={{ maxWidth: 960, margin: '0 auto', padding: '48px 24px' }}>
+        <h1>{page.h1}</h1>
+        <p>{page.intro}</p>
+        {path === '/blog' && blogPosts?.length ? (
+          <ul>
+            {blogPosts.map((p) => (
+              <li key={p.slug}>
+                <a href={`/blog/${p.slug}`}>{p.title}</a>
+                {p.excerpt ? ` — ${p.excerpt}` : ''}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <nav aria-label="PrimoBoost AI tools">
+          {page.links.filter((l) => l.path !== path).map((l) => (
+            <a key={l.path} href={l.path} style={{ marginRight: 16 }}>{l.label}</a>
+          ))}
+        </nav>
+      </main>
+    </>
+  );
+}
 
 /**
  * Server-only render entry used exclusively by scripts/prerender.mjs (via Vite's
@@ -26,7 +65,7 @@ export interface ServerRenderResult {
   helmet: HelmetServerState;
 }
 
-export function render(url: string): ServerRenderResult {
+export function render(url: string, extras: RenderExtras = {}): ServerRenderResult {
   const helmetContext: { helmet?: HelmetServerState } = {};
 
   const html = renderToStaticMarkup(
@@ -44,6 +83,10 @@ export function render(url: string): ServerRenderResult {
           {SEO_LANDING_PAGES.map((page) => (
             <Route key={page.slug} path={page.path} element={<SeoLandingPage slug={page.slug} />} />
           ))}
+          {Object.entries(APP_PAGES).map(([path, page]) => (
+            <Route key={path} path={path} element={<StaticAppPage path={path} page={page} blogPosts={extras.blogPosts} />} />
+          ))}
+          <Route path="/blog/:slug" element={<BlogPostPage initialPost={extras.blogPost} showAds={false} />} />
         </Routes>
       </HelmetProvider>
     </StaticRouter>

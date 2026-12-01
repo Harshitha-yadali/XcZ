@@ -1,0 +1,26 @@
+# PrimoBoost AI
+
+> PrimoBoost AI (https://primoboostai.in) helps job seekers in India, mostly freshers, get shortlisted: an ATS resume score checker, an AI resume optimizer that tailors a resume to a job description, daily job listings, and Auto Apply, which fills and sends job applications for the user.
+
+## Tools
+
+- [ATS resume score checker](https://primoboostai.in/score-checker): upload a resume and a job description; get an ATS score, missing keywords, formatting problems and what to fix first. First check free, then ₹9 per check.
+- [JD-based resume optimizer](https://primoboostai.in/optimizer): rewrites a resume to match a specific job description and shows the ATS score before and after. Quick ₹19, Smart ₹49, Deep ₹99 per job; packs are cheaper.
+- [Jobs with Auto Apply](https://primoboostai.in/jobs): fresher and experienced openings in India, added daily, closed listings removed. Auto Apply tailors the resume, fills the form and submits it (₹29 per job; 5 for ₹129, 10 for ₹239, 25 for ₹549). Smart Apply, for sites that block automation, gives the tailored resume to submit yourself (1 Quick credit).
+- [AI mock interview](https://primoboostai.in/mock-interview): practise a role with an AI interviewer and get scored feedback. Free.
+- [LinkedIn profile optimizer](https://primoboostai.in/linkedin-optimizer): free LinkedIn score and fixes; full rewrite for 1 Quick credit.
+- [Pricing](https://primoboostai.in/pricing)
+
+## Guides
+
+- [Resume by role](https://primoboostai.in/resume-for)
+- [Resume by company](https://primoboostai.in/resume-for-company)
+- [Resume keywords](https://primoboostai.in/resume-keywords)
+- [Campus placement resume](https://primoboostai.in/campus-placement-resume)
+- [Tutorials](https://primoboostai.in/tutorials)
+- [Career blog](https://primoboostai.in/blog)
+
+## Company
+
+- [About](https://primoboostai.in/about)
+- [Contact](https://primoboostai.in/contact)

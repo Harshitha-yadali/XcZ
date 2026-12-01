@@ -24,8 +24,10 @@ async function collectRoutes(server) {
     server.ssrLoadModule('/src/data/seo/landingPages.ts'),
   ]);
   const { TUTORIALS } = await server.ssrLoadModule('/src/data/tutorials.ts');
+  const { APP_PAGES } = await server.ssrLoadModule('/src/seo/appPages.ts');
 
   return [
+    ...Object.keys(APP_PAGES),
     '/resume-for',
     ...RESUME_ROLES.map((r) => `/resume-for/${r.slug}`),
     '/resume-for-company',
@@ -49,7 +51,26 @@ function stripDefaultHeadTags(html) {
     .replace(/<link rel="canonical"[^>]*>\s*/, '')
     .replace(/<meta property="og:[^>]*>\s*/g, '')
     .replace(/<meta name="twitter:[^>]*>\s*/g, '')
-    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '');
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '')
+    // The homepage's no-JS fallback (its own <h1>) does not belong on other pages.
+    .replace(/<noscript>[\s\S]*?<\/noscript>\s*/, '');
+}
+
+/** Published posts with categories/tags, read with the public anon key. Empty when the
+ * build has no Supabase env (local builds): blog pages then stay client-rendered. */
+async function loadBlogPosts(server) {
+  if (!process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_ANON_KEY) {
+    console.warn('[prerender] VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY not set — skipping blog posts.');
+    return [];
+  }
+  try {
+    const { blogService } = await server.ssrLoadModule('/src/services/blogService.ts');
+    const { posts } = await blogService.fetchPublishedPosts(1, 1000);
+    return posts;
+  } catch (err) {
+    console.warn('[prerender] Could not load blog posts, skipping them:', err.message || err);
+    return [];
+  }
 }
 
 function helmetToHtml(helmet) {
@@ -69,22 +90,32 @@ async function main() {
 
   try {
     const routes = await collectRoutes(server);
+    const posts = await loadBlogPosts(server);
     const { render } = await server.ssrLoadModule('/src/entry-server.tsx');
+    const blogPosts = posts.map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt }));
+
+    const pages = [
+      ...routes.map((route) => ({ route, extras: { blogPosts } })),
+      ...posts.map((post) => ({ route: `/blog/${post.slug}`, extras: { blogPost: post } })),
+    ];
 
     let written = 0;
-    for (const route of routes) {
-      const { html: appHtml, helmet } = render(route);
+    for (const { route, extras } of pages) {
+      const { html: appHtml, helmet } = render(route, extras);
       const pageHtml = bareTemplate
         .replace('</head>', `${helmetToHtml(helmet)}\n  </head>`)
         .replace('<div id="root"></div>', `<div id="root">${appHtml}</div>`);
 
-      const outPath = path.join(DIST, route.replace(/^\//, ''), 'index.html');
+      // <route>.html, not <route>/index.html: Cloudflare Pages serves /route straight from
+      // route.html, while a folder index answers /route with a 308 to /route/ — and the
+      // sitemap and canonicals use the no-slash address.
+      const outPath = path.join(DIST, `${route.replace(/^\//, '')}.html`);
       await mkdir(path.dirname(outPath), { recursive: true });
       await writeFile(outPath, pageHtml, 'utf-8');
       written++;
     }
 
-    console.log(`[prerender] Wrote ${written} static pages under dist/.`);
+    console.log(`[prerender] Wrote ${written} static pages under dist/ (${posts.length} blog posts).`);
   } finally {
     await server.close();
   }

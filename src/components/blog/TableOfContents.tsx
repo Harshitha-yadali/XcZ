@@ -20,6 +20,9 @@ function slugify(text: string): string {
  * the flat list of headings to drive the on-page table of contents.
  */
 export function processContentHeadings(html: string): { html: string; toc: TocItem[] } {
+  // The page header already shows the post title as the one <h1>; an <h1> inside
+  // the body (often the title again) becomes an <h2>. Also runs at prerender time.
+  html = (html || '').replace(/<(\/?)h1(?=[\s>])/gi, '<$1h2');
   if (typeof window === 'undefined' || !html) return { html, toc: [] };
 
   const doc = new DOMParser().parseFromString(html, 'text/html');

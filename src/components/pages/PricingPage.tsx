@@ -22,6 +22,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { FloatingParticles, ChristmasSnow } from '../ui';
 import { paymentService } from '../../services/paymentService';
 import type { PlanCategory } from '../../types/payment';
+import { Seo } from '../../seo/Seo';
+import { APP_PAGES } from '../../seo/appPages';
 
 interface PricingPageProps {
   onShowAuth: () => void;
@@ -144,6 +146,8 @@ export const PricingPage: React.FC<PricingPageProps> = ({
   );
 
   return (
+    <>
+    <Seo title={APP_PAGES['/pricing'].title} description={APP_PAGES['/pricing'].description} canonicalPath="/pricing" />
     <div className={`min-h-screen relative overflow-hidden ${
       isChristmasMode
         ? 'bg-gradient-to-b from-[#1a0a0f] via-[#0f1a0f] to-surface-deepest'
@@ -360,5 +364,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({
         </div>
       </div>
     </div>
+    </>
   );
 };

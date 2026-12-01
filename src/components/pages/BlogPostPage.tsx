@@ -11,16 +11,22 @@ import { ContextualLinks } from '../seo/ContextualLinks';
 import { blogContextualLinks } from '../../seo/internalLinks';
 import { AdSlot } from '../ads/AdSlot';
 
-export const BlogPostPage: React.FC = () => {
+interface BlogPostPageProps {
+  /** Given at build time (scripts/prerender.mjs) so the static HTML holds the article. */
+  initialPost?: BlogPostWithRelations;
+  showAds?: boolean;
+}
+
+export const BlogPostPage: React.FC<BlogPostPageProps> = ({ initialPost, showAds = true }) => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const [post, setPost] = useState<BlogPostWithRelations | null>(null);
+  const [post, setPost] = useState<BlogPostWithRelations | null>(initialPost ?? null);
   const [relatedPosts, setRelatedPosts] = useState<BlogPostWithRelations[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialPost);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (slug) {
+    if (slug && slug !== initialPost?.slug) {
       loadPost(slug);
     }
   }, [slug]);
@@ -196,7 +202,7 @@ export const BlogPostPage: React.FC = () => {
             />
           </div>
 
-          <AdSlot className="mb-8" />
+          {showAds && <AdSlot className="mb-8" />}
 
           {post.tags && post.tags.length > 0 && (
             <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-700/50 p-6 mb-8">
