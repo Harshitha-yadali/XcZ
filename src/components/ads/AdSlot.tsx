@@ -11,6 +11,8 @@ declare global {
 }
 
 const CLIENT = (import.meta.env.VITE_ADSENSE_CLIENT as string | undefined)?.trim() || undefined;
+// Display ad unit ID from AdSense → Ads → By ad unit. Without one the slots usually stay empty.
+const DEFAULT_SLOT = (import.meta.env.VITE_ADSENSE_SLOT as string | undefined)?.trim() || '8454979474'; // "PrimoBoost content"
 
 // Once per session: user id -> paying? (promise shared by all slots on the page)
 let payingCache: { userId: string; promise: Promise<boolean> } | null = null;
@@ -41,7 +43,7 @@ interface AdSlotProps {
   className?: string;
 }
 
-export const AdSlot: React.FC<AdSlotProps> = ({ slot, className = '' }) => {
+export const AdSlot: React.FC<AdSlotProps> = ({ slot = DEFAULT_SLOT, className = '' }) => {
   const { pathname } = useLocation();
   const { user, isAuthenticated, isLoading } = useAuth();
   const [paying, setPaying] = useState<boolean | undefined>(undefined);
