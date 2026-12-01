@@ -17,6 +17,7 @@ import { exportToPDFBlob } from '../utils/exportUtils';
 import { findUnsupportedClaims } from '../utils/resumeFactCheck';
 import { SUPABASE_ANON_KEY, fetchWithSupabaseFallback, getSupabaseEdgeFunctionUrl } from '../config/env';
 import { applicantFrom } from '../../supabase/functions/_shared/applicant';
+import { canAutoApply } from '../../supabase/functions/_shared/applyForm';
 import { missingProfileFields } from './profileCompleteness';
 
 // Private bucket that already holds users' uploaded resumes.
@@ -230,19 +231,24 @@ class AutoApplyOrchestratorService {
     selectedProject: ProjectSuggestion | null,
     jobDescription = ''
   ): Promise<AutoApplyResult> {
-    // One Quick Scan credit per application: reserved before the paid rewrite,
-    // kept once the application is queued, given back if anything fails first.
-    // After that the worker gives it back if the employer's side fails the run.
+    // One credit per application: an Auto Apply credit where we send the form,
+    // a Quick credit for Smart Apply (tailored resume, the user submits).
+    // Reserved before the paid rewrite, kept once the application is queued,
+    // given back if anything fails first. After that the worker gives it back
+    // if the employer's side fails the run.
     let reservationId: string | null = null;
     let charged = false;
     try {
       const applicant = await this.getApplicant(userId);
       const runId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `auto-apply-${jobId}-${Date.now()}`;
-      const reservation = await paymentService.reserveOptimization(userId, 'quick', runId);
+      const auto = await this.isAutoApplyJob(jobId);
+      const reservation = auto
+        ? await paymentService.reserveAutoApply(runId)
+        : await paymentService.reserveOptimization(userId, 'quick', runId);
       if (!reservation.success || !reservation.reservationId) {
-        // A failed call is a real error; anything else means the user is out of Quick credits.
+        // A failed call is a real error; anything else means the user is out of credits.
         if (reservation.error?.startsWith('Unable to reserve')) throw new Error(reservation.error);
-        throw new Error('NO_CREDITS');
+        throw new Error(auto ? 'NO_AUTO_APPLY_CREDITS' : 'NO_CREDITS');
       }
       reservationId = reservation.reservationId;
       // The project-selection step does not carry the resume text along.
@@ -339,7 +345,7 @@ class AutoApplyOrchestratorService {
       // is free to leave. My Auto Applications follows it from here.
       const { applicationId, status: queuedAs } = await this.queueApplication(jobId, resumeId, reservationId);
       const finalized = await paymentService.finalizeCreditReservation(reservationId);
-      if (!finalized.success) console.error('Quick credit could not be finalized:', finalized.error);
+      if (!finalized.success) console.error('Credit could not be finalized:', finalized.error);
       charged = true;
 
       // Smart Apply: a site the runner does not finish. The tailored resume is
@@ -382,7 +388,7 @@ class AutoApplyOrchestratorService {
       console.error('Error continuing auto-apply:', error);
       if (reservationId && !charged) {
         const refund = await paymentService.refundCreditReservation(reservationId);
-        if (!refund.success) console.error('Quick credit could not be given back:', refund.error);
+        if (!refund.success) console.error('Credit could not be given back:', refund.error);
       }
       this.updateStatus(jobId, {
         step: 'failed',
@@ -510,6 +516,20 @@ class AutoApplyOrchestratorService {
    * A check that fails stops nothing: the job goes on to the form, as it would
    * have anyway, and the queue makes the duplicate check again.
    */
+  /**
+   * Whether the runner sends this job's form (Auto Apply credit) or the user
+   * does (Smart Apply, Quick credit). Same rule as auto-apply-queue and the
+   * job card; the queue checks the paid credit against it again.
+   */
+  private async isAutoApplyJob(jobId: string): Promise<boolean> {
+    const { data } = await supabase
+      .from('job_listings')
+      .select('application_link, apply_check')
+      .eq('id', jobId)
+      .maybeSingle();
+    return !!data && canAutoApply(data.application_link || '') && data.apply_check === 'works';
+  }
+
   private async checkJob(jobId: string): Promise<{ closed?: boolean; twin?: { id: string; status: string } | null }> {
     try {
       const { data: { session } } = await supabase.auth.getSession();

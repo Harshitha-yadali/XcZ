@@ -246,6 +246,9 @@ function App() {
         case 'linkedin-generator':
           message = 'LinkedIn Message credits added successfully!';
           break;
+        case 'auto-apply':
+          message = 'Auto Apply credits added. Press Auto Apply on the job again to send it.';
+          break;
       }
       if (suggestionMessage) {
         message = `${message} ${suggestionMessage}`;
@@ -255,7 +258,8 @@ function App() {
       setShowPlanSelectionModal(false);
       setShowSubscriptionPlans(false);
 
-      if (toolProcessTrigger) {
+      // Auto Apply is restarted by the user on the job card, never by a tool's trigger.
+      if (toolProcessTrigger && featureId !== 'auto-apply') {
         console.log('App.tsx: Executing toolProcessTrigger for feature:', featureId);
         toolProcessTrigger();
       }

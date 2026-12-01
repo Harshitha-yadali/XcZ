@@ -15,7 +15,7 @@ const FACTS = `PrimoBoost AI (primoboostai.in) helps job seekers in India, mostl
 Prices:
 - Resume Score Checker (/score-checker): upload resume + paste the job description, get a match score out of 100 and what to fix. First check free once per account, then Rs.9 per check.
 - JD Optimizer (/optimizer): rewrites the resume for one job, shows score before and after. Quick Scan Rs.19 (aims about +20 points), Smart Optimize Rs.49 (aims 80+), Deep Optimize Rs.99 (aims 90+, plus interview questions and a cover letter). Packs are cheaper per credit (e.g. 5 Quick for Rs.89). It never invents skills, numbers or companies; it may ask the user to confirm skills.
-- Auto Apply (/jobs): tailors the resume to a job, fills and submits the application. Smart Apply (for sites that block automation) tailors the resume and the user submits it. Both use 1 Quick credit per job. Needs full name, email, 10-digit phone, city and education in the profile. Credit refunded if the employer site fails.
+- Auto Apply (/jobs): tailors the resume to a job, fills and submits the application. Smart Apply (for sites that block automation) tailors the resume and the user submits it. Auto Apply uses 1 Auto Apply credit per job (Rs.29 for 1, Rs.129 for 5, Rs.239 for 10, Rs.549 for 25); Smart Apply uses 1 Quick credit. Needs full name, email, 10-digit phone, city and education in the profile. Credit refunded if the employer site fails.
 - Guided Resume Builder (/guided-builder): step-by-step resume for freshers or experienced people, download PDF or Word.
 - LinkedIn Optimizer (/linkedin-optimizer): free score, fix list and one headline sample; full profile rewrite costs 1 Quick credit.
 - Mock Interview (/mock-interview): free, no camera. HR, technical, behavioural or mixed; type or speak; feedback per answer and a final report.
@@ -34,13 +34,13 @@ ${FACTS}`;
 // Used only when every AI model is busy. Matched by keyword.
 const FALLBACKS: { keywords: string[]; response: string }[] = [
   { keywords: ['price', 'pricing', 'cost', 'plan', 'pay', 'credit', 'rupees', 'free', 'charge'],
-    response: 'Your first resume score check is free, then Rs.9 per check.\nJD Optimizer: Quick Rs.19, Smart Rs.49, Deep Rs.99 per job (packs are cheaper).\nAuto Apply and Smart Apply use 1 Quick credit per job. Mock interviews are free.' },
+    response: 'Your first resume score check is free, then Rs.9 per check.\nJD Optimizer: Quick Rs.19, Smart Rs.49, Deep Rs.99 per job (packs are cheaper).\nAuto Apply: Rs.29 per job, or packs (5 for Rs.129, 10 for Rs.239, 25 for Rs.549). Smart Apply uses 1 Quick credit. Mock interviews are free.' },
   { keywords: ['score', 'ats', 'check'],
     response: 'Go to /score-checker, upload your resume and paste the job description. You get a match score out of 100 and what to fix.\nYour first check is free, then Rs.9 per check.' },
   { keywords: ['optimize', 'optimizer', 'tailor', 'improve', 'fix', 'rewrite'],
     response: 'Use the JD Optimizer at /optimizer: upload your resume, paste the job description and pick Quick (Rs.19), Smart (Rs.49) or Deep (Rs.99).\nYou see your score before and after. Guide: /tutorials/tailor-resume-to-job-description' },
   { keywords: ['auto', 'apply', 'job', 'jobs', 'openings'],
-    response: 'Browse new jobs at /jobs. Auto Apply tailors your resume and submits the application for 1 Quick credit per job.\nComplete your profile first (name, email, phone, city, education). Guide: /tutorials/find-jobs-and-auto-apply' },
+    response: 'Browse new jobs at /jobs. Auto Apply tailors your resume and submits the application for 1 Auto Apply credit per job (Rs.29, cheaper in packs).\nComplete your profile first (name, email, phone, city, education). Guide: /tutorials/find-jobs-and-auto-apply' },
   { keywords: ['build', 'builder', 'create', 'new', 'fresher'],
     response: 'Use the Guided Resume Builder at /guided-builder. Pick Fresher or Experienced and fill each step, then download PDF or Word.' },
   { keywords: ['linkedin'],

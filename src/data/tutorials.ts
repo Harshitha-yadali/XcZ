@@ -111,7 +111,7 @@ export const TUTORIALS: Tutorial[] = [
       { title: 'Upload your resume once', text: 'The first time you click Auto Apply, you are asked to upload your resume. It is then tailored to each job you apply for.' },
       { title: 'Complete your profile', text: 'Job forms are filled from your profile, so Auto Apply needs your full name, email, a 10-digit phone number, city and education. If something is missing, you are shown exactly what to add.' },
       { title: 'Agree once', text: 'Before anything is sent in your name, you are asked to agree to Auto Apply applying for you. You only do this once.' },
-      { title: 'Click Auto Apply or Smart Apply', text: 'Auto Apply tailors your resume to the job, fills the form and submits it for you. Some company sites do not allow this; those jobs show Smart Apply instead, which tailors your resume so you can submit it on the company site yourself. Both use 1 Quick credit per job. If you have no credits left, you are asked to buy Quick credits.' },
+      { title: 'Click Auto Apply or Smart Apply', text: 'Auto Apply tailors your resume to the job, fills the form and submits it for you. Some company sites do not allow this; those jobs show Smart Apply instead, which tailors your resume so you can submit it on the company site yourself. Auto Apply uses 1 Auto Apply credit per job (packs from ₹29 for 1 to ₹549 for 25). Smart Apply uses 1 Quick credit. If you run out, you are asked to buy the credit that job needs.' },
       { title: 'Track your applications', text: 'See every application and its status on the Auto Applied page. If the employer\'s site fails and the application cannot be sent, your credit is refunded.' },
     ],
     tips: [
@@ -120,7 +120,7 @@ export const TUTORIALS: Tutorial[] = [
       'Read the job before applying. Applying to jobs that do not fit wastes credits.',
     ],
     faqs: [
-      { question: 'How much does Auto Apply cost?', answer: 'Each job uses 1 Quick credit, which includes tailoring your resume for that job.' },
+      { question: 'How much does Auto Apply cost?', answer: 'Auto Apply uses 1 Auto Apply credit per job: ₹29 for 1, ₹129 for 5, ₹239 for 10, ₹549 for 25. It includes tailoring your resume, filling the form and sending it. If the company site fails, the credit comes back. Smart Apply uses 1 Quick credit.' },
       { question: 'What if the application fails?', answer: 'If the employer\'s site fails and the application is not sent, the credit goes back to your account.' },
       { question: 'What is the difference between Auto Apply and Smart Apply?', answer: 'Auto Apply submits the application for you. Smart Apply prepares a tailored resume, and you submit it on the company site yourself.' },
     ],

@@ -315,13 +315,26 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       // Runs in the background; true tells the card to show "Applied".
       const outcome = await startAutoApply(job);
       const code = outcome?.error || '';
-      clicked(['QUEUED', 'NO_CREDITS', 'INPUT_REQUIRED', 'LOGIN_REQUIRED', 'PROJECT_SUGGESTIONS_REQUIRED'].includes(code) ? code.toLowerCase() : outcome?.success ? 'success' : 'failed');
+      clicked(['QUEUED', 'NO_CREDITS', 'NO_AUTO_APPLY_CREDITS', 'INPUT_REQUIRED', 'LOGIN_REQUIRED', 'PROJECT_SUGGESTIONS_REQUIRED'].includes(code) ? code.toLowerCase() : outcome?.success ? 'success' : 'failed');
+      if (outcome?.error === 'NO_AUTO_APPLY_CREDITS') {
+        const buy = () => onShowSubscriptionPlans?.('auto-apply', true);
+        if (onShowAlert) {
+          onShowAlert(
+            'No Auto Apply credits left',
+            'Auto Apply uses 1 Auto Apply credit per job: we tailor your resume, fill the form and send it for you. If the company site fails, the credit comes back.',
+            'warning',
+            'Buy Auto Apply credits',
+            buy
+          );
+        } else buy();
+        return false;
+      }
       if (outcome?.error === 'NO_CREDITS') {
         const buy = () => onShowSubscriptionPlans?.('optimizer', true);
         if (onShowAlert) {
           onShowAlert(
             'No Quick credits left',
-            'Auto Apply and Smart Apply use 1 Quick credit per job: we tailor your resume for that job and apply. Buy Quick credits to keep applying.',
+            'Smart Apply uses 1 Quick credit per job: we tailor your resume for that job and you submit it on the company site. Buy Quick credits to keep applying.',
             'warning',
             'Buy Quick credits',
             buy

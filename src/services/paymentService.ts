@@ -324,6 +324,11 @@ class PaymentService {
     { id: 'resume_score_check_single_purchase',  name: 'Resume Score Check (1 Use)',      price: 9,   type: 'score_check',       quantity: 1 },
     { id: 'guided_resume_build_single_purchase', name: 'Guided Resume Build (1 Use)',     price: 29,  type: 'guided_build',      quantity: 1 },
     { id: 'linkedin_messages_50_purchase',       name: 'LinkedIn Messages (50 Uses)',     price: 29,  type: 'linkedin_messages', quantity: 50 },
+    // Auto Apply packs. Keep in step with supabase/functions/_shared/paymentCatalog.ts.
+    { id: 'auto_apply_1',                        name: 'Auto Apply 1',                    price: 29,  type: 'auto_apply',        quantity: 1 },
+    { id: 'auto_apply_5',                        name: 'Auto Apply 5',                    price: 129, type: 'auto_apply',        quantity: 5 },
+    { id: 'auto_apply_10',                       name: 'Auto Apply 10',                   price: 239, type: 'auto_apply',        quantity: 10 },
+    { id: 'auto_apply_25',                       name: 'Auto Apply 25',                   price: 549, type: 'auto_apply',        quantity: 25 },
   ];
 
   // ---------- Catalog helpers ----------
@@ -904,8 +909,13 @@ class PaymentService {
     return this.reserveCredit('score_check', requestKey);
   }
 
+  /** One Auto Apply credit (bought in Auto Apply packs; no plan includes them). */
+  async reserveAutoApply(requestKey: string) {
+    return this.reserveCredit('auto_apply', requestKey);
+  }
+
   private async reserveCredit(
-    creditType: 'optimization' | 'score_check',
+    creditType: 'optimization' | 'score_check' | 'auto_apply',
     requestKey: string,
     optimizationTier?: OptimizationCreditTier,
   ): Promise<{ success: boolean; reservationId?: string; remaining?: number; error?: string }> {

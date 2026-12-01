@@ -82,6 +82,32 @@ Deno.serve(async (req: Request) => {
       resumeId = resume.id;
     }
 
+    // Only sites the runner finishes go on its queue; the rest are handed to the
+    // user now rather than failing at a sign-in or captcha later. And only jobs
+    // the runner has test-filled successfully ('works').
+    const auto = canAutoApply(job.application_link) && job.apply_check === 'works';
+
+    // Auto Apply is paid with an Auto Apply credit, Smart Apply with a Quick
+    // one. The browser picks which to reserve from the same rule; if the job
+    // changed in between, nothing is queued and the browser gives the credit back.
+    let reservation: { id: string; credit_type: string } | null = null;
+    if (typeof reservationId === 'string' && reservationId) {
+      const { data } = await supabase
+        .from('credit_usage_reservations')
+        .select('id, credit_type')
+        .eq('id', reservationId)
+        .eq('user_id', user.id)
+        .in('status', ['reserved', 'finalized'])
+        .maybeSingle();
+      reservation = data;
+    }
+    if (auto && reservation?.credit_type !== 'auto_apply') {
+      return json({ success: false, error: 'NO_AUTO_APPLY_CREDITS' }, 402);
+    }
+    if (!auto && reservation?.credit_type === 'auto_apply') {
+      return json({ success: false, error: 'This job now needs you to submit it yourself (Smart Apply). Nothing was charged; press Apply again.' }, 409);
+    }
+
     const { data: created, error } = await supabase
       .from('auto_apply_applications')
       .insert({
@@ -90,10 +116,7 @@ Deno.serve(async (req: Request) => {
         resume_version_id: resumeId,
         platform: detectPlatform(job.application_link),
         application_url: job.application_link,
-        // Only sites the runner finishes go on its queue; the rest are handed
-        // to the user now rather than failing at a sign-in or captcha later.
-        // and only jobs the runner has test-filled successfully ('works').
-        ...(canAutoApply(job.application_link) && job.apply_check === 'works'
+        ...(auto
           ? { status: 'queued' }
           : { status: 'needs_manual_action', error_message: SMART_APPLY_MESSAGE }),
       })
@@ -111,24 +134,19 @@ Deno.serve(async (req: Request) => {
     }
     if (error) throw error;
 
-    // The Quick credit that paid for this run, so the worker can give it back
-    // if the employer's site fails it. Only runner-bound rows: a Smart Apply
-    // row already delivered what was paid for. Never fails the queueing.
-    if (created.status === 'queued' && typeof reservationId === 'string' && reservationId) {
-      const { data: reservation } = await supabase
-        .from('credit_usage_reservations')
-        .select('id')
-        .eq('id', reservationId)
-        .eq('user_id', user.id)
-        .eq('credit_type', 'optimization')
-        .in('status', ['reserved', 'finalized'])
-        .maybeSingle();
-      if (reservation) {
-        const { error: linkError } = await supabase
-          .from('auto_apply_credit_links')
-          .insert({ application_id: created.id, reservation_id: reservation.id });
-        if (linkError) console.error('Could not link the credit to the application:', linkError);
+    // The Auto Apply credit that paid for this run, so the worker can give it
+    // back if the employer's site fails it. Only runner-bound rows: a Smart
+    // Apply row already delivered what was paid for. One credit pays for one
+    // application (reservation_id is unique), so a reused one is refused.
+    if (created.status === 'queued' && reservation) {
+      const { error: linkError } = await supabase
+        .from('auto_apply_credit_links')
+        .insert({ application_id: created.id, reservation_id: reservation.id });
+      if (linkError?.code === '23505') {
+        await supabase.from('auto_apply_applications').delete().eq('id', created.id);
+        return json({ success: false, error: 'NO_AUTO_APPLY_CREDITS' }, 402);
       }
+      if (linkError) console.error('Could not link the credit to the application:', linkError);
     }
 
     return json({ success: true, applicationId: created.id, status: created.status, queued: true });

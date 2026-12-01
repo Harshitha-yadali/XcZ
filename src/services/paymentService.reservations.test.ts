@@ -41,6 +41,34 @@ describe('credit usage reservations', () => {
     }));
   });
 
+  it('pays Auto Apply from the Auto Apply balance, never a Quick one', async () => {
+    rpcMock.mockResolvedValue({
+      data: { success: true, reservation_id: 'reservation-auto', remaining: 4 },
+      error: null,
+    });
+
+    const result = await paymentService.reserveAutoApply('auto-apply-run-123');
+
+    expect(result).toEqual(expect.objectContaining({ success: true, reservationId: 'reservation-auto' }));
+    expect(rpcMock).toHaveBeenCalledWith('reserve_user_credit', {
+      p_request_key: 'auto-apply-run-123',
+      p_credit_type: 'auto_apply',
+      p_quantity: 1,
+      p_optimization_tier: null,
+    });
+  });
+
+  it('sells Auto Apply packs at the same prices the server charges', async () => {
+    const { paymentAddOns } = await import('../../supabase/functions/_shared/paymentCatalog');
+    const server = paymentAddOns.filter((addOn) => addOn.type === 'auto_apply');
+    expect(server.map((addOn) => addOn.id)).toEqual(['auto_apply_1', 'auto_apply_5', 'auto_apply_10', 'auto_apply_25']);
+    for (const addOn of server) {
+      expect(paymentService.getAddOnById(addOn.id)).toEqual(expect.objectContaining({
+        price: addOn.price, quantity: addOn.quantity, type: 'auto_apply',
+      }));
+    }
+  });
+
   it('calls the atomic refund operation for failed work', async () => {
     rpcMock.mockResolvedValue({ data: { success: true }, error: null });
     expect(await paymentService.refundCreditReservation('reservation-id')).toEqual({ success: true, error: undefined });

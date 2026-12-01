@@ -74,6 +74,18 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           mrp: 29, // Assuming no discount for this one, or adjust as needed
           discountPercentage: 0,
         };
+      case 'auto-apply':
+        return {
+          title: 'Auto Apply credits',
+          description: 'We tailor your resume, fill the form and send it for you',
+          icon: <Briefcase className="w-5 h-5" />,
+          addOnId: 'auto_apply_5',
+          redirectPath: '/jobs',
+          price: 129,
+          mrp: 129,
+          discountPercentage: 0,
+          packs: ['auto_apply_1', 'auto_apply_5', 'auto_apply_10', 'auto_apply_25'],
+        };
       default: // This will be for 'optimizer' by default
         return {
           title: 'Quick 5 Package',
@@ -89,8 +101,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   };
 
   const featureConfig = getFeatureConfig();
+  // Features sold in packs (Auto Apply) show one button per pack, priced from the catalog.
+  const packs = (('packs' in featureConfig && featureConfig.packs) || [])
+    .map((id: string) => paymentService.getAddOnById(id))
+    .filter(Boolean) as { id: string; name: string; price: number; quantity: number }[];
 
-  const handlePurchaseFeature = async () => {
+  const handlePurchaseFeature = async (packId?: string) => {
     if (!user) {
       onShowAlert('Authentication Required', 'Please sign in to complete your purchase.', 'error', 'Sign In', () => {});
       return;
@@ -100,10 +116,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     setError(null);
 
     try {
-      const addOn = paymentService.getAddOnById(featureConfig.addOnId);
+      const addOn = paymentService.getAddOnById(packId || featureConfig.addOnId);
       if (!addOn) {
         throw new Error(`${featureConfig.title} product not found.`);
       }
+      const price: number = packId ? addOn.price : featureConfig.price;
 
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !session || !session.access_token) {
@@ -112,7 +129,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
       const paymentData = {
         planId: 'addon_only_purchase',
-        amount: featureConfig.price * 100, // Use the new discounted price
+        amount: price * 100,
         currency: 'INR',
       };
 
@@ -127,12 +144,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
         session.access_token,
         undefined, // No coupon
         0, // No wallet deduction for this direct purchase
-        featureConfig.price * 100, // Use the new discounted price for addOnsTotal
+        price * 100, // addOnsTotal
         selectedAddOns
       );
 
       if (result.success) {
-        onShowAlert('Purchase Successful!', `Your ${featureConfig.title} credit has been added.`, 'success');
+        onShowAlert('Purchase Successful!', `Your ${packId ? addOn.name : featureConfig.title} credit has been added.`, 'success');
 
         if (triggeredByFeatureId) {
           // Add-on purchases have one refresh/restart path. Calling both success
@@ -194,8 +211,36 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             </div>
           )}
 
+          {packs.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm text-gray-600 dark:text-gray-300 text-center">{featureConfig.description}</p>
+              {packs.map((pack) => (
+                <button
+                  key={pack.id}
+                  onClick={() => handlePurchaseFeature(pack.id)}
+                  disabled={isProcessing}
+                  className="w-full flex items-center justify-between bg-white border-2 border-emerald-500 text-gray-900 font-semibold py-3 px-4 rounded-xl hover:bg-emerald-50 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-dark-200 dark:text-gray-100 dark:border-neon-cyan-400 dark:hover:bg-dark-300"
+                >
+                  <span>{pack.quantity} Auto Apply{pack.quantity === 1 ? '' : 's'}</span>
+                  <span>
+                    ₹{pack.price}
+                    {pack.quantity > 1 && (
+                      <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">₹{(pack.price / pack.quantity).toFixed(0)} each</span>
+                    )}
+                  </span>
+                </button>
+              ))}
+              {isProcessing && (
+                <p className="flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" /> Processing...
+                </p>
+              )}
+            </div>
+          )}
+
+          {packs.length === 0 && (
           <button
-            onClick={handlePurchaseFeature}
+            onClick={() => handlePurchaseFeature()}
             disabled={isProcessing}
             className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-300 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed dark:from-neon-cyan-500 dark:to-neon-blue-500 dark:hover:from-neon-cyan-400 dark:hover:to-neon-blue-400 dark:shadow-neon-cyan transform hover:scale-105 active:scale-95"
           >
@@ -226,6 +271,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               </>
             )}
           </button>
+          )}
 
           <div className="text-center text-sm text-gray-500 dark:text-gray-400">
             or

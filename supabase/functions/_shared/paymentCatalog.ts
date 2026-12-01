@@ -39,7 +39,7 @@ export interface PaymentAddOnConfig {
   id: string;
   name: string;
   price: number;
-  type: 'optimization' | 'score_check' | 'guided_build' | 'linkedin_messages';
+  type: 'optimization' | 'score_check' | 'guided_build' | 'linkedin_messages' | 'auto_apply';
   quantity: number;
   optimizationTier?: 'quick' | 'smart' | 'deep';
 }
@@ -329,6 +329,12 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   { id: 'resume_score_check_single_purchase', name: 'Resume Score Check (1 Use)', price: 9, type: 'score_check', quantity: 1 },
   { id: 'guided_resume_build_single_purchase', name: 'Guided Resume Build (1 Use)', price: 29, type: 'guided_build', quantity: 1 },
   { id: 'linkedin_messages_50_purchase', name: 'LinkedIn Messages (50 Uses)', price: 29, type: 'linkedin_messages', quantity: 50 },
+  // Auto Apply: we fill and send the application. Smart Apply stays on Quick credits.
+  // Keep in step with src/services/paymentService.ts addOns.
+  { id: 'auto_apply_1', name: 'Auto Apply 1', price: 29, type: 'auto_apply', quantity: 1 },
+  { id: 'auto_apply_5', name: 'Auto Apply 5', price: 129, type: 'auto_apply', quantity: 5 },
+  { id: 'auto_apply_10', name: 'Auto Apply 10', price: 239, type: 'auto_apply', quantity: 10 },
+  { id: 'auto_apply_25', name: 'Auto Apply 25', price: 549, type: 'auto_apply', quantity: 25 },
 ];
 
 export const findSubscriptionPlan = (planId?: string | null): PaymentPlanConfig | undefined =>
