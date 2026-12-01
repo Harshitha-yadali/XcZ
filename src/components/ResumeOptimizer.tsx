@@ -87,6 +87,7 @@ interface ResumeOptimizerProps {
   onShowSubscriptionPlansDirectly?: () => void; // Direct subscription plans (skip plan selection modal)
   toolProcessTrigger: (() => void) | null;
   setToolProcessTrigger: React.Dispatch<React.SetStateAction<(() => void) | null>>;
+  onShowAlert?: (title: string, message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
 }
 
 type ManualProject = {
@@ -110,7 +111,8 @@ const ResumeOptimizer: React.FC<ResumeOptimizerProps> = ({
   onShowPlanSelection,
   onShowSubscriptionPlansDirectly,
   toolProcessTrigger,
-  setToolProcessTrigger
+  setToolProcessTrigger,
+  onShowAlert,
 }) => {
   const { user, revalidateUserSession } = useAuth();
   const { isChristmasMode, colors } = useTheme();
@@ -1083,6 +1085,12 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
         throw new Error('Payment succeeded, but the credits are still syncing. Please wait a moment and choose the service again.');
       }
 
+      // Say the money went through before the optimization takes over the screen.
+      onShowAlert?.(
+        'Payment successful',
+        `You bought ${optimizationPackage.credits} ${tier.name} credit${optimizationPackage.credits === 1 ? '' : 's'} for ₹${optimizationPackage.offerPrice}. Your optimization is starting now.`,
+        'success',
+      );
       selectedOptimizationTierRef.current = tierId;
       setShowOptimizationQuality(false);
       setProcessingQualityTier(null);
@@ -1096,7 +1104,7 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
       qualitySelectionLockRef.current = false;
       setProcessingQualityTier(null);
     }
-  }, [handleOptimize, processingQualityTier, refreshUserSubscription, user, userEmail, userName]);
+  }, [handleOptimize, onShowAlert, processingQualityTier, refreshUserSubscription, user, userEmail, userName]);
 
   qualityChoiceRef.current = handleOptimizationQualityChoice;
 

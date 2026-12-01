@@ -554,6 +554,7 @@ const handleDiwaliCTAClick = useCallback(() => {
                   refreshUserSubscription={refreshUserSubscription}
                   toolProcessTrigger={toolProcessTrigger}
                   setToolProcessTrigger={setToolProcessTrigger}
+                  onShowAlert={handleShowAlert}
                 />
               </main>
             }
