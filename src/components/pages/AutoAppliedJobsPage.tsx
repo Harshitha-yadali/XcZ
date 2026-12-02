@@ -419,7 +419,9 @@ export const AutoAppliedJobsPage: React.FC = () => {
                     <div className="max-w-sm text-right">
                       <p className="text-sm text-amber-800 dark:text-amber-300">
                         {smartApply(application)
-                          ? 'Your tailored resume is ready. Open the job, apply with it, then press "I\'ve applied".'
+                          ? hasExtension()
+                            ? 'Your tailored resume is ready. Open the form and press "Fill with PrimoBoost". Tick any "I\'m not a robot" box, press Submit, then "I\'ve applied".'
+                            : 'Your tailored resume is ready. Open the job, apply with it, then press "I\'ve applied".'
                           : hasExtension()
                             ? 'This job needs your own sign-in. Open the form and our extension will fill it for you.'
                             : 'This job needs your own sign-in, and we never use that account for you. Open the form and apply in your own browser.'}

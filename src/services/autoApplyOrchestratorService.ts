@@ -759,6 +759,7 @@ class AutoApplyOrchestratorService {
     user_id: string;
     resume_version_id?: string | null;
     given_answers?: Record<string, string> | null;
+    application_url?: string;
     job_listings: { company_name: string; role_title: string };
     optimized_resumes?: { pdf_url: string } | null;
   }): Promise<void> {
@@ -781,6 +782,7 @@ class AutoApplyOrchestratorService {
         profile: applicantFrom(profile, resume?.resume_content),
         saved: { ...(profile?.apply_answers || {}), ...(application.given_answers || {}) },
         resumeUrl: application.optimized_resumes?.pdf_url,
+        url: application.application_url,
       },
     }, window.location.origin);
   }

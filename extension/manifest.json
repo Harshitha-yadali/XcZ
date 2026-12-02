@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "PrimoBoost Auto Apply Helper",
-  "version": "1.2.1",
-  "description": "Fills LinkedIn Easy Apply, Google Forms and your own LinkedIn profile when you ask. You check, then press Submit or Save.",
+  "version": "1.3.0",
+  "description": "Fills job applications (Greenhouse, Lever, Ashby, SmartRecruiters, LinkedIn Easy Apply, Google Forms) and your LinkedIn profile when you ask. You check, then press Submit or Save.",
   "permissions": ["storage"],
   "action": { "default_title": "PrimoBoost", "default_popup": "popup.html" },
   "background": { "service_worker": "background.js" },
@@ -14,6 +14,15 @@
     {
       "matches": ["https://docs.google.com/forms/*"],
       "js": ["form.js"]
+    },
+    {
+      "matches": [
+        "https://boards.greenhouse.io/*", "https://job-boards.greenhouse.io/*",
+        "https://jobs.lever.co/*", "https://jobs.ashbyhq.com/*", "https://jobs.smartrecruiters.com/*",
+        "https://app.joinsuperset.com/*", "https://*.njoyn.com/*", "https://*.hirepro.in/*", "https://*.myworkdayjobs.com/*"
+      ],
+      "js": ["apply.js"],
+      "all_frames": true
     },
     {
       "matches": ["https://www.linkedin.com/*"],

@@ -17,7 +17,7 @@
     "test:gpt5": "node scripts/test-gpt5.mjs gpt-5",
     "worker:build": "node node_modules/esbuild/bin/esbuild src/utils/exportUtils.ts --bundle --platform=node --format=esm --external:jspdf --outfile=worker/resume-pdf.mjs --log-level=warning",
     "worker": "npm run worker:build && node --env-file=worker/.env --experimental-strip-types worker/index.mjs",
-    "extension:build": "node node_modules/esbuild/bin/esbuild extension/src/form.ts --bundle --format=iife --target=chrome120 --outfile=extension/form.js --log-level=warning"
+    "extension:build": "node node_modules/esbuild/bin/esbuild extension/src/form.ts extension/src/apply.ts --bundle --format=iife --target=chrome120 --outdir=extension --log-level=warning"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.2",
