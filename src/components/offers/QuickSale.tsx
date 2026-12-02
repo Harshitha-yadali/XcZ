@@ -25,14 +25,23 @@ export function useSaleCountdown() {
 export const SaleTimer: React.FC = () => {
   const t = useSaleCountdown();
   if (!t) return null;
+  const lastDay = t.d === 0; // final 24 hours: say so, in red
   return (
-    <div className="flex items-center gap-1.5" role="timer" aria-label={`Sale ends in ${t.d} days ${t.h} hours ${t.m} minutes`}>
+    <div className="flex flex-wrap items-center gap-1.5" role="timer" aria-label={`Sale ends in ${t.d} days ${t.h} hours ${t.m} minutes`}>
       {([['d', t.d], ['h', t.h], ['m', t.m], ['s', t.s]] as const).map(([unit, value]) => (
-        <span key={unit} className="flex min-w-[46px] flex-col items-center rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1">
-          <span className="font-mono text-lg font-bold tabular-nums text-white">{pad(value)}</span>
+        <span
+          key={unit}
+          className={`flex min-w-[46px] flex-col items-center rounded-lg border px-2 py-1 ${
+            lastDay ? 'border-rose-500/60 bg-rose-500/10' : 'border-slate-700 bg-slate-800/80'
+          }`}
+        >
+          <span className={`font-mono text-lg font-bold tabular-nums ${lastDay ? 'text-rose-300' : 'text-white'}`}>{pad(value)}</span>
           <span className="text-[9px] uppercase tracking-wider text-slate-400">{{ d: 'days', h: 'hrs', m: 'min', s: 'sec' }[unit]}</span>
         </span>
       ))}
+      {lastDay && (
+        <span className="ml-1 animate-pulse rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Last day</span>
+      )}
     </div>
   );
 };

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { isQuickSaleOn, QUICK_LIST_PRICE, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
 import { SALE_NAME, SaleTimer } from '../offers/QuickSale';
+import { motion, useReducedMotion } from 'framer-motion';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { paymentService } from '../../services/paymentService';
@@ -35,6 +36,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
 
   if (!isOpen) return null;
 
@@ -238,12 +240,19 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               </span>
               <h1 className="mt-3 leading-none">
                 <span className="text-sm font-bold uppercase tracking-wide text-slate-300">Up to</span>{' '}
-                <span className="bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl">{bestOff}% OFF</span>
+                <motion.span
+                  className="inline-block bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl"
+                  animate={reduceMotion ? undefined : { scale: [1, 1.05, 1] }}
+                  transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  {bestOff}% OFF
+                </motion.span>
                 <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on Quick Scan packs</span>
               </h1>
               <p className="mt-2 text-sm text-slate-400">A tailored resume for every company you apply to this placement season.</p>
               <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offer ends in</p>
               <SaleTimer />
+              <p className="mt-2 text-xs font-medium text-amber-300">Prices go back up on 10 Dec.</p>
             </div>
           ) : packView ? (
             <div className="pr-10">
@@ -285,17 +294,34 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 const label = isOffers
                   ? `${pack.optimizationTier === 'smart' ? 'Smart Optimize' : 'Quick Scan'} · ${pack.quantity} ${pack.quantity === 1 ? 'resume' : 'resumes'}`
                   : `${pack.quantity} ${pack.quantity === 1 ? 'credit' : 'credits'}`;
+                // The regular (non-sale) pack price, shown as what it costs again after the sale.
+                const after = isOffers ? paymentService.getAddOnById(pack.id.replace(/_sale$/, ''))?.price : undefined;
                 return (
-                  <button
+                  <motion.button
                     key={pack.id}
                     onClick={() => handlePurchaseFeature(pack.id)}
                     disabled={isProcessing}
-                    className={`group w-full flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                    initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 + i * 0.08, duration: 0.35, ease: 'easeOut' }}
+                    whileHover={reduceMotion ? undefined : { y: -2 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`group relative w-full overflow-hidden flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       best
                         ? 'border-emerald-400/70 bg-emerald-400/[0.08] hover:bg-emerald-400/[0.14]'
                         : 'border-slate-700 bg-slate-800/40 hover:border-emerald-400/60 hover:bg-slate-800/70'
                     }`}
                   >
+                    {best && !reduceMotion && (
+                      // A light sweep across the best-value pack every few seconds.
+                      <motion.span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent"
+                        initial={{ left: '-40%' }}
+                        animate={{ left: '140%' }}
+                        transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 2.5, ease: 'easeInOut' }}
+                      />
+                    )}
                     <span className="min-w-0">
                       <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white sm:text-base">
                         {label}
@@ -303,7 +329,10 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                           <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">Best value</span>
                         )}
                       </span>
-                      <span className="mt-0.5 block text-xs text-slate-400">₹{Math.round((pack.price / pack.quantity) * 10) / 10} per {unit}</span>
+                      <span className="mt-0.5 block text-xs text-slate-400">
+                        ₹{Math.round((pack.price / pack.quantity) * 10) / 10} per {unit}
+                        {after && after > pack.price && <span className="text-amber-300/90"> · ₹{after} after 9 Dec</span>}
+                      </span>
                     </span>
                     <span className="flex-none text-right">
                       {was && was > pack.price && (
@@ -314,7 +343,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                         <span className="block text-[11px] font-semibold text-emerald-300">{offPercent(was, pack.price)}% off · Save ₹{was - pack.price}</span>
                       )}
                     </span>
-                  </button>
+                  </motion.button>
                 );
               })}
               <p className="flex items-center justify-center pt-2 text-xs text-slate-500">
