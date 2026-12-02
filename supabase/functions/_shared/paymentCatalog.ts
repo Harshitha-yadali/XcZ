@@ -324,6 +324,8 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   // Legacy products retained for pending orders created by older clients.
   { id: 'jd_optimization_quick', name: 'Quick Scan', price: 19, type: 'optimization', quantity: 1, optimizationTier: 'quick' },
   { id: 'jd_optimization_smart', name: 'Smart Optimize', price: 49, type: 'optimization', quantity: 1, optimizationTier: 'smart' },
+  // First-purchase offer: create-order sells it only to accounts with no paid order yet.
+  { id: 'jd_optimization_smart_first', name: 'Smart Optimize (first-time offer)', price: 19, type: 'optimization', quantity: 1, optimizationTier: 'smart' },
   { id: 'jd_optimization_deep', name: 'Deep Optimize', price: 99, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
   { id: 'jd_optimization_single_purchase', name: 'JD-Based Optimization (1 Use)', price: 19, type: 'optimization', quantity: 1, optimizationTier: 'quick' },
   { id: 'resume_score_check_single_purchase', name: 'Resume Score Check (1 Use)', price: 9, type: 'score_check', quantity: 1 },

@@ -43,6 +43,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { paymentService } from '../../services/paymentService';
+import { useAuth } from '../../contexts/AuthContext';
 import { Seo } from '../../seo/Seo';
 import { trackOnce } from '../../services/funnel';
 
@@ -798,6 +800,16 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   useEffect(() => { trackOnce('home_view'); }, []);
 
+  // First-time offer banner: for visitors, and for signed-in users who have never paid.
+  const { user } = useAuth();
+  const [showFirstOffer, setShowFirstOffer] = useState(!isAuthenticated);
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) { setShowFirstOffer(!isAuthenticated); return; }
+    let alive = true;
+    paymentService.hasPaidBefore(user.id).then((paid) => { if (alive) setShowFirstOffer(!paid); });
+    return () => { alive = false; };
+  }, [isAuthenticated, user?.id]);
+
   useEffect(() => {
     const fetchGlobalCount = async () => {
       try {
@@ -848,6 +860,25 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="absolute -left-48 -top-40 h-[620px] w-[620px] rounded-full bg-emerald-500/[0.12] blur-[140px]" />
         <div className="absolute -right-44 top-16 h-[620px] w-[620px] rounded-full bg-blue-600/[0.13] blur-[150px]" />
       </div>
+
+      {showFirstOffer && (
+        <div className="relative px-4 pt-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col items-start gap-3 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-400/15 via-emerald-400/10 to-transparent px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <p className="text-sm text-slate-100 sm:text-base">
+              <span className="mr-2 rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">New users</span>
+              Your first <strong>Smart Optimize</strong> is <strong className="text-amber-200">₹19</strong>{' '}
+              <span className="text-slate-400 line-through">₹49</span>: a stronger AI rewrite of your resume for one job.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/optimizer')}
+              className="flex-none rounded-xl bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-200"
+            >
+              Try it for ₹19
+            </button>
+          </div>
+        </div>
+      )}
 
       <section className="relative px-4 pb-16 pt-14 sm:px-6 sm:pb-20 sm:pt-20 lg:px-8 lg:pb-28 lg:pt-24">
         <div className="mx-auto grid min-w-0 max-w-7xl grid-cols-1 items-center gap-14 lg:grid-cols-[1.03fr_0.97fr] lg:gap-12">

@@ -253,6 +253,16 @@ const ResumeOptimizer: React.FC<ResumeOptimizerProps> = ({
   const [showOptimizationQuality, setShowOptimizationQuality] = useState(false);
   const [availableOptimizationCredits, setAvailableOptimizationCredits] = useState(0);
   const [processingQualityTier, setProcessingQualityTier] = useState<JdOptimizationTierId | null>(null);
+  // ₹ price of the first-time Smart offer while this account has never paid; null otherwise.
+  const [smartFirstPrice, setSmartFirstPrice] = useState<number | null>(null);
+  useEffect(() => {
+    if (!user?.id) { setSmartFirstPrice(null); return; }
+    let alive = true;
+    paymentService.hasPaidBefore(user.id).then((paid) => {
+      if (alive) setSmartFirstPrice(paid ? null : paymentService.getAddOnById('jd_optimization_smart_first')?.price ?? null);
+    });
+    return () => { alive = false; };
+  }, [user?.id]);
   const [qualitySelectionError, setQualitySelectionError] = useState<string | null>(null);
   const selectedOptimizationTierRef = useRef<JdOptimizationTierId>(DEFAULT_JD_OPTIMIZATION_TIER);
   const qualitySelectionLockRef = useRef(false);
@@ -1043,11 +1053,19 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
         return;
       }
 
-      const addOn = paymentService.getAddOnById(optimizationPackage.addOnId);
+      // A first-time buyer picking one Smart Optimize gets the ₹19 offer (create-order re-checks it).
+      const firstOffer = tierId === 'smart' && packageSize === 1 && smartFirstPrice
+        ? paymentService.getAddOnById('jd_optimization_smart_first')
+        : null;
+      const buy = firstOffer
+        ? { addOnId: firstOffer.id, offerPrice: Number(firstOffer.price), credits: Number(firstOffer.quantity) }
+        : optimizationPackage;
+
+      const addOn = paymentService.getAddOnById(buy.addOnId);
       if (
         !addOn ||
-        Number(addOn.price) !== optimizationPackage.offerPrice ||
-        Number(addOn.quantity) !== optimizationPackage.credits
+        Number(addOn.price) !== buy.offerPrice ||
+        Number(addOn.quantity) !== buy.credits
       ) {
         throw new Error(`${tier.name} is temporarily unavailable because its payment configuration is out of sync.`);
       }
@@ -1060,7 +1078,7 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
       const purchaseResult = await paymentService.processPayment(
         {
           planId: 'addon_only_purchase',
-          amount: optimizationPackage.offerPrice * 100,
+          amount: buy.offerPrice * 100,
           currency: 'INR',
         },
         userEmail,
@@ -1068,8 +1086,8 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
         session.access_token,
         undefined,
         0,
-        optimizationPackage.offerPrice * 100,
-        { [optimizationPackage.addOnId]: optimizationPackage.credits },
+        buy.offerPrice * 100,
+        { [buy.addOnId]: buy.credits },
       );
 
       if (!purchaseResult.success) {
@@ -1088,9 +1106,10 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
       // Say the money went through before the optimization takes over the screen.
       onShowAlert?.(
         'Payment successful',
-        `You bought ${optimizationPackage.credits} ${tier.name} credit${optimizationPackage.credits === 1 ? '' : 's'} for ₹${optimizationPackage.offerPrice}. Your optimization is starting now.`,
+        `You bought ${buy.credits} ${tier.name} credit${buy.credits === 1 ? '' : 's'} for ₹${buy.offerPrice}. Your optimization is starting now.`,
         'success',
       );
+      setSmartFirstPrice(null); // paid now, so the first-time offer is used up
       selectedOptimizationTierRef.current = tierId;
       setShowOptimizationQuality(false);
       setProcessingQualityTier(null);
@@ -1104,7 +1123,7 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
       qualitySelectionLockRef.current = false;
       setProcessingQualityTier(null);
     }
-  }, [handleOptimize, onShowAlert, processingQualityTier, refreshUserSubscription, user, userEmail, userName]);
+  }, [handleOptimize, onShowAlert, processingQualityTier, refreshUserSubscription, smartFirstPrice, user, userEmail, userName]);
 
   qualityChoiceRef.current = handleOptimizationQualityChoice;
 
@@ -2053,6 +2072,7 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
           }
         }}
         onChoose={handleQualityPick}
+        smartFirstPrice={smartFirstPrice}
       />
 
       <FullScreenPreviewModal
