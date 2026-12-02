@@ -53,7 +53,8 @@ const chatEndpointFor = (model: string): [string, string] =>
 // OpenRouter) and the free OpenRouter models, which Luna beats and which are
 // often busy, try it first. Any refusal, error or timeout returns null and the
 // request goes to its usual provider, so users never see the difference.
-const EXPLABS_FREE_MODEL = "gpt-6-luna:free";
+// Tried in order; both share one free daily allowance.
+const EXPLABS_FREE_MODELS = ["gpt-6-luna:free", "deepseek-v4.1-flash:free"];
 const EXPLABS_FIRST = new Set([
   "openai/gpt-6-luna",
   "google/gemma-4-31b-it:free",
@@ -64,24 +65,29 @@ const EXPLABS_FIRST = new Set([
 async function tryExplabsFree(model: string, messages: unknown[], maxTokens: number): Promise<any | null> {
   const key = Deno.env.get("EXPLABS_API_KEY");
   if (!key || !EXPLABS_FIRST.has(model)) return null;
-  try {
-    const res = await fetch("https://api.experientiallabs.ai/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      // Model, messages and a length cap only: sampling settings make some routes refuse.
-      body: JSON.stringify({ model: EXPLABS_FREE_MODEL, messages, max_tokens: maxTokens }),
-      signal: AbortSignal.timeout(75_000),
-    });
-    if (!res.ok) {
-      console.warn("explabs_fallback", JSON.stringify({ model, status: res.status }));
-      return null;
+  const started = Date.now();
+  for (const freeModel of EXPLABS_FREE_MODELS) {
+    // A slow first try already cost the user's wait; go straight to the usual provider.
+    if (Date.now() - started > 30_000) break;
+    try {
+      const res = await fetch("https://api.experientiallabs.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        // Model, messages and a length cap only: sampling settings make some routes refuse.
+        body: JSON.stringify({ model: freeModel, messages, max_tokens: maxTokens }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (!res.ok) {
+        console.warn("explabs_fallback", JSON.stringify({ model, freeModel, status: res.status }));
+        continue;
+      }
+      const body = await res.json();
+      if (body?.choices?.[0]?.message?.content) return body;
+    } catch (error) {
+      console.warn("explabs_fallback", JSON.stringify({ model, freeModel, error: String(error) }));
     }
-    const body = await res.json();
-    return body?.choices?.[0]?.message?.content ? body : null;
-  } catch (error) {
-    console.warn("explabs_fallback", JSON.stringify({ model, error: String(error) }));
-    return null;
   }
+  return null;
 }
 
 const resolveAllowedModel = (requestedModel: unknown): string | null => {
