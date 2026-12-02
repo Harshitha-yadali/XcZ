@@ -1,7 +1,7 @@
 // src/components/payment/PlanSelectionModal.tsx
 import React, { useState } from 'react';
 import { isQuickSaleOn, QUICK_LIST_PRICE, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
-import { SALE_NAME, SaleTimer } from '../offers/QuickSale';
+import { ResumeScanDemo, SALE_NAME, SaleTimer } from '../offers/QuickSale';
 import { motion, useReducedMotion } from 'framer-motion';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -250,6 +250,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on Quick Scan packs</span>
               </h1>
               <p className="mt-2 text-sm text-slate-400">A tailored resume for every company you apply to this placement season.</p>
+              <ResumeScanDemo />
               <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offer ends in</p>
               <SaleTimer />
               <p className="mt-2 text-xs font-medium text-amber-300">Prices go back up on 10 Dec.</p>

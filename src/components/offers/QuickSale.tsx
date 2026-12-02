@@ -2,6 +2,7 @@
 // offers popup, and the small floating offer button shown on every page.
 import React, { useEffect, useState } from 'react';
 import { BadgePercent } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { findPaymentAddOn, QUICK_LIST_PRICE, QUICK_SALE_ENDS_ISO } from '../../../supabase/functions/_shared/paymentCatalog';
 
 export const SALE_NAME = 'Placement Season Sale';
@@ -42,6 +43,70 @@ export const SaleTimer: React.FC = () => {
       {lastDay && (
         <span className="ml-1 animate-pulse rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Last day</span>
       )}
+    </div>
+  );
+};
+
+/**
+ * A looping example: a resume is scanned, its ATS score climbs 61 → 85, and a happy
+ * "Ready to apply" pops up. Illustrative (labelled "Example"), not a promised result.
+ */
+export const ResumeScanDemo: React.FC = () => {
+  const reduce = useReducedMotion();
+  const [score, setScore] = useState(reduce ? 85 : 61);
+  useEffect(() => {
+    if (reduce) return;
+    let n = 61;
+    let hold = 0;
+    const timer = setInterval(() => {
+      if (n < 85) { n += 1; setScore(n); return; }
+      if (++hold > 40) { n = 61; hold = 0; setScore(n); } // ~2s at the top, then again
+    }, 50);
+    return () => clearInterval(timer);
+  }, [reduce]);
+  const done = score >= 85;
+  const ring = 2 * Math.PI * 18;
+  return (
+    <div className="relative mt-4 flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/40 p-3" aria-hidden="true">
+      <span className="absolute right-2 top-1.5 text-[9px] uppercase tracking-wider text-slate-500">Example</span>
+      {/* The resume, with a scan line sweeping down it */}
+      <div className="relative h-[60px] w-12 flex-none overflow-hidden rounded-md bg-slate-100 p-1.5 shadow">
+        <div className="mb-1 h-1.5 w-7 rounded bg-slate-500" />
+        {[10, 8, 9, 6, 9, 7].map((w, i) => (
+          <div key={i} className="mb-1 h-1 rounded bg-slate-300" style={{ width: `${w * 4}px` }} />
+        ))}
+        {!reduce && (
+          <motion.div
+            className="absolute inset-x-0 h-3 bg-gradient-to-b from-transparent via-emerald-400/60 to-transparent"
+            animate={{ top: ['-15%', '100%'] }}
+            transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 2.2, ease: 'linear' }}
+          />
+        )}
+      </div>
+      <span className="text-slate-500">→</span>
+      {/* The ATS score ring filling up */}
+      <div className="relative h-12 w-12 flex-none">
+        <svg viewBox="0 0 44 44" className="h-12 w-12 -rotate-90">
+          <circle cx="22" cy="22" r="18" fill="none" stroke="rgb(51 65 85)" strokeWidth="4" />
+          <circle
+            cx="22" cy="22" r="18" fill="none" strokeWidth="4" strokeLinecap="round"
+            stroke={done ? 'rgb(52 211 153)' : 'rgb(251 191 36)'}
+            strokeDasharray={ring} strokeDashoffset={ring * (1 - score / 100)}
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-sm font-bold tabular-nums text-white">{score}</span>
+      </div>
+      <div className="min-w-0">
+        <p className="text-[11px] text-slate-400">ATS score</p>
+        <motion.p
+          key={done ? 'done' : 'scanning'}
+          initial={reduce ? false : { opacity: 0, y: 6, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          className={`text-sm font-semibold ${done ? 'text-emerald-300' : 'text-amber-300'}`}
+        >
+          {done ? 'Ready to apply! 😊' : 'Tailoring to the job…'}
+        </motion.p>
+      </div>
     </div>
   );
 };
