@@ -2,7 +2,7 @@
 // offers popup, and the small floating offer button shown on every page.
 import React, { useEffect, useState } from 'react';
 import { Flame } from 'lucide-react';
-import { findPaymentAddOn, QUICK_SALE_ENDS_ISO } from '../../../supabase/functions/_shared/paymentCatalog';
+import { findPaymentAddOn, QUICK_LIST_PRICE, QUICK_SALE_ENDS_ISO } from '../../../supabase/functions/_shared/paymentCatalog';
 
 const END = Date.parse(QUICK_SALE_ENDS_ISO);
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -39,9 +39,10 @@ export const SaleTimer: React.FC = () => {
 /** Floating "50% OFF" tab with the timer, on the middle of the right edge (the chatbot sits bottom-right). */
 export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const t = useSaleCountdown();
-  // Show real money, not just a percentage: the 5-pack's usual price, its sale price, and the saving.
-  const usual = findPaymentAddOn('jd_optimization_quick_5')?.price ?? 0;
-  const sale = findPaymentAddOn('jd_optimization_quick_5_sale')?.price ?? 0;
+  // Real money against the list price (₹49 a resume): 5 resumes ₹245 → sale price, and the total % off.
+  const pack = findPaymentAddOn('jd_optimization_quick_5_sale');
+  const usual = (pack?.quantity ?? 0) * QUICK_LIST_PRICE;
+  const sale = pack?.price ?? 0;
   if (!t || !usual || !sale) return null;
   return (
     <div className="fixed right-0 top-1/2 z-40 -translate-y-1/2">
@@ -54,7 +55,9 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
           <Flame className="h-5 w-5" aria-hidden="true" />
         </span>
         <span>
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">5 Quick Scans</span>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
+            {Math.round(((usual - sale) / usual) * 100)}% OFF · 5 Quick Scans
+          </span>
           <span className="block text-sm leading-tight">
             <span className="text-slate-500 line-through">₹{usual}</span>{' '}
             <span className="text-base font-extrabold text-white">₹{sale}</span>{' '}

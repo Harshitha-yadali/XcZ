@@ -344,6 +344,9 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
 export const findSubscriptionPlan = (planId?: string | null): PaymentPlanConfig | undefined =>
   paymentPlans.find((plan) => plan.id === planId);
 
+// Quick Scan's listed price per resume (its packs' MRP is this times the size); offers show savings against it.
+export const QUICK_LIST_PRICE = 49;
+
 // Quick Scan packs at 50% off for everyone, 2 Dec to 9 Dec 2026 23:59 IST.
 export const QUICK_SALE_ENDS_ISO = '2026-12-09T23:59:59+05:30';
 export const isQuickSaleOn = (now: Date = new Date()) => now.getTime() <= Date.parse(QUICK_SALE_ENDS_ISO);

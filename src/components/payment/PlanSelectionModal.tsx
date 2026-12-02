@@ -1,6 +1,6 @@
 // src/components/payment/PlanSelectionModal.tsx
 import React, { useState } from 'react';
-import { isQuickSaleOn, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
+import { isQuickSaleOn, QUICK_LIST_PRICE, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
 import { SaleTimer } from '../offers/QuickSale';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -129,8 +129,14 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     .map((id: string) => paymentService.getAddOnById(id))
     .filter(Boolean) as { id: string; name: string; price: number; quantity: number; optimizationTier?: string }[];
   const isOffers = triggeredByFeatureId === 'offers';
-  // Sale rows show their regular pack's price struck through.
-  const regularPrice = (id: string) => paymentService.getAddOnById(id.replace(/_sale$/, ''))?.price;
+  // Sale rows show Quick Scan's list price (₹49 a resume) struck through, so the total saving is visible.
+  const regularPrice = (id: string) => (paymentService.getAddOnById(id)?.quantity ?? 0) * QUICK_LIST_PRICE || undefined;
+  const offPercent = (was: number, now: number) => Math.round(((was - now) / was) * 100);
+  const bestOff = Math.max(0, ...QUICK_SALE_ADDON_IDS.map((id) => {
+    const was = regularPrice(id);
+    const now = paymentService.getAddOnById(id)?.price;
+    return was && now ? offPercent(was, now) : 0;
+  }));
 
   const handlePurchaseFeature = async (packId?: string) => {
     if (!user) {
@@ -231,13 +237,14 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 <Sparkles className="h-3 w-3" aria-hidden="true" /> Limited-time sale
               </span>
               <h1 className="mt-3 leading-none">
-                <span className="bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl">50% OFF</span>
-                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on every Quick Scan pack</span>
+                <span className="text-sm font-bold uppercase tracking-wide text-slate-300">Up to</span>{' '}
+                <span className="bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl">{bestOff}% OFF</span>
+                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on Quick Scan packs</span>
               </h1>
               <p className="mt-2 text-sm text-slate-400">
-                5 resumes for <span className="text-slate-500 line-through">₹{regularPrice(QUICK_SALE_ADDON_IDS[0])}</span>{' '}
-                <strong className="text-white">₹{paymentService.getAddOnById(QUICK_SALE_ADDON_IDS[0])?.price}</strong>.{' '}
-                Save up to <strong className="text-emerald-300">₹{Math.max(...QUICK_SALE_ADDON_IDS.map((id) => (regularPrice(id) ?? 0) - (paymentService.getAddOnById(id)?.price ?? 0)))}</strong> on bigger packs.
+                Pack price plus this week's extra 50% off. 5 resumes for{' '}
+                <span className="text-slate-500 line-through">₹{regularPrice(QUICK_SALE_ADDON_IDS[0])}</span>{' '}
+                <strong className="text-white">₹{paymentService.getAddOnById(QUICK_SALE_ADDON_IDS[0])?.price}</strong>.
               </p>
               <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offer ends in</p>
               <SaleTimer />
@@ -308,7 +315,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       )}
                       <span className="block text-lg font-bold leading-tight text-white">₹{pack.price}</span>
                       {was && was > pack.price && (
-                        <span className="block text-[11px] font-semibold text-emerald-300">Save ₹{was - pack.price}</span>
+                        <span className="block text-[11px] font-semibold text-emerald-300">{offPercent(was, pack.price)}% off · Save ₹{was - pack.price}</span>
                       )}
                     </span>
                   </button>
