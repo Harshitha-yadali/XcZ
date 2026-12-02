@@ -234,7 +234,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 <span className="bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl">50% OFF</span>
                 <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on every Quick Scan pack</span>
               </h1>
-              <p className="mt-2 text-sm text-slate-400">Tailor more resumes for less. Buy a bigger pack, pay less per resume.</p>
+              <p className="mt-2 text-sm text-slate-400">
+                5 resumes for <span className="text-slate-500 line-through">₹{regularPrice(QUICK_SALE_ADDON_IDS[0])}</span>{' '}
+                <strong className="text-white">₹{paymentService.getAddOnById(QUICK_SALE_ADDON_IDS[0])?.price}</strong>.{' '}
+                Save up to <strong className="text-emerald-300">₹{Math.max(...QUICK_SALE_ADDON_IDS.map((id) => (regularPrice(id) ?? 0) - (paymentService.getAddOnById(id)?.price ?? 0)))}</strong> on bigger packs.
+              </p>
               <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offer ends in</p>
               <SaleTimer />
             </div>
@@ -302,7 +306,10 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       {was && was > pack.price && (
                         <span className="block text-xs text-slate-500 line-through">₹{was}</span>
                       )}
-                      <span className="text-lg font-bold text-white">₹{pack.price}</span>
+                      <span className="block text-lg font-bold leading-tight text-white">₹{pack.price}</span>
+                      {was && was > pack.price && (
+                        <span className="block text-[11px] font-semibold text-emerald-300">Save ₹{was - pack.price}</span>
+                      )}
                     </span>
                   </button>
                 );
