@@ -36,7 +36,7 @@ export const SaleTimer: React.FC = () => {
   );
 };
 
-/** Floating "50% OFF" button with the timer, bottom-left (the chatbot sits bottom-right). */
+/** Floating "50% OFF" tab with the timer, on the middle of the right edge (the chatbot sits bottom-right). */
 export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const t = useSaleCountdown();
   const [hidden, setHidden] = useState(() => {
@@ -44,11 +44,11 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
   });
   if (!t || hidden) return null;
   return (
-    <div className="fixed bottom-24 left-3 z-40 sm:bottom-6 sm:left-5">
+    <div className="fixed right-0 top-1/2 z-40 -translate-y-1/2">
       <button
         type="button"
         onClick={onOpen}
-        className="flex items-center gap-2.5 rounded-2xl border border-emerald-400/40 bg-slate-900/95 py-2 pl-2.5 pr-4 text-left shadow-lg shadow-emerald-500/10 backdrop-blur hover:border-emerald-300"
+        className="flex items-center gap-2.5 rounded-l-2xl border border-r-0 border-emerald-400/40 bg-slate-900/95 py-2.5 pl-2.5 pr-3 text-left shadow-lg shadow-emerald-500/10 backdrop-blur hover:border-emerald-300 hover:pr-4 transition-all"
       >
         <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 text-slate-950">
           <Flame className="h-5 w-5" aria-hidden="true" />
@@ -67,7 +67,7 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
           setHidden(true);
           try { sessionStorage.setItem('pb_sale_badge_hidden', '1'); } catch { /* nothing to remember */ }
         }}
-        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-slate-600 bg-slate-800 text-slate-400 hover:text-white"
+        className="absolute -left-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-slate-600 bg-slate-800 text-slate-400 hover:text-white"
       >
         <X className="h-3.5 w-3.5" />
       </button>
