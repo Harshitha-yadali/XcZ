@@ -43,7 +43,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { authService } from '../../services/authService';
-import { isQuickSaleOn } from '../../../supabase/functions/_shared/paymentCatalog';
 import { Seo } from '../../seo/Seo';
 import { trackOnce } from '../../services/funnel';
 
@@ -799,7 +798,6 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   useEffect(() => { trackOnce('home_view'); }, []);
 
-  const saleOn = isQuickSaleOn();
 
   useEffect(() => {
     const fetchGlobalCount = async () => {
@@ -851,25 +849,6 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="absolute -left-48 -top-40 h-[620px] w-[620px] rounded-full bg-emerald-500/[0.12] blur-[140px]" />
         <div className="absolute -right-44 top-16 h-[620px] w-[620px] rounded-full bg-blue-600/[0.13] blur-[150px]" />
       </div>
-
-      {saleOn && (
-        <div className="relative border-b border-emerald-400/15 bg-emerald-400/[0.05]">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2.5 text-center text-xs sm:text-sm">
-            <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">Sale</span>
-            <span className="text-slate-300">
-              Quick Scan packs <strong className="font-semibold text-white">50% off</strong> till 9 Dec · 5 resumes for{' '}
-              <strong className="font-semibold text-white">₹45</strong>
-            </span>
-            <button
-              type="button"
-              onClick={() => onShowSubscriptionPlans('offers', true)}
-              className="font-semibold text-emerald-300 underline-offset-4 hover:text-emerald-200 hover:underline"
-            >
-              See offers →
-            </button>
-          </div>
-        </div>
-      )}
 
       <section className="relative px-4 pb-16 pt-14 sm:px-6 sm:pb-20 sm:pt-20 lg:px-8 lg:pb-28 lg:pt-24">
         <div className="mx-auto grid min-w-0 max-w-7xl grid-cols-1 items-center gap-14 lg:grid-cols-[1.03fr_0.97fr] lg:gap-12">

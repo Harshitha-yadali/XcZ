@@ -1,6 +1,7 @@
 // src/components/payment/PlanSelectionModal.tsx
 import React, { useState } from 'react';
 import { isQuickSaleOn, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
+import { SaleTimer } from '../offers/QuickSale';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { paymentService } from '../../services/paymentService';
@@ -213,7 +214,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
         packView ? 'border border-slate-700/60 bg-slate-900' : 'bg-white dark:bg-dark-100 dark:shadow-dark-xl'
       }`}>
         {/* Header */}
-        <div className={`relative p-5 sm:p-6 ${packView ? 'border-b border-slate-800' : 'bg-gradient-to-br from-blue-50 to-indigo-50 border-b border-gray-200 dark:from-dark-200 dark:to-dark-300 dark:border-dark-400'}`}>
+        <div className={`relative p-5 sm:p-6 ${packView ? `border-b border-slate-800 ${isOffers ? 'bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.18),transparent_60%)]' : ''}` : 'bg-gradient-to-br from-blue-50 to-indigo-50 border-b border-gray-200 dark:from-dark-200 dark:to-dark-300 dark:border-dark-400'}`}>
           <button
             onClick={onClose}
             aria-label="Close"
@@ -224,13 +225,21 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             <X className="w-5 h-5" />
           </button>
 
-          {packView ? (
+          {packView && isOffers ? (
             <div className="pr-10">
-              {isOffers && (
-                <span className="mb-2 inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" /> 50% off · ends 9 Dec
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
+                <Sparkles className="h-3 w-3" aria-hidden="true" /> Limited-time sale
+              </span>
+              <h1 className="mt-3 leading-none">
+                <span className="bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl">50% OFF</span>
+                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on every Quick Scan pack</span>
+              </h1>
+              <p className="mt-2 text-sm text-slate-400">Tailor more resumes for less. Buy a bigger pack, pay less per resume.</p>
+              <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offer ends in</p>
+              <SaleTimer />
+            </div>
+          ) : packView ? (
+            <div className="pr-10">
               <h1 className="text-xl font-bold text-white">{'heading' in featureConfig ? featureConfig.heading : featureConfig.title}</h1>
               <p className="mt-1 text-sm text-slate-400">{'subheading' in featureConfig ? featureConfig.subheading : featureConfig.description}</p>
             </div>

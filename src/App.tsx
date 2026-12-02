@@ -12,6 +12,7 @@ import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
 import { isQuickSaleOn } from '../supabase/functions/_shared/paymentCatalog';
+import { SaleFloatingBadge } from './components/offers/QuickSale';
 import { TricolorConfetti } from './components/ui/IndependenceTheme';
 import { SnowEffect, SantaSleigh } from './components/ui/ChristmasTheme';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -481,7 +482,7 @@ const handleDiwaliCTAClick = useCallback(() => {
     const timer = setTimeout(() => {
       try { sessionStorage.setItem('pb_offers_shown', '1'); } catch { /* private window: show anyway */ }
       handleShowPlanSelection('offers', true);
-    }, 4000);
+    }, 1500);
     return () => clearTimeout(timer);
   }, [isInterviewMode, isResetPasswordMode, handleShowPlanSelection]);
 
@@ -500,6 +501,11 @@ const handleDiwaliCTAClick = useCallback(() => {
           <SnowEffect intensity="light" />
           <SantaSleigh />
         </div>
+      )}
+
+      {/* Quick Scan sale: floating offer button with a live timer, on every page */}
+      {isQuickSaleOn() && !isInterviewMode && !isResetPasswordMode && !showPlanSelectionModal && (
+        <SaleFloatingBadge onOpen={() => handleShowPlanSelection('offers', true)} />
       )}
 
       {/* Independence Day effects + banner */}
