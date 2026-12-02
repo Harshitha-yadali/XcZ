@@ -21,6 +21,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { FloatingParticles, ChristmasSnow } from '../ui';
 import { paymentService } from '../../services/paymentService';
+import { isQuickSaleOn } from '../../../supabase/functions/_shared/paymentCatalog';
+import { SALE_NAME } from '../offers/QuickSale';
 import type { PlanCategory } from '../../types/payment';
 import { Seo } from '../../seo/Seo';
 import { APP_PAGES } from '../../seo/appPages';
@@ -60,6 +62,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({
   const [isDragging, setIsDragging] = useState(false);
 
   const categoryPlans = paymentService.getPlansByCategory(activeCategory);
+  // During the sale a Quick pack card shows (and sells) its sale pack, so Pricing matches the offers popup.
+  const saleFor = (plan: { optimizationTier?: string; optimizations?: number }) =>
+    isQuickSaleOn() && plan.optimizationTier === 'quick'
+      ? paymentService.getAddOnById(`jd_optimization_quick_${plan.optimizations}_sale`)
+      : undefined;
 
   const handleCategoryChange = (cat: PlanCategory) => {
     setActiveCategory(cat);
@@ -102,6 +109,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({
         </div>
 
         <div className="text-center mb-5">
+          {saleFor(plan) && (
+            <span className="mb-2 inline-block rounded-full bg-amber-300 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">
+              {SALE_NAME}
+            </span>
+          )}
           <div className="flex items-center justify-center gap-2 mb-1">
             <span className="text-sm text-red-400 line-through">&#8377;{plan.mrp}</span>
             <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
@@ -109,10 +121,15 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                 ? 'bg-green-500/20 text-green-300 border border-green-500/40'
                 : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
             }`}>
-              {plan.discountPercentage}% OFF
+              {saleFor(plan) ? Math.round(((plan.mrp - saleFor(plan)!.price) / plan.mrp) * 100) : plan.discountPercentage}% OFF
             </span>
           </div>
-          <div className="text-4xl font-bold text-white">&#8377;{plan.price}</div>
+          <div className="text-4xl font-bold text-white">&#8377;{saleFor(plan)?.price ?? plan.price}</div>
+          {saleFor(plan) && (
+            <p className="mt-1 text-xs text-slate-500">
+              Usually <span className="line-through">&#8377;{plan.price}</span> · sale ends 9 Dec
+            </p>
+          )}
           <p className="text-slate-400 text-sm mt-1">One-time payment</p>
         </div>
 
@@ -129,7 +146,9 @@ export const PricingPage: React.FC<PricingPageProps> = ({
 
         <button
           onClick={() => {
-            if (isAuthenticated) onShowSubscriptionPlans(plan.id, false);
+            // Sale packs are bought from the offers popup, which also sends signed-out users to sign in.
+            if (saleFor(plan)) onShowSubscriptionPlans('offers', true);
+            else if (isAuthenticated) onShowSubscriptionPlans(plan.id, false);
             else onShowAuth();
           }}
           className={`w-full py-3 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
