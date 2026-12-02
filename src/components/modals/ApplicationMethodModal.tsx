@@ -29,8 +29,8 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
   if (!isOpen) return null;
 
   const options = [
-    { key: 'score', icon: Target, label: 'Check score', price: 'Does your resume match this JD?', onClick: onScoreCheck, primary: true },
-    { key: 'optimize', icon: Sparkles, label: 'JD based resume', price: 'Optimize your resume for this JD', onClick: onAIOptimizedApply, primary: false },
+    { key: 'optimize', icon: Sparkles, label: 'JD based resume', price: 'Optimize your resume for this JD', onClick: onAIOptimizedApply, primary: true },
+    { key: 'score', icon: Target, label: 'Check score', price: 'Does your resume match this JD?', onClick: onScoreCheck, primary: false },
     { key: 'direct', icon: ExternalLink, label: 'Apply now', price: 'Apply with your current resume', onClick: () => setNudge(true), primary: false },
   ];
 
@@ -69,18 +69,18 @@ export const ApplicationMethodModal: React.FC<ApplicationMethodModalProps> = ({
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button
-                onClick={onScoreCheck}
-                className="flex min-h-11 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-2 py-2 text-white hover:from-emerald-600 hover:to-cyan-600"
-              >
-                <span className="text-xs font-semibold sm:text-sm">Check my resume</span>
-                <span className="text-[10px] text-white/90 sm:text-xs">Match score in 30 sec</span>
-              </button>
-              <button
                 onClick={onAIOptimizedApply}
                 className="flex min-h-11 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-2 py-2 text-white hover:from-purple-700 hover:to-pink-700"
               >
                 <span className="text-xs font-semibold sm:text-sm">JD based resume</span>
                 <span className="text-[10px] text-white/90 sm:text-xs">Ready for this JD in 1 min</span>
+              </button>
+              <button
+                onClick={onScoreCheck}
+                className="flex min-h-11 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-2 py-2 text-white hover:from-emerald-600 hover:to-cyan-600"
+              >
+                <span className="text-xs font-semibold sm:text-sm">Check my resume</span>
+                <span className="text-[10px] text-white/90 sm:text-xs">Match score in 30 sec</span>
               </button>
             </div>
             <button

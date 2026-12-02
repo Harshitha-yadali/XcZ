@@ -5,6 +5,8 @@ import {
   findPaymentAddOn,
   findSubscriptionPlan,
   getAddOnBundleCount,
+  isQuickSaleOn,
+  QUICK_SALE_ADDON_IDS,
   type PaymentPlanConfig,
 } from "../_shared/paymentCatalog.ts";
 import {
@@ -81,6 +83,14 @@ Deno.serve(async (req: Request) => {
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 },
         );
       }
+    }
+
+    // Sale packs are sold only while the sale runs, whatever an open page still shows.
+    if (!isQuickSaleOn() && Object.keys(selectedAddOns || {}).some((id) => QUICK_SALE_ADDON_IDS.includes(id))) {
+      return new Response(
+        JSON.stringify({ error: 'The Quick Scan sale has ended. Please pick a regular pack.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 },
+      );
     }
 
     // First-time offer: alone, once, and only for an account that has never paid.

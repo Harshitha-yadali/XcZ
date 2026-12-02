@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
+import { isQuickSaleOn } from '../supabase/functions/_shared/paymentCatalog';
 import { TricolorConfetti } from './components/ui/IndependenceTheme';
 import { SnowEffect, SantaSleigh } from './components/ui/ChristmasTheme';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -249,6 +250,9 @@ function App() {
         case 'auto-apply':
           message = 'Auto Apply credits added. Press Auto Apply on the job again to send it.';
           break;
+        case 'offers':
+          message = 'Your credits are added. Open the Resume Optimizer to use them.';
+          break;
       }
       if (suggestionMessage) {
         message = `${message} ${suggestionMessage}`;
@@ -259,7 +263,7 @@ function App() {
       setShowSubscriptionPlans(false);
 
       // Auto Apply is restarted by the user on the job card, never by a tool's trigger.
-      if (toolProcessTrigger && featureId !== 'auto-apply') {
+      if (toolProcessTrigger && featureId !== 'auto-apply' && featureId !== 'offers') {
         console.log('App.tsx: Executing toolProcessTrigger for feature:', featureId);
         toolProcessTrigger();
       }
@@ -470,6 +474,17 @@ const handleDiwaliCTAClick = useCallback(() => {
   const isChristmasSeason = new Date().getMonth() === 11 || new Date().getMonth() === 0;
 
   // Independence Day offer (11-15 Aug)
+  // While the Quick Scan sale runs, open the offers popup once per visit, a few seconds in.
+  useEffect(() => {
+    if (!isQuickSaleOn() || isInterviewMode || isResetPasswordMode) return;
+    try { if (sessionStorage.getItem('pb_offers_shown')) return; } catch { return; }
+    const timer = setTimeout(() => {
+      try { sessionStorage.setItem('pb_offers_shown', '1'); } catch { /* private window: show anyway */ }
+      handleShowPlanSelection('offers', true);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [isInterviewMode, isResetPasswordMode, handleShowPlanSelection]);
+
   const showIndependenceBanner =
     isIndependenceWindow() && !independenceBannerDismissed && !isInterviewMode && !isResetPasswordMode;
 

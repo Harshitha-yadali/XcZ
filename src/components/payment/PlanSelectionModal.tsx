@@ -1,5 +1,6 @@
 // src/components/payment/PlanSelectionModal.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { isQuickSaleOn, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { paymentService } from '../../services/paymentService';
@@ -30,6 +31,15 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Offers view: the ₹19 first Smart Optimize is listed for visitors and for accounts that never paid.
+  const [firstTime, setFirstTime] = useState(!user);
+  useEffect(() => {
+    if (triggeredByFeatureId !== 'offers') return;
+    if (!user) { setFirstTime(true); return; }
+    let alive = true;
+    paymentService.hasPaidBefore(user.id).then((paid) => { if (alive) setFirstTime(!paid); });
+    return () => { alive = false; };
+  }, [triggeredByFeatureId, user]);
 
   if (!isOpen) return null;
 
@@ -85,6 +95,24 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           mrp: 129,
           discountPercentage: 0,
           packs: ['auto_apply_1', 'auto_apply_5', 'auto_apply_10', 'auto_apply_25'],
+          heading: 'Buy Auto Apply credits',
+          subheading: 'We tailor your resume, fill the form and send it for you. 1 credit = 1 job.',
+        };
+      case 'offers':
+        return {
+          title: 'Offers',
+          description: 'This week only: Quick Scan packs 50% off',
+          icon: <Sparkles className="w-5 h-5" />,
+          addOnId: 'jd_optimization_quick_5_sale',
+          redirectPath: '/optimizer',
+          price: 45,
+          mrp: 89,
+          discountPercentage: 50,
+          packs: [...(firstTime ? ['jd_optimization_smart_first'] : []), ...(isQuickSaleOn() ? QUICK_SALE_ADDON_IDS : [])],
+          heading: "This week's offers",
+          subheading: isQuickSaleOn()
+            ? 'Quick Scan packs are 50% off until 9 Dec. Buy more, pay less per resume.'
+            : 'The Quick Scan sale has ended.',
         };
       default: // This will be for 'optimizer' by default
         return {
@@ -104,7 +132,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   // Features sold in packs (Auto Apply) show one button per pack, priced from the catalog.
   const packs = (('packs' in featureConfig && featureConfig.packs) || [])
     .map((id: string) => paymentService.getAddOnById(id))
-    .filter(Boolean) as { id: string; name: string; price: number; quantity: number }[];
+    .filter(Boolean) as { id: string; name: string; price: number; quantity: number; optimizationTier?: string }[];
+  const isOffers = triggeredByFeatureId === 'offers';
+  // Offer rows show the regular price struck through: the ₹19 Smart offer against Smart, a sale pack against its normal pack.
+  const regularPrice = (id: string) =>
+    paymentService.getAddOnById(id === 'jd_optimization_smart_first' ? 'jd_optimization_smart' : id.replace(/_sale$/, ''))?.price;
 
   const handlePurchaseFeature = async (packId?: string) => {
     if (!user) {
@@ -189,8 +221,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
           {packs.length > 0 ? (
             <div className="pr-10">
-              <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Buy Auto Apply credits</h1>
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{featureConfig.description}. 1 credit = 1 job.</p>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{'heading' in featureConfig ? featureConfig.heading : featureConfig.title}</h1>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{'subheading' in featureConfig ? featureConfig.subheading : featureConfig.description}</p>
             </div>
           ) : (
           <div className="text-center">
@@ -222,6 +254,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             <div className="space-y-2">
               {packs.map((pack, i) => {
                 const best = i === packs.length - 1 && packs.length > 1;
+                const unit = isOffers ? 'resume' : 'job';
+                const was = isOffers ? regularPrice(pack.id) : undefined;
+                const label = isOffers
+                  ? `${pack.optimizationTier === 'smart' ? 'Smart Optimize' : 'Quick Scan'} · ${pack.quantity} ${pack.quantity === 1 ? 'resume' : 'resumes'}`
+                  : `${pack.quantity} ${pack.quantity === 1 ? 'credit' : 'credits'}`;
                 return (
                   <button
                     key={pack.id}
@@ -235,14 +272,21 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                   >
                     <span>
                       <span className="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100">
-                        {pack.quantity} {pack.quantity === 1 ? 'credit' : 'credits'}
-                        {best && (
+                        {label}
+                        {pack.id === 'jd_optimization_smart_first' ? (
+                          <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">New users</span>
+                        ) : best && (
                           <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Best value</span>
                         )}
                       </span>
-                      <span className="block text-xs text-gray-500 dark:text-gray-400">₹{Math.round(pack.price / pack.quantity)} per job</span>
+                      <span className="block text-xs text-gray-500 dark:text-gray-400">₹{Math.round((pack.price / pack.quantity) * 10) / 10} per {unit}</span>
                     </span>
-                    <span className="text-lg font-bold text-gray-900 dark:text-gray-100">₹{pack.price}</span>
+                    <span className="text-right">
+                      {was && was > pack.price && (
+                        <span className="block text-xs text-gray-400 line-through">₹{was}</span>
+                      )}
+                      <span className="text-lg font-bold text-gray-900 dark:text-gray-100">₹{pack.price}</span>
+                    </span>
                   </button>
                 );
               })}

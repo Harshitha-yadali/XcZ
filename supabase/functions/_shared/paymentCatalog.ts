@@ -313,6 +313,11 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   { id: 'jd_optimization_quick_10', name: 'Quick 10', price: 169, type: 'optimization', quantity: 10, optimizationTier: 'quick' },
   { id: 'jd_optimization_quick_25', name: 'Quick 25', price: 399, type: 'optimization', quantity: 25, optimizationTier: 'quick' },
   { id: 'jd_optimization_quick_50', name: 'Quick 50', price: 749, type: 'optimization', quantity: 50, optimizationTier: 'quick' },
+  // One-week sale, half price; create-order refuses these once isQuickSaleOn() is false.
+  { id: 'jd_optimization_quick_5_sale', name: 'Quick 5 (sale)', price: 45, type: 'optimization', quantity: 5, optimizationTier: 'quick' },
+  { id: 'jd_optimization_quick_10_sale', name: 'Quick 10 (sale)', price: 85, type: 'optimization', quantity: 10, optimizationTier: 'quick' },
+  { id: 'jd_optimization_quick_25_sale', name: 'Quick 25 (sale)', price: 199, type: 'optimization', quantity: 25, optimizationTier: 'quick' },
+  { id: 'jd_optimization_quick_50_sale', name: 'Quick 50 (sale)', price: 375, type: 'optimization', quantity: 50, optimizationTier: 'quick' },
   { id: 'jd_optimization_smart_5', name: 'Smart 5', price: 239, type: 'optimization', quantity: 5, optimizationTier: 'smart' },
   { id: 'jd_optimization_smart_10', name: 'Smart 10', price: 469, type: 'optimization', quantity: 10, optimizationTier: 'smart' },
   { id: 'jd_optimization_smart_25', name: 'Smart 25', price: 999, type: 'optimization', quantity: 25, optimizationTier: 'smart' },
@@ -341,6 +346,16 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
 
 export const findSubscriptionPlan = (planId?: string | null): PaymentPlanConfig | undefined =>
   paymentPlans.find((plan) => plan.id === planId);
+
+// Quick Scan packs at 50% off for everyone, 2 Dec to 9 Dec 2026 23:59 IST.
+export const QUICK_SALE_ENDS_ISO = '2026-12-09T23:59:59+05:30';
+export const isQuickSaleOn = (now: Date = new Date()) => now.getTime() <= Date.parse(QUICK_SALE_ENDS_ISO);
+export const QUICK_SALE_ADDON_IDS = [
+  'jd_optimization_quick_5_sale',
+  'jd_optimization_quick_10_sale',
+  'jd_optimization_quick_25_sale',
+  'jd_optimization_quick_50_sale',
+];
 
 export const findPaymentAddOn = (addOnId?: string | null): PaymentAddOnConfig | undefined =>
   paymentAddOns.find((addOn) => addOn.id === addOnId);

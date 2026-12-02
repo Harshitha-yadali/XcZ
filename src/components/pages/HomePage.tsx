@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { paymentService } from '../../services/paymentService';
+import { isQuickSaleOn } from '../../../supabase/functions/_shared/paymentCatalog';
 import { useAuth } from '../../contexts/AuthContext';
 import { Seo } from '../../seo/Seo';
 import { trackOnce } from '../../services/funnel';
@@ -800,6 +801,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   useEffect(() => { trackOnce('home_view'); }, []);
 
+  const saleOn = isQuickSaleOn();
   // First-time offer banner: for visitors, and for signed-in users who have never paid.
   const { user } = useAuth();
   const [showFirstOffer, setShowFirstOffer] = useState(!isAuthenticated);
@@ -861,20 +863,31 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="absolute -right-44 top-16 h-[620px] w-[620px] rounded-full bg-blue-600/[0.13] blur-[150px]" />
       </div>
 
-      {showFirstOffer && (
+      {(saleOn || showFirstOffer) && (
         <div className="relative px-4 pt-4 sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-7xl flex-col items-start gap-3 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-400/15 via-emerald-400/10 to-transparent px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <p className="text-sm text-slate-100 sm:text-base">
-              <span className="mr-2 rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">New users</span>
-              Your first <strong>Smart Optimize</strong> is <strong className="text-amber-200">₹19</strong>{' '}
-              <span className="text-slate-400 line-through">₹49</span>: a stronger AI rewrite of your resume for one job.
-            </p>
+            <div className="space-y-1 text-sm text-slate-100 sm:text-base">
+              {saleOn && (
+                <p>
+                  <span className="mr-2 rounded-full bg-emerald-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">Till 9 Dec</span>
+                  <strong>Quick Scan packs 50% off</strong>: 5 resumes for <strong className="text-emerald-200">₹45</strong>{' '}
+                  <span className="text-slate-400 line-through">₹89</span>, down to ₹7.5 per resume.
+                </p>
+              )}
+              {showFirstOffer && (
+                <p>
+                  <span className="mr-2 rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">New users</span>
+                  Your first <strong>Smart Optimize</strong> is <strong className="text-amber-200">₹19</strong>{' '}
+                  <span className="text-slate-400 line-through">₹49</span>.
+                </p>
+              )}
+            </div>
             <button
               type="button"
-              onClick={() => navigate('/optimizer')}
+              onClick={() => onShowSubscriptionPlans('offers', true)}
               className="flex-none rounded-xl bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-200"
             >
-              Try it for ₹19
+              See offers
             </button>
           </div>
         </div>
