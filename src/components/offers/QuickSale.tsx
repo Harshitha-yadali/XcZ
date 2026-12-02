@@ -1,9 +1,10 @@
 // Quick Scan sale pieces: a live countdown to the sale end, the timer boxes for the
 // offers popup, and the small floating offer button shown on every page.
 import React, { useEffect, useState } from 'react';
-import { Flame } from 'lucide-react';
+import { BadgePercent } from 'lucide-react';
 import { findPaymentAddOn, QUICK_LIST_PRICE, QUICK_SALE_ENDS_ISO } from '../../../supabase/functions/_shared/paymentCatalog';
 
+export const SALE_NAME = 'Placement Season Sale';
 const END = Date.parse(QUICK_SALE_ENDS_ISO);
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -44,19 +45,28 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
   const usual = (pack?.quantity ?? 0) * QUICK_LIST_PRICE;
   const sale = pack?.price ?? 0;
   if (!t || !usual || !sale) return null;
+  const off = Math.round(((usual - sale) / usual) * 100);
   return (
     <div className="fixed right-0 top-1/2 z-40 -translate-y-1/2">
       <button
         type="button"
         onClick={onOpen}
-        className="flex items-center gap-2.5 rounded-l-2xl border border-r-0 border-emerald-400/40 bg-slate-900/95 py-2.5 pl-2.5 pr-3 text-left shadow-lg shadow-emerald-500/10 backdrop-blur hover:border-emerald-300 hover:pr-4 transition-all"
+        aria-label={`${SALE_NAME}: ${off}% off Quick Scan packs`}
+        className="flex flex-col items-center gap-1 rounded-l-2xl border border-r-0 border-emerald-400/40 bg-slate-900/95 px-1.5 py-2 text-left shadow-lg shadow-emerald-500/10 backdrop-blur transition-all hover:border-emerald-300 sm:flex-row sm:gap-2.5 sm:py-2.5 sm:pl-2.5 sm:pr-3 sm:hover:pr-4"
       >
-        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 text-slate-950">
-          <Flame className="h-5 w-5" aria-hidden="true" />
+        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 text-slate-950 sm:h-9 sm:w-9">
+          <BadgePercent className="h-5 w-5" aria-hidden="true" />
         </span>
-        <span>
+        {/* Phones: just the % and a short timer, so the page stays readable. */}
+        <span className="flex flex-col items-center sm:hidden">
+          <span className="text-[11px] font-extrabold leading-tight text-white">{off}%</span>
+          <span className="text-[9px] font-bold uppercase leading-tight text-emerald-300">off</span>
+          <span className="mt-0.5 font-mono text-[9px] tabular-nums text-amber-300">{t.d > 0 ? `${t.d}d` : `${pad(t.h)}:${pad(t.m)}`}</span>
+        </span>
+        <span className="hidden sm:block">
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">{SALE_NAME}</span>
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
-            {Math.round(((usual - sale) / usual) * 100)}% OFF · 5 Quick Scans
+            {off}% OFF · 5 Quick Scans
           </span>
           <span className="block text-sm leading-tight">
             <span className="text-slate-500 line-through">₹{usual}</span>{' '}

@@ -1,7 +1,7 @@
 // src/components/payment/PlanSelectionModal.tsx
 import React, { useState } from 'react';
 import { isQuickSaleOn, QUICK_LIST_PRICE, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
-import { SaleTimer } from '../offers/QuickSale';
+import { SALE_NAME, SaleTimer } from '../offers/QuickSale';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { paymentService } from '../../services/paymentService';
@@ -234,7 +234,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           {packView && isOffers ? (
             <div className="pr-10">
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
-                <Sparkles className="h-3 w-3" aria-hidden="true" /> Limited-time sale
+                <Sparkles className="h-3 w-3" aria-hidden="true" /> {SALE_NAME}
               </span>
               <h1 className="mt-3 leading-none">
                 <span className="text-sm font-bold uppercase tracking-wide text-slate-300">Up to</span>{' '}
