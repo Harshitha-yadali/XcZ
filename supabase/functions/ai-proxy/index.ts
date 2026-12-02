@@ -48,6 +48,42 @@ const chatEndpointFor = (model: string): [string, string] =>
     ? ["https://zenmux.ai/api/v1/chat/completions", Deno.env.get("ZENMUX_API_KEY") || ""]
     : ["https://openrouter.ai/api/v1/chat/completions", Deno.env.get("OPENROUTER_API_KEY") || ""];
 
+// Experiential Labs serves GPT-6 Luna free: a ":free" model id is never charged
+// and answers 429 once the day's free allowance is used. GPT-6 Luna (paid on
+// OpenRouter) and the free OpenRouter models, which Luna beats and which are
+// often busy, try it first. Any refusal, error or timeout returns null and the
+// request goes to its usual provider, so users never see the difference.
+const EXPLABS_FREE_MODEL = "gpt-6-luna:free";
+const EXPLABS_FIRST = new Set([
+  "openai/gpt-6-luna",
+  "google/gemma-4-31b-it:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+]);
+
+async function tryExplabsFree(model: string, messages: unknown[], maxTokens: number): Promise<any | null> {
+  const key = Deno.env.get("EXPLABS_API_KEY");
+  if (!key || !EXPLABS_FIRST.has(model)) return null;
+  try {
+    const res = await fetch("https://api.experientiallabs.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      // Model, messages and a length cap only: sampling settings make some routes refuse.
+      body: JSON.stringify({ model: EXPLABS_FREE_MODEL, messages, max_tokens: maxTokens }),
+      signal: AbortSignal.timeout(75_000),
+    });
+    if (!res.ok) {
+      console.warn("explabs_fallback", JSON.stringify({ model, status: res.status }));
+      return null;
+    }
+    const body = await res.json();
+    return body?.choices?.[0]?.message?.content ? body : null;
+  } catch (error) {
+    console.warn("explabs_fallback", JSON.stringify({ model, error: String(error) }));
+    return null;
+  }
+}
+
 const resolveAllowedModel = (requestedModel: unknown): string | null => {
   const model = typeof requestedModel === "string" && requestedModel.trim()
     ? requestedModel.trim()
@@ -145,6 +181,10 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
       if (!apiKey) return jsonResponse({ error: `API key not configured for ${model}` }, 500);
       const unpaid = await denyUnpaidModel(model, caller);
       if (unpaid) return unpaid;
+      const messages = [{ role: "user", content: prompt }];
+      const cap = Math.min(Math.max(1, Number(maxTokens) || 4000), outputCap(model));
+      const free = await tryExplabsFree(model, messages, cap);
+      if (free) return jsonResponse(free);
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -153,10 +193,10 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
         },
         body: JSON.stringify({
           model,
-          messages: [{ role: "user", content: prompt }],
+          messages,
           ...withSupportedSampling(model, temperature),
           ...withReasoning(model),
-          max_tokens: Math.min(Math.max(1, Number(maxTokens) || 4000), outputCap(model)),
+          max_tokens: cap,
         }),
       });
       return jsonResponse(logUsage(model, caller, await res.json()), res.status);
@@ -170,6 +210,12 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
       if (!apiKey) return jsonResponse({ error: `API key not configured for ${model}` }, 500);
       const unpaid = await denyUnpaidModel(model, caller);
       if (unpaid) return unpaid;
+      const messages = [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ];
+      const free = await tryExplabsFree(model, messages, outputCap(model));
+      if (free) return jsonResponse(free);
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -178,10 +224,7 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
         },
         body: JSON.stringify({
           model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
+          messages,
           ...withSupportedSampling(model, temperature),
           ...withReasoning(model),
           max_tokens: outputCap(model),
