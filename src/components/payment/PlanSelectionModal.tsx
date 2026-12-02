@@ -1,5 +1,5 @@
 // src/components/payment/PlanSelectionModal.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { isQuickSaleOn, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -16,6 +16,8 @@ interface PlanSelectionModalProps {
   triggeredByFeatureId?: string;
   // NEW PROP: Callback for successful add-on purchase
   onAddonPurchaseSuccess?: (featureId: string) => void | Promise<void>;
+  /** Signed-out buyer: open sign-in, then come back to this popup. */
+  onRequireSignIn?: () => void;
 }
 
 export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
@@ -26,20 +28,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   onShowAlert,
   triggeredByFeatureId,
   onAddonPurchaseSuccess, // Destructure the new prop
+  onRequireSignIn,
 }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Offers view: the ₹19 first Smart Optimize is listed for visitors and for accounts that never paid.
-  const [firstTime, setFirstTime] = useState(!user);
-  useEffect(() => {
-    if (triggeredByFeatureId !== 'offers') return;
-    if (!user) { setFirstTime(true); return; }
-    let alive = true;
-    paymentService.hasPaidBefore(user.id).then((paid) => { if (alive) setFirstTime(!paid); });
-    return () => { alive = false; };
-  }, [triggeredByFeatureId, user]);
 
   if (!isOpen) return null;
 
@@ -108,7 +102,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           price: 45,
           mrp: 89,
           discountPercentage: 50,
-          packs: [...(firstTime ? ['jd_optimization_smart_first'] : []), ...(isQuickSaleOn() ? QUICK_SALE_ADDON_IDS : [])],
+          packs: isQuickSaleOn() ? QUICK_SALE_ADDON_IDS : [],
           heading: "This week's offers",
           subheading: isQuickSaleOn()
             ? 'Quick Scan packs are 50% off until 9 Dec. Buy more, pay less per resume.'
@@ -134,13 +128,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     .map((id: string) => paymentService.getAddOnById(id))
     .filter(Boolean) as { id: string; name: string; price: number; quantity: number; optimizationTier?: string }[];
   const isOffers = triggeredByFeatureId === 'offers';
-  // Offer rows show the regular price struck through: the ₹19 Smart offer against Smart, a sale pack against its normal pack.
-  const regularPrice = (id: string) =>
-    paymentService.getAddOnById(id === 'jd_optimization_smart_first' ? 'jd_optimization_smart' : id.replace(/_sale$/, ''))?.price;
+  // Sale rows show their regular pack's price struck through.
+  const regularPrice = (id: string) => paymentService.getAddOnById(id.replace(/_sale$/, ''))?.price;
 
   const handlePurchaseFeature = async (packId?: string) => {
     if (!user) {
-      onShowAlert('Authentication Required', 'Please sign in to complete your purchase.', 'error', 'Sign In', () => {});
+      if (onRequireSignIn) onRequireSignIn();
+      else onShowAlert('Authentication Required', 'Please sign in to complete your purchase.', 'error', 'Sign In', () => {});
       return;
     }
 
@@ -207,22 +201,38 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     }
   };
 
+  // Pack views (Offers, Auto Apply) use the site's dark look; the older single-product view keeps its own.
+  const packView = packs.length > 0;
+
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-2 sm:p-4 backdrop-blur-sm dark:bg-black/80">
-      <div className="bg-white rounded-xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[95vh] overflow-y-auto dark:bg-dark-100 dark:shadow-dark-xl transform transition-all duration-300 scale-100 opacity-100">
+    <div
+      className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-3 sm:p-4 backdrop-blur-sm"
+      onMouseDown={(e) => { if (packView && e.target === e.currentTarget && !isProcessing) onClose(); }}
+    >
+      <div className={`w-full max-w-md max-h-[95vh] overflow-y-auto rounded-2xl shadow-2xl ${
+        packView ? 'border border-slate-700/60 bg-slate-900' : 'bg-white dark:bg-dark-100 dark:shadow-dark-xl'
+      }`}>
         {/* Header */}
-        <div className="relative bg-gradient-to-br from-blue-50 to-indigo-50 p-6 border-b border-gray-200 dark:from-dark-200 dark:to-dark-300 dark:border-dark-400">
+        <div className={`relative p-5 sm:p-6 ${packView ? 'border-b border-slate-800' : 'bg-gradient-to-br from-blue-50 to-indigo-50 border-b border-gray-200 dark:from-dark-200 dark:to-dark-300 dark:border-dark-400'}`}>
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors rounded-full hover:bg-white/50 z-10 min-w-[44px] min-h-[44px] dark:text-gray-500 dark:hover:text-gray-300 dark:hover:bg-dark-300/50"
+            aria-label="Close"
+            className={`absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full transition-colors z-10 ${
+              packView ? 'text-slate-400 hover:bg-slate-800 hover:text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-white/50 dark:text-gray-500 dark:hover:text-gray-300 dark:hover:bg-dark-300/50'
+            }`}
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
 
-          {packs.length > 0 ? (
+          {packView ? (
             <div className="pr-10">
-              <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{'heading' in featureConfig ? featureConfig.heading : featureConfig.title}</h1>
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{'subheading' in featureConfig ? featureConfig.subheading : featureConfig.description}</p>
+              {isOffers && (
+                <span className="mb-2 inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" /> 50% off · ends 9 Dec
+                </span>
+              )}
+              <h1 className="text-xl font-bold text-white">{'heading' in featureConfig ? featureConfig.heading : featureConfig.title}</h1>
+              <p className="mt-1 text-sm text-slate-400">{'subheading' in featureConfig ? featureConfig.subheading : featureConfig.description}</p>
             </div>
           ) : (
           <div className="text-center">
@@ -240,9 +250,9 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-4">
+        <div className="p-5 sm:p-6 space-y-4">
           {error && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-xl dark:bg-red-900/20 dark:border-red-500/50 animate-fadeIn">
+            <div className={`p-4 rounded-xl border animate-fadeIn ${packView ? 'border-rose-500/40 bg-rose-500/10' : 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-500/50'}`}>
               <div className="flex items-start">
                 <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 mr-3 mt-0.5" />
                 <p className="text-red-700 dark:text-red-300 text-sm font-medium">{error}</p>
@@ -264,33 +274,31 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     key={pack.id}
                     onClick={() => handlePurchaseFeature(pack.id)}
                     disabled={isProcessing}
-                    className={`w-full flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`group w-full flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       best
-                        ? 'border-emerald-500 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20'
-                        : 'border-gray-200 bg-white hover:border-emerald-500 dark:border-dark-400 dark:bg-dark-200 dark:hover:border-emerald-500'
+                        ? 'border-emerald-400/70 bg-emerald-400/[0.08] hover:bg-emerald-400/[0.14]'
+                        : 'border-slate-700 bg-slate-800/40 hover:border-emerald-400/60 hover:bg-slate-800/70'
                     }`}
                   >
-                    <span>
-                      <span className="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100">
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white sm:text-base">
                         {label}
-                        {pack.id === 'jd_optimization_smart_first' ? (
-                          <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">New users</span>
-                        ) : best && (
-                          <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Best value</span>
+                        {best && (
+                          <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">Best value</span>
                         )}
                       </span>
-                      <span className="block text-xs text-gray-500 dark:text-gray-400">₹{Math.round((pack.price / pack.quantity) * 10) / 10} per {unit}</span>
+                      <span className="mt-0.5 block text-xs text-slate-400">₹{Math.round((pack.price / pack.quantity) * 10) / 10} per {unit}</span>
                     </span>
-                    <span className="text-right">
+                    <span className="flex-none text-right">
                       {was && was > pack.price && (
-                        <span className="block text-xs text-gray-400 line-through">₹{was}</span>
+                        <span className="block text-xs text-slate-500 line-through">₹{was}</span>
                       )}
-                      <span className="text-lg font-bold text-gray-900 dark:text-gray-100">₹{pack.price}</span>
+                      <span className="text-lg font-bold text-white">₹{pack.price}</span>
                     </span>
                   </button>
                 );
               })}
-              <p className="flex items-center justify-center pt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p className="flex items-center justify-center pt-2 text-xs text-slate-500">
                 {isProcessing ? (
                   <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Opening payment...</>
                 ) : (

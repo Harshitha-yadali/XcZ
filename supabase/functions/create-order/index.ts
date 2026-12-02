@@ -93,24 +93,6 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // First-time offer: alone, once, and only for an account that has never paid.
-    // ponytail: two orders opened before either is paid could both get it; one extra ₹19 at most.
-    if (selectedAddOns && 'jd_optimization_smart_first' in selectedAddOns) {
-      const onlyOne = Object.keys(selectedAddOns).length === 1 && Number(selectedAddOns.jd_optimization_smart_first) === 1;
-      const { count, error: paidError } = await supabase
-        .from('payment_transactions')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('status', 'success')
-        .gt('final_amount', 0);
-      if (!onlyOne || paidError || (count || 0) > 0) {
-        return new Response(
-          JSON.stringify({ error: 'The ₹19 Smart Optimize offer is only for your first purchase.' }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 },
-        );
-      }
-    }
-
     const resolvedAddOnsTotal = calculateSelectedAddOnsTotal(selectedAddOns);
 
     let originalPrice = 0;

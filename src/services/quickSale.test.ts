@@ -16,7 +16,7 @@ describe('Quick Scan one-week sale', () => {
     expect(isQuickSaleOn(new Date('2026-12-10T00:00:00+05:30'))).toBe(false);
   });
 
-  it('sells the first-time Smart offer as one Smart credit for 19', () => {
-    expect(findPaymentAddOn('jd_optimization_smart_first')).toMatchObject({ price: 19, quantity: 1, optimizationTier: 'smart' });
+  it('no longer sells the removed first-time Smart offer', () => {
+    expect(findPaymentAddOn('jd_optimization_smart_first')).toBeUndefined();
   });
 });

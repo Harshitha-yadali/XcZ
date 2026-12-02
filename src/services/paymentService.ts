@@ -323,10 +323,7 @@ class PaymentService {
     { id: 'jd_optimization_deep_50',           name: 'Deep 50',                           price: 3899, type: 'optimization',      quantity: 50, optimizationTier: 'deep' },
     // Single-use products shown in the optimizer quality picker.
     { id: 'jd_optimization_quick',             name: 'Quick Scan',                        price: 19,  type: 'optimization',      quantity: 1, optimizationTier: 'quick' },
-    { id: 'jd_optimization_smart',             name: 'Smart Optimize',                    price: 49,  type: 'optimization',      quantity: 1, optimizationTier: 'smart' },
-    // First-purchase offer; create-order refuses it once the account has paid for anything.
-    { id: 'jd_optimization_smart_first',       name: 'Smart Optimize (first-time offer)', price: 19,  type: 'optimization',      quantity: 1, optimizationTier: 'smart' },
-    { id: 'jd_optimization_deep',              name: 'Deep Optimize',                     price: 99,  type: 'optimization',      quantity: 1, optimizationTier: 'deep' },
+    { id: 'jd_optimization_smart',             name: 'Smart Optimize',                    price: 49,  type: 'optimization',      quantity: 1, optimizationTier: 'smart' },    { id: 'jd_optimization_deep',              name: 'Deep Optimize',                     price: 99,  type: 'optimization',      quantity: 1, optimizationTier: 'deep' },
     { id: 'jd_optimization_single_purchase',   name: 'JD-Based Optimization (1 Use)',     price: 19,  type: 'optimization',      quantity: 1, optimizationTier: 'quick' },
     { id: 'resume_score_check_single_purchase',  name: 'Resume Score Check (1 Use)',      price: 9,   type: 'score_check',       quantity: 1 },
     { id: 'guided_resume_build_single_purchase', name: 'Guided Resume Build (1 Use)',     price: 29,  type: 'guided_build',      quantity: 1 },
@@ -393,18 +390,6 @@ class PaymentService {
   }
 
   // ---------- Core subscription fetch (combined with add-ons) ----------
-  /** True once the account has any successful paid order (the free score check is ₹0 and does not count). */
-  async hasPaidBefore(userId: string): Promise<boolean> {
-    const { count, error } = await supabase
-      .from('payment_transactions')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .eq('status', 'success')
-      .gt('final_amount', 0);
-    // Unknown counts as paid: the offer is never shown when we cannot tell.
-    return error ? true : (count || 0) > 0;
-  }
-
   async getUserSubscription(userId: string): Promise<Subscription | null> {
     console.log('PaymentService: Fetching user subscription for userId:', userId);
     try {

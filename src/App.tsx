@@ -942,6 +942,12 @@ const handleDiwaliCTAClick = useCallback(() => {
               onShowAlert={handleShowAlert}
               triggeredByFeatureId={planSelectionFeatureId}
               onAddonPurchaseSuccess={handleAddonPurchaseSuccess}
+              onRequireSignIn={() => {
+                const featureId = planSelectionFeatureId;
+                setShowPlanSelectionModal(false);
+                // After sign-in, bring them straight back to the same popup.
+                handleShowAuth(() => handleShowPlanSelection(featureId, true));
+              }}
             />
           )}
 

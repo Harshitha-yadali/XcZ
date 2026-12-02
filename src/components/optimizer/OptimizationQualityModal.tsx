@@ -16,8 +16,6 @@ interface OptimizationQualityModalProps {
   creditsFor: (tierId: JdOptimizationTierId) => number;
   onClose: () => void;
   onChoose: (tierId: JdOptimizationTierId, packageSize: JdOptimizationPackageSize) => void | Promise<void>;
-  /** First-time buyers get one Smart Optimize for this price instead of the usual one. */
-  smartFirstPrice?: number | null;
 }
 
 // Users found the old 10-row comparison table unclear (most rows were the same
@@ -45,7 +43,6 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
   creditsFor,
   onClose,
   onChoose,
-  smartFirstPrice,
 }) => {
   const [selected, setSelected] = useState<JdOptimizationTierId>(DEFAULT_JD_OPTIMIZATION_TIER);
 
@@ -65,9 +62,6 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
   const tier = JD_OPTIMIZATION_TIERS.find((t) => t.id === selected) ?? JD_OPTIMIZATION_TIERS[1];
   const pack = tier.packages.find((p) => p.size === 1) ?? tier.packages[0];
   const hasCredit = creditsFor(tier.id) >= tier.creditCost;
-  // The one-off price shown for a tier: the first-time offer on Smart, else its single pack.
-  const priceOf = (t: JdOptimizationTier) =>
-    t.id === 'smart' && smartFirstPrice ? smartFirstPrice : (t.packages.find((p) => p.size === 1) ?? t.packages[0]).offerPrice;
 
   return (
     <div
@@ -104,9 +98,7 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
         <div role="radiogroup" aria-label="Plan" className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
           {JD_OPTIMIZATION_TIERS.map((t) => {
             const on = t.id === selected;
-            const price = priceOf(t);
-            const offer = t.id === 'smart' && Boolean(smartFirstPrice) && creditsFor(t.id) < t.creditCost;
-            const usual = (t.packages.find((p) => p.size === 1) ?? t.packages[0]).offerPrice;
+            const price = (t.packages.find((p) => p.size === 1) ?? t.packages[0]).offerPrice;
             return (
               <button
                 key={t.id}
@@ -120,14 +112,13 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
                 }`}
               >
                 {t.id === 'smart' && (
-                  <span className={`absolute -top-2.5 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-950 sm:text-[10px] ${offer ? 'bg-amber-300' : 'bg-emerald-400'}`}>
-                    {offer ? 'First order offer' : 'Recommended'}
+                  <span className="absolute -top-2.5 rounded-full bg-emerald-400 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-950 sm:text-[10px]">
+                    Recommended
                   </span>
                 )}
                 <span className="text-xs font-semibold text-white sm:text-base">{t.name}</span>
                 <span className="mt-1 text-lg font-bold text-white sm:text-2xl">
                   {creditsFor(t.id) >= t.creditCost ? '1 credit' : `₹${price}`}
-                  {offer && <span className="ml-1 text-xs font-normal text-slate-400 line-through sm:text-sm">₹{usual}</span>}
                 </span>
                 <span className={`mt-1 text-[10px] font-semibold sm:text-xs ${on ? 'text-emerald-300' : 'text-slate-300'}`}>{targetText(t)}</span>
                 <span className="mt-1 text-[10px] leading-tight text-slate-400 sm:text-xs">{extraText[t.id]}</span>
@@ -151,7 +142,7 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
           className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 font-semibold text-slate-950 hover:from-emerald-500 hover:to-cyan-500 disabled:opacity-60"
         >
           {processingTier ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-          {processingTier ? 'Processing…' : hasCredit ? `Continue with ${tier.name} · 1 credit` : `Continue with ${tier.name} · ₹${priceOf(tier)}`}
+          {processingTier ? 'Processing…' : hasCredit ? `Continue with ${tier.name} · 1 credit` : `Continue with ${tier.name} · ₹${pack.offerPrice}`}
         </button>
       </div>
     </div>
