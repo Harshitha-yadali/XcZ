@@ -19,7 +19,10 @@
       "matches": [
         "https://boards.greenhouse.io/*", "https://job-boards.greenhouse.io/*",
         "https://jobs.lever.co/*", "https://jobs.ashbyhq.com/*", "https://jobs.smartrecruiters.com/*",
-        "https://app.joinsuperset.com/*", "https://*.njoyn.com/*", "https://*.hirepro.in/*", "https://*.myworkdayjobs.com/*"
+        "https://app.joinsuperset.com/*", "https://*.njoyn.com/*", "https://*.hirepro.in/*", "https://*.myworkdayjobs.com/*",
+        "https://*.oraclecloud.com/*", "https://careers.ibm.com/*", "https://*.successfactors.com/*", "https://*.successfactors.eu/*",
+        "https://*.icims.com/*", "https://*.taleo.net/*", "https://apply.workable.com/*", "https://*.zohorecruit.com/*",
+        "https://*.zohorecruit.in/*", "https://*.keka.com/*", "https://*.darwinbox.in/*", "https://*.freshteam.com/*"
       ],
       "js": ["apply.js"],
       "all_frames": true
