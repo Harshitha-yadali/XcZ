@@ -87,10 +87,20 @@ async function start() {
   let jobHost = '';
   try { jobHost = new URL(prepared.url || '').hostname; } catch { /* older site build: no address */ }
   if (jobHost && window === window.top && jobHost !== location.hostname) return;
-  // Forms here are drawn by scripts after load; wait up to 20 seconds for real fields.
-  for (let i = 0; i < 40 && fieldShape().count < 2; i++) await wait(500);
-  if (fieldShape().count < 2) return;
+  // These sites draw the form with scripts and move between steps without
+  // loading a new page (Oracle, Workday). Watch for a new set of fields and
+  // offer to fill each one. fieldShape is the engine's cheap check, made for polling.
+  let offered = '';
+  for (const until = Date.now() + 30 * 60 * 1000; Date.now() < until; await wait(1500)) {
+    const { count, shape } = fieldShape();
+    if (count < 2 || shape === offered) continue;
+    await wait(800); // let the step finish drawing
+    offered = fieldShape().shape;
+    offer(prepared);
+  }
+}
 
+function offer(prepared: Prepared) {
   show((box) => {
     line(box, `Fill this application for ${prepared.role} at ${prepared.company}?`);
     const button = document.createElement('button');
