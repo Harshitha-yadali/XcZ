@@ -187,6 +187,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             <X className="w-6 h-6" />
           </button>
 
+          {packs.length > 0 ? (
+            <div className="pr-10">
+              <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Buy Auto Apply credits</h1>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{featureConfig.description}. 1 credit = 1 job.</p>
+            </div>
+          ) : (
           <div className="text-center">
             <div className="bg-gradient-to-br from-neon-cyan-500 to-neon-blue-500 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg dark:shadow-neon-cyan animate-pulse">
               <Sparkles className="w-8 h-8 text-white" />
@@ -198,6 +204,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               Select the option that best fits your resume optimization needs.
             </p>
           </div>
+          )}
         </div>
 
         {/* Content */}
@@ -213,28 +220,39 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
           {packs.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm text-gray-600 dark:text-gray-300 text-center">{featureConfig.description}</p>
-              {packs.map((pack) => (
-                <button
-                  key={pack.id}
-                  onClick={() => handlePurchaseFeature(pack.id)}
-                  disabled={isProcessing}
-                  className="w-full flex items-center justify-between bg-white border-2 border-emerald-500 text-gray-900 font-semibold py-3 px-4 rounded-xl hover:bg-emerald-50 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-dark-200 dark:text-gray-100 dark:border-neon-cyan-400 dark:hover:bg-dark-300"
-                >
-                  <span>{pack.quantity} Auto Apply{pack.quantity === 1 ? '' : 's'}</span>
-                  <span>
-                    ₹{pack.price}
-                    {pack.quantity > 1 && (
-                      <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">₹{(pack.price / pack.quantity).toFixed(0)} each</span>
-                    )}
-                  </span>
-                </button>
-              ))}
-              {isProcessing && (
-                <p className="flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" /> Processing...
-                </p>
-              )}
+              {packs.map((pack, i) => {
+                const best = i === packs.length - 1 && packs.length > 1;
+                return (
+                  <button
+                    key={pack.id}
+                    onClick={() => handlePurchaseFeature(pack.id)}
+                    disabled={isProcessing}
+                    className={`w-full flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                      best
+                        ? 'border-emerald-500 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20'
+                        : 'border-gray-200 bg-white hover:border-emerald-500 dark:border-dark-400 dark:bg-dark-200 dark:hover:border-emerald-500'
+                    }`}
+                  >
+                    <span>
+                      <span className="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100">
+                        {pack.quantity} {pack.quantity === 1 ? 'credit' : 'credits'}
+                        {best && (
+                          <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Best value</span>
+                        )}
+                      </span>
+                      <span className="block text-xs text-gray-500 dark:text-gray-400">₹{Math.round(pack.price / pack.quantity)} per job</span>
+                    </span>
+                    <span className="text-lg font-bold text-gray-900 dark:text-gray-100">₹{pack.price}</span>
+                  </button>
+                );
+              })}
+              <p className="flex items-center justify-center pt-1 text-xs text-gray-500 dark:text-gray-400">
+                {isProcessing ? (
+                  <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Opening payment...</>
+                ) : (
+                  'Secure payment via Razorpay · UPI, cards, netbanking'
+                )}
+              </p>
             </div>
           )}
 
@@ -273,6 +291,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           </button>
           )}
 
+          {packs.length === 0 && (<>
           <div className="text-center text-sm text-gray-500 dark:text-gray-400">
             or
           </div>
@@ -296,6 +315,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               </div>
             </div>
           </div>
+          </>)}
         </div>
       </div>
     </div>
