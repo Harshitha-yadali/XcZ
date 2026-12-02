@@ -986,9 +986,21 @@ const renderResumePDF = async (sourceResume: ResumeData, userType: UserType = 'e
   }
 };
 
+/**
+ * A resume should be one page. When the chosen settings run over, shrink fonts and
+ * spacing (down to a readable 9pt) until it fits; if even that runs over, keep the
+ * original layout rather than a cramped two-page one.
+ */
+const renderOnePagePDF = async (resumeData: ResumeData, userType: UserType, options: ExportOptions) => {
+  const doc = await renderResumePDF(resumeData, userType, options);
+  if (doc.getNumberOfPages() <= 1) return doc;
+  const fit = await fitResumeToOnePage(resumeData, userType, options);
+  return fit.pages === 1 ? renderResumePDF(resumeData, userType, fit.options) : doc;
+};
+
 // Main export function with mobile optimization
 export const exportToPDF = async (resumeData: ResumeData, userType: UserType = 'experienced', options: ExportOptions = defaultExportOptions): Promise<void> => {
-  const doc = await renderResumePDF(resumeData, userType, options);
+  const doc = await renderOnePagePDF(resumeData, userType, options);
   const fileName = getFileName(resumeData, 'pdf');
   if (isMobileDevice()) {
     triggerMobileDownload(doc.output('blob'), fileName);
@@ -999,7 +1011,7 @@ export const exportToPDF = async (resumeData: ResumeData, userType: UserType = '
 
 /** The same PDF as exportToPDF, returned instead of downloaded (for uploading). */
 export const exportToPDFBlob = async (resumeData: ResumeData, userType: UserType = 'experienced', options: ExportOptions = defaultExportOptions): Promise<Blob> =>
-  (await renderResumePDF(resumeData, userType, options)).output('blob');
+  (await renderOnePagePDF(resumeData, userType, options)).output('blob');
 
 // Smallest body size still comfortable to read on a resume.
 const MIN_FIT_BODY_SIZE = 9;

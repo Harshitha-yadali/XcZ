@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fitResumeToOnePage } from './exportUtils';
+import { exportToPDFBlob, fitResumeToOnePage } from './exportUtils';
 import { defaultExportOptions, gradeLabel } from '../types/export';
 import type { ResumeData } from '../types/resume';
 
@@ -23,6 +23,19 @@ describe('fitResumeToOnePage', () => {
     const fit = await fitResumeToOnePage(resume(15), 'experienced', defaultExportOptions);
     expect(fit.pages).toBeGreaterThan(1);
     expect(fit.options.bodyTextSize).toBe(9);
+  });
+});
+
+describe('exportToPDFBlob', () => {
+  it('downloads a two-page-at-default resume as one page, without the user pressing Fit', async () => {
+    const blob = await exportToPDFBlob(resume(3), 'experienced', defaultExportOptions);
+    // The test DOM's Blob has no .text(); FileReader reads it the same way.
+    const pdf = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob);
+    });
+    expect((pdf.match(/\/Type \/Page[^s]/g) || []).length).toBe(1);
   });
 });
 
