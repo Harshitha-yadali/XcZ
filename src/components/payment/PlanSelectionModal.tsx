@@ -241,11 +241,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 <span className="bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl">{bestOff}% OFF</span>
                 <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on Quick Scan packs</span>
               </h1>
-              <p className="mt-2 text-sm text-slate-400">
-                Pack price plus this week's extra 50% off. 5 resumes for{' '}
-                <span className="text-slate-500 line-through">₹{regularPrice(QUICK_SALE_ADDON_IDS[0])}</span>{' '}
-                <strong className="text-white">₹{paymentService.getAddOnById(QUICK_SALE_ADDON_IDS[0])?.price}</strong>.
-              </p>
+              <p className="mt-2 text-sm text-slate-400">A tailored resume for every company you apply to this placement season.</p>
               <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offer ends in</p>
               <SaleTimer />
             </div>
