@@ -1,4 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+// Imported, not global: Supabase's Deno runtime has no global Buffer, which made every
+// webhook call crash ("Buffer is not defined") although the Node tests passed.
+import { Buffer } from "node:buffer";
 
 /**
  * Verifies a Razorpay webhook payload against its X-Razorpay-Signature header.

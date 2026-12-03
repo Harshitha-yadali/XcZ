@@ -45,6 +45,11 @@ export interface PaymentAddOnConfig {
 }
 
 const jdOptimizationPaymentPlans: PaymentPlanConfig[] = [
+  // Single runs, as the website's Pricing page sells them (jdOptimizationTiers size 1).
+  // Without them create-order answered "Invalid plan selected" to jd_quick_1/jd_smart_1/jd_deep_1.
+  ['quick', 'Quick', 1, 19, 49, 19.00, 61, 1],
+  ['smart', 'Smart', 1, 49, 99, 49.00, 51, 1],
+  ['deep', 'Deep', 1, 99, 199, 99.00, 50, 1],
   ['quick', 'Quick', 5, 89, 245, 17.80, 64, 5],
   ['quick', 'Quick', 10, 169, 490, 16.90, 66, 10],
   ['quick', 'Quick', 25, 399, 1225, 15.96, 67, 25],

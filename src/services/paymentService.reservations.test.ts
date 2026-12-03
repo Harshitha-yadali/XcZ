@@ -69,6 +69,17 @@ describe('credit usage reservations', () => {
     }
   });
 
+  it('every optimization plan the website sells exists on the server at the same price', async () => {
+    // jd_quick_1 / jd_smart_1 / jd_deep_1 were sold on Pricing but missing on the server,
+    // so create-order answered "Invalid plan selected" and those buyers could not pay.
+    const { findSubscriptionPlan } = await import('../../supabase/functions/_shared/paymentCatalog');
+    for (const plan of paymentService.getPlansByCategory('jd_only')) {
+      expect(findSubscriptionPlan(plan.id), plan.id).toEqual(expect.objectContaining({
+        price: plan.price, optimizations: plan.optimizations, optimizationTier: plan.optimizationTier,
+      }));
+    }
+  });
+
   it('calls the atomic refund operation for failed work', async () => {
     rpcMock.mockResolvedValue({ data: { success: true }, error: null });
     expect(await paymentService.refundCreditReservation('reservation-id')).toEqual({ success: true, error: undefined });
