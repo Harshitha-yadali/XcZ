@@ -81,6 +81,23 @@ export function withProjectSkills(resume: ResumeData, jobDescription: string, bo
   return added.length > 0 ? { skills: [...(boost?.skills || []), ...added], metrics: boost?.metrics || [] } : boost ?? null;
 }
 
+/**
+ * Adds the JD skills the resume does not show to the Skills section (never to
+ * projects), so ATS keyword match counts them. The result screen lists them so
+ * the candidate can remove any they do not know.
+ */
+export function withJdSkills(resume: ResumeData, jobDescription: string, boost?: CandidateBoost | null, limit = 7): { boost: CandidateBoost | null; added: string[] } {
+  const have = new Set((boost?.skills || []).map(item => canonicalSkillKey(item.skill)));
+  let added: string[] = [];
+  try {
+    added = boostSkillChoices(resume, jobDescription, limit).filter(skill => !have.has(canonicalSkillKey(skill)));
+  } catch (error) {
+    console.warn('Could not list job description skills to add:', error);
+  }
+  if (added.length === 0) return { boost: boost ?? null, added };
+  return { boost: { skills: [...(boost?.skills || []), ...added.map(skill => ({ skill }))], metrics: boost?.metrics || [] }, added };
+}
+
 /** The official score as the scoring server computes it (rebuilt from evidence raw text). */
 export const scoreLikeServer = (resume: ResumeData, jobDescription: string, candidateType: UserType): number =>
   scoreResumeAgainstJD(normalizeCanonicalResume(resume), jobDescription, candidateType).overallScore;

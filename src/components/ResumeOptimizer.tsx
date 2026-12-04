@@ -503,6 +503,7 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
               candidateType: userType,
               optimizationTier: qualityTier.id,
               runId: optimizationRunId,
+              addMissingJdSkills: true,
               boost: boostRef.current,
             },
           );
@@ -993,7 +994,7 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
         jobDescriptionRef.current,
         undefined,
         submittedResume,
-        { maxLoops: 0, candidateType: userType, optimizationTier: selectedOptimizationTierRef.current, boost: merged },
+        { maxLoops: 0, candidateType: userType, optimizationTier: selectedOptimizationTierRef.current, boost: merged, addMissingJdSkills: true },
       );
       boostRef.current = merged;
       setJdOptimizationResult(result);

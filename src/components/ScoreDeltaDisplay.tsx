@@ -112,6 +112,13 @@ const ScoreDeltaDisplay: React.FC<ScoreDeltaDisplayProps> = ({ result, userActio
         </div>
       )}
 
+      {!isScan && (result.autoAddedSkills?.length ?? 0) > 0 && (
+        <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-100">
+          Added from the job description to your Skills: <strong>{result.autoAddedSkills!.join(', ')}</strong>.
+          Remove any you don't know before applying, recruiters may ask about them.
+        </p>
+      )}
+
       {!isScan && guidance && (
         <div className="flex flex-col gap-3 rounded-xl border border-slate-700/60 bg-slate-950/45 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

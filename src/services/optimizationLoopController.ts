@@ -13,7 +13,7 @@ import {
   type JdOptimizationTierId,
   type RefinementSection,
 } from '../config/jdOptimizationTiers';
-import { applyCandidateBoost, boostSkillChoices, buildMetricQuestions, fillImpliedSkills, projectSkillChoices, withProjectSkills, type CandidateBoost } from './candidateBoost';
+import { applyCandidateBoost, boostSkillChoices, buildMetricQuestions, fillImpliedSkills, projectSkillChoices, withJdSkills, withProjectSkills, type CandidateBoost } from './candidateBoost';
 
 export interface LoopIterationResult {
   iteration: number;
@@ -43,6 +43,8 @@ export interface OptimizationSessionResult {
   afterScoreId: string;
   beforeInputHash: string;
   afterInputHash: string;
+  /** JD skills added to the Skills section that the uploaded resume did not show. */
+  autoAddedSkills?: string[];
 }
 
 export interface ParameterDelta {
@@ -92,6 +94,8 @@ export interface OptimizationLoopOptions {
   candidateType?: UserType;
   optimizationTier?: JdOptimizationTierId;
   runId?: string;
+  /** Add the JD skills the resume lacks to its Skills section (result lists them for review). */
+  addMissingJdSkills?: boolean;
   /** Skills and numbers the candidate confirmed: allowed evidence, kept in the resume. */
   boost?: CandidateBoost | null;
 }
@@ -187,7 +191,9 @@ export async function runOptimizationLoop(
     ? JSON.parse(JSON.stringify(baselineResume)) as ResumeData
     : JSON.parse(JSON.stringify(resume)) as ResumeData;
   // Skills the resume already lists but no project shows go into a project, no question asked.
-  const boost = withProjectSkills(baseline, jobDescription, options.boost);
+  const projectBoost = withProjectSkills(baseline, jobDescription, options.boost);
+  const jdSkills = options.addMissingJdSkills ? withJdSkills(baseline, jobDescription, projectBoost) : { boost: projectBoost, added: [] };
+  const boost = jdSkills.boost;
   // The before score is the resume as uploaded; validation also allows what the candidate confirmed.
   const evidenceBaseline = applyCandidateBoost(baseline, boost);
   const candidateType = options.candidateType || 'fresher';
@@ -342,6 +348,7 @@ export async function runOptimizationLoop(
     scoringVersion: beforeCanonical.scoringVersion,
     beforeScoreId: beforeCanonical.scoreId,
     afterScoreId: latestAfterCanonical.scoreId,
+    autoAddedSkills: jdSkills.added,
     beforeInputHash: beforeCanonical.inputHash,
     afterInputHash: latestAfterCanonical.inputHash,
   };

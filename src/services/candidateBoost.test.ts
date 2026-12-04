@@ -282,3 +282,18 @@ describe('fillImpliedSkills', () => {
     expect(new Set(list.map(s => s.toLowerCase())).size).toBe(list.length);
   });
 });
+
+describe('withJdSkills', () => {
+  it('adds JD skills the resume lacks to Skills only, and reports them', async () => {
+    const { withJdSkills, applyCandidateBoost } = await import('./candidateBoost');
+    const resume = {
+      name: 'A', skills: [{ category: 'Technical Skills', count: 1, list: ['Python'] }],
+      projects: [{ title: 'Portal', bullets: ['Built a portal in Python.'], techStack: ['Python'] }],
+    } as any;
+    const { boost, added } = withJdSkills(resume, 'Backend developer. Required skills: Python, Docker, Kubernetes.');
+    expect(added).toEqual(expect.arrayContaining(['Docker', 'Kubernetes']));
+    const out = applyCandidateBoost(resume, boost);
+    expect(out.skills![0].list).toEqual(expect.arrayContaining(['Docker', 'Kubernetes']));
+    expect(out.projects![0].techStack).toEqual(['Python']);
+  });
+});
