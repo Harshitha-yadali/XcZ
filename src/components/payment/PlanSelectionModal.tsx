@@ -36,6 +36,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offerTier, setOfferTier] = useState<'quick' | 'smart' | 'deep'>('smart');
   const reduceMotion = useReducedMotion();
 
   if (!isOpen) return null;
@@ -127,10 +128,15 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
   const featureConfig = getFeatureConfig();
   // Features sold in packs (Auto Apply) show one button per pack, priced from the catalog.
-  const packs = (('packs' in featureConfig && featureConfig.packs) || [])
+  const allPacks = (('packs' in featureConfig && featureConfig.packs) || [])
     .map((id: string) => paymentService.getAddOnById(id))
     .filter(Boolean) as { id: string; name: string; price: number; quantity: number; optimizationTier?: string }[];
   const isOffers = triggeredByFeatureId === 'offers';
+  // Offers: one tier at a time (tabs), so the list stays short; Smart first.
+  const offerTiers = (['quick', 'smart', 'deep'] as const).filter(t => allPacks.some(p => p.optimizationTier === t));
+  const shownTier = offerTiers.includes(offerTier) ? offerTier : offerTiers[0];
+  const packs = isOffers ? allPacks.filter(p => p.optimizationTier === shownTier) : allPacks;
+  const TIER_TAB = { quick: { name: 'Quick', note: 'Fast keyword match · aims 80+' }, smart: { name: 'Smart', note: 'AI rewrite · aims 85+' }, deep: { name: 'Deep', note: 'Best AI, deepest rewrite · aims 90+' } } as const;
   // Sale rows show the tier's list price per resume struck through, so the total saving is visible.
   const regularPrice = (id: string) => { const a = paymentService.getAddOnById(id); return ((a?.quantity ?? 0) * (TIER_LIST_PRICE[a?.optimizationTier ?? 'quick'] ?? 0)) || undefined; };
   const offPercent = (was: number, now: number) => Math.round(((was - now) / was) * 100);
@@ -286,6 +292,28 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             </div>
           )}
 
+          {isOffers && offerTiers.length > 1 && (
+            <div>
+              <div role="tablist" aria-label="Choose a plan" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-800/70 p-1">
+                {offerTiers.map(t => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    aria-selected={shownTier === t}
+                    onClick={() => setOfferTier(t)}
+                    className={`min-h-[44px] rounded-lg text-sm font-semibold transition-colors ${
+                      shownTier === t ? 'bg-emerald-400 text-slate-950' : 'text-slate-300 hover:bg-slate-700/60'
+                    }`}
+                  >
+                    {TIER_TAB[t].name}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-center text-xs text-slate-400">{TIER_TAB[shownTier].note}</p>
+            </div>
+          )}
+
           {packs.length > 0 && (
             <div className="space-y-2">
               {packs.map((pack, i) => {
@@ -293,7 +321,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 const unit = isOffers ? 'resume' : 'job';
                 const was = isOffers ? regularPrice(pack.id) : undefined;
                 const label = isOffers
-                  ? `${pack.optimizationTier === 'deep' ? 'Deep Optimize' : pack.optimizationTier === 'smart' ? 'Smart Optimize' : 'Quick Scan'} · ${pack.quantity} ${pack.quantity === 1 ? 'resume' : 'resumes'}`
+                  ? `${pack.quantity} ${pack.quantity === 1 ? 'resume' : 'resumes'}`
                   : `${pack.quantity} ${pack.quantity === 1 ? 'credit' : 'credits'}`;
                 // The regular (non-sale) pack price, shown as what it costs again after the sale.
                 const after = isOffers ? paymentService.getAddOnById(pack.id.replace(/_sale$/, ''))?.price : undefined;

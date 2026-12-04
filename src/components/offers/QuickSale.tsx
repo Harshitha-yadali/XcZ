@@ -3,10 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import { BadgePercent } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { findPaymentAddOn, QUICK_LIST_PRICE, QUICK_SALE_ENDS_ISO } from '../../../supabase/functions/_shared/paymentCatalog';
+import { findPaymentAddOn, QUICK_SALE_ENDS_ISO, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
 
 export const SALE_NAME = 'Placement Season Sale';
 const END = Date.parse(QUICK_SALE_ENDS_ISO);
+const ROTATING_OFFERS = [
+  { id: 'jd_optimization_quick_5_sale', name: 'Quick Scans' },
+  { id: 'jd_optimization_smart_10_sale', name: 'Smart Optimizes' },
+  { id: 'jd_optimization_deep_10_sale', name: 'Deep Optimizes' },
+];
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Time left in the sale, ticking every second; null once it has ended. */
@@ -48,23 +53,23 @@ export const SaleTimer: React.FC = () => {
 };
 
 /**
- * A looping example: a resume is scanned, its ATS score climbs 61 → 85, and a happy
+ * A looping example: a resume is scanned, its ATS score climbs 61 → 95, and a happy
  * "Ready to apply" pops up. Illustrative (labelled "Example"), not a promised result.
  */
 export const ResumeScanDemo: React.FC = () => {
   const reduce = useReducedMotion();
-  const [score, setScore] = useState(reduce ? 85 : 61);
+  const [score, setScore] = useState(reduce ? 95 : 61);
   useEffect(() => {
     if (reduce) return;
     let n = 61;
     let hold = 0;
     const timer = setInterval(() => {
-      if (n < 85) { n += 1; setScore(n); return; }
+      if (n < 95) { n += 1; setScore(n); return; }
       if (++hold > 40) { n = 61; hold = 0; setScore(n); } // ~2s at the top, then again
     }, 50);
     return () => clearInterval(timer);
   }, [reduce]);
-  const done = score >= 85;
+  const done = score >= 95;
   const ring = 2 * Math.PI * 18;
   return (
     <div className="relative mt-4 flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/40 p-3" aria-hidden="true">
@@ -114,9 +119,15 @@ export const ResumeScanDemo: React.FC = () => {
 /** Floating "50% OFF" tab with the timer, on the middle of the right edge (the chatbot sits bottom-right). */
 export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const t = useSaleCountdown();
-  // Real money against the list price (₹49 a resume): 5 resumes ₹245 → sale price, and the total % off.
-  const pack = findPaymentAddOn('jd_optimization_quick_5_sale');
-  const usual = (pack?.quantity ?? 0) * QUICK_LIST_PRICE;
+  // Rotates through one offer per tier every 4s. Real money against each tier's list price per resume.
+  const [slot, setSlot] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSlot(i => (i + 1) % ROTATING_OFFERS.length), 4000);
+    return () => clearInterval(timer);
+  }, []);
+  const offer = ROTATING_OFFERS[slot];
+  const pack = findPaymentAddOn(offer.id);
+  const usual = (pack?.quantity ?? 0) * (TIER_LIST_PRICE[pack?.optimizationTier ?? 'quick'] ?? 0);
   const sale = pack?.price ?? 0;
   if (!t || !usual || !sale) return null;
   const off = Math.round(((usual - sale) / usual) * 100);
@@ -125,7 +136,7 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${SALE_NAME}: ${off}% off Quick Scan packs`}
+        aria-label={`${SALE_NAME}: ${off}% off ${pack?.quantity} ${offer.name}`}
         className="flex flex-col items-center gap-1 rounded-l-2xl border border-r-0 border-emerald-400/40 bg-slate-900/95 px-1.5 py-2 text-left shadow-lg shadow-emerald-500/10 backdrop-blur transition-all hover:border-emerald-300 sm:flex-row sm:gap-2.5 sm:py-2.5 sm:pl-2.5 sm:pr-3 sm:hover:pr-4"
       >
         <span className="flex h-8 w-8 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 text-slate-950 sm:h-9 sm:w-9">
@@ -140,7 +151,7 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
         <span className="hidden sm:block">
           <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">{SALE_NAME}</span>
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
-            {off}% OFF · 5 Quick Scans
+            {off}% OFF · {pack?.quantity} {offer.name}
           </span>
           <span className="block text-sm leading-tight">
             <span className="text-slate-500 line-through">₹{usual}</span>{' '}
