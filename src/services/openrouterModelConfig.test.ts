@@ -30,11 +30,11 @@ describe('openrouterModelConfig', () => {
 
   it('pins every optimization tier to its approved model', () => {
     expect(QUICK_OPTIMIZATION_MODEL).toBe(GPT_6_LUNA_MODEL);
-    expect(SMART_OPTIMIZATION_MODEL).toBe(GPT_6_1_TERRA_MODEL);
-    expect(DEEP_OPTIMIZATION_MODEL).toBe(CLAUDE_SONNET_5_5_MODEL);
-    expect(ALLOWED_OPENROUTER_MODELS).toContain(QUICK_OPTIMIZATION_MODEL);
-    expect(ALLOWED_OPENROUTER_MODELS).toContain(SMART_OPTIMIZATION_MODEL);
-    expect(ALLOWED_OPENROUTER_MODELS).toContain(DEEP_OPTIMIZATION_MODEL);
+    expect(SMART_OPTIMIZATION_MODEL).toBe('claude-direct/smart');
+    expect(DEEP_OPTIMIZATION_MODEL).toBe('claude-direct/deep');
+    for (const model of [QUICK_OPTIMIZATION_MODEL, SMART_OPTIMIZATION_MODEL, DEEP_OPTIMIZATION_MODEL]) {
+      expect(getOpenRouterModelsToTry(model)).toEqual([model]);
+    }
   });
 
   it('never lets two paid optimization tiers share the same model', () => {

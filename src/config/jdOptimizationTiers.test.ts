@@ -32,15 +32,15 @@ describe('JD optimization quality tiers', () => {
         id: 'smart',
         regularRate: 99,
         creditCost: 1,
-        modelLabel: 'GPT-6.1 Terra',
-        modelId: 'openai/gpt-6.1-terra',
+        modelLabel: 'Claude Sonnet 5.5',
+        modelId: 'claude-direct/smart',
       },
       {
         id: 'deep',
         regularRate: 199,
         creditCost: 1,
-        modelLabel: 'Claude Sonnet 5.5',
-        modelId: 'anthropic/claude-sonnet-5.5',
+        modelLabel: 'Claude Opus 5.5',
+        modelId: 'claude-direct/deep',
       },
     ]);
   });
@@ -94,16 +94,16 @@ describe('JD optimization quality tiers', () => {
     expect(JD_OPTIMIZATION_TIERS.map(({ id, maxLoops, target, refinementSections, boostLimits }) => ({
       id, maxLoops, target, refinementSections, boostLimits,
     }))).toEqual([
-      { id: 'quick', maxLoops: 1, target: { kind: 'gain', points: 20 }, refinementSections: ['summary'], boostLimits: { skills: 12, metrics: 4 } },
-      { id: 'smart', maxLoops: 3, target: { kind: 'score', points: 80 }, refinementSections: ['summary', 'bullets'], boostLimits: { skills: 12, metrics: 6 } },
+      { id: 'quick', maxLoops: 1, target: { kind: 'score', points: 80 }, refinementSections: ['summary'], boostLimits: { skills: 12, metrics: 4 } },
+      { id: 'smart', maxLoops: 3, target: { kind: 'score', points: 85 }, refinementSections: ['summary', 'bullets'], boostLimits: { skills: 12, metrics: 6 } },
       { id: 'deep', maxLoops: 8, target: { kind: 'score', points: 90 }, refinementSections: ['summary', 'bullets'], boostLimits: { skills: null, metrics: 8 } },
     ]);
   });
 
-  it('computes Quick target as before + 20 (capped at 100) and fixed targets for Smart and Deep', () => {
+  it('uses distinct score targets for Quick, Smart and Deep', () => {
     expect(getTierTargetScore('quick', 60)).toBe(80);
-    expect(getTierTargetScore('quick', 92)).toBe(100);
-    expect(getTierTargetScore('smart', 60)).toBe(80);
+    expect(getTierTargetScore('quick', 92)).toBe(80);
+    expect(getTierTargetScore('smart', 60)).toBe(85);
     expect(getTierTargetScore('deep', 40)).toBe(90);
   });
 
@@ -119,10 +119,10 @@ describe('JD optimization quality tiers', () => {
     expect(getJdOptimizationTier('deep').projectAnalysis).toBe(true);
   });
 
-  it('refines with the tier model and falls back to the cheapest model on error', () => {
+  it('keeps Smart and Deep refinement on their proxy route with provider fallback', () => {
     for (const tier of JD_OPTIMIZATION_TIERS) {
       expect(tier.refinementModel).toBe(tier.modelId);
-      expect(tier.refinementFallbackModel).toBe('openai/gpt-6-luna');
+      expect(tier.refinementFallbackModel).toBe(tier.id === 'quick' ? 'openai/gpt-6-luna' : tier.modelId);
     }
   });
 

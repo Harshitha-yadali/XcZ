@@ -1,6 +1,7 @@
 // src/components/ResumeOptimizer.tsx
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { GEMINI_3_5_FLASH_LITE_MODEL } from '../services/openrouterModelConfig';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { FileText, AlertCircle, Plus, Sparkles, ArrowLeft, X, Send, Briefcase, Building2, Target, Zap, CheckCircle, Pencil, Eye, Download } from 'lucide-react';
@@ -42,7 +43,7 @@ import { processResumeText } from '../services/edenModerationService';
 import { ProjectMatchingPanel } from './ProjectMatchingPanel';
 import { MissingSections, arrayToMissingSections } from '../types/edenai';
 
-import { runOptimizationLoop, OptimizationSessionResult } from '../services/optimizationLoopController';
+import { hasBoostQuestions, runOptimizationLoop, OptimizationSessionResult } from '../services/optimizationLoopController';
 import ScoreDeltaDisplay, { type ScoreSummaryOverride } from './ScoreDeltaDisplay';
 import MissingProfilePrompt from './MissingProfilePrompt';
 import ResumeEditor from './editor/ResumeEditor';
@@ -59,7 +60,6 @@ import {
   type JdOptimizationTierId,
 } from '../config/jdOptimizationTiers';
 import { findRequiredMissingSections } from '../utils/resumeMissingSections';
-import { GEMINI_3_5_FLASH_LITE_MODEL } from '../services/openrouterModelConfig';
 
 // src/components/ResumeOptimizer.tsx
 const cleanResumeText = (text: string): string => {
@@ -451,8 +451,7 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
           userType,
           boostRef.current,
         );
-        // One retry. Quick may fall back to its previous model; Smart and Deep are
-        // never downgraded, they fail and are refunded.
+        // Quick keeps its existing retry; Smart and Deep use the proxy's provider fallback.
         let firstPassModel = qualityTier.modelId;
         let optimizationResult;
         try {
@@ -508,6 +507,8 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
             },
           );
           setJdOptimizationResult(loopResult);
+          // Below target with questions left: ask the candidate right away.
+          if (hasBoostQuestions(loopResult.targetGuidance)) setBoostStep('after-run');
           finalOptimizedResume = loopResult.optimizedResume;
           funnelMeta.before = loopResult.beforeScore.overallScore;
           funnelMeta.after = loopResult.afterScore.overallScore;
@@ -996,6 +997,8 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
       );
       boostRef.current = merged;
       setJdOptimizationResult(result);
+      // Keep asking until the target is reached or nothing is left to ask (Skip / close ends it).
+      if (hasBoostQuestions(result.targetGuidance)) setBoostStep('after-run');
       setOptimizedResume(result.optimizedResume);
       setParameter16Scores({
         overallBefore: result.beforeScore.overallScore,

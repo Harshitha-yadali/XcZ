@@ -65,7 +65,7 @@ describe('BoostQuestionsModal before a paid run', () => {
     const onContinue = mount('smart');
     expect(button('Skip')).toBeDefined();
     click(button('Continue'));
-    expect(container.textContent).toMatch(/target 80|Reaches the 80 target/);
+    expect(container.textContent).toMatch(/target 85|Reaches the 85 target/);
     expect(onContinue).not.toHaveBeenCalled();
   });
 

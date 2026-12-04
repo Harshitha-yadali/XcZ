@@ -1,6 +1,6 @@
 // src/components/payment/PlanSelectionModal.tsx
 import React, { useState } from 'react';
-import { isQuickSaleOn, QUICK_LIST_PRICE, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
+import { isQuickSaleOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_PRICES_UP_LABEL, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
 import { ResumeScanDemo, SALE_NAME, SaleTimer } from '../offers/QuickSale';
 import { motion, useReducedMotion } from 'framer-motion';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
@@ -98,7 +98,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
       case 'offers':
         return {
           title: 'Offers',
-          description: 'This week only: Quick Scan packs 50% off',
+          description: 'This week only: Quick, Smart and Deep packs on sale',
           icon: <Sparkles className="w-5 h-5" />,
           addOnId: 'jd_optimization_quick_5_sale',
           redirectPath: '/optimizer',
@@ -108,8 +108,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           packs: isQuickSaleOn() ? QUICK_SALE_ADDON_IDS : [],
           heading: "This week's offers",
           subheading: isQuickSaleOn()
-            ? 'Quick Scan packs are 50% off until 9 Dec. Buy more, pay less per resume.'
-            : 'The Quick Scan sale has ended.',
+            ? `Quick, Smart and Deep packs on sale until ${SALE_END_LABEL}. Buy more, pay less per resume.`
+            : 'The sale has ended.',
         };
       default: // This will be for 'optimizer' by default
         return {
@@ -131,8 +131,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     .map((id: string) => paymentService.getAddOnById(id))
     .filter(Boolean) as { id: string; name: string; price: number; quantity: number; optimizationTier?: string }[];
   const isOffers = triggeredByFeatureId === 'offers';
-  // Sale rows show Quick Scan's list price (₹49 a resume) struck through, so the total saving is visible.
-  const regularPrice = (id: string) => (paymentService.getAddOnById(id)?.quantity ?? 0) * QUICK_LIST_PRICE || undefined;
+  // Sale rows show the tier's list price per resume struck through, so the total saving is visible.
+  const regularPrice = (id: string) => { const a = paymentService.getAddOnById(id); return ((a?.quantity ?? 0) * (TIER_LIST_PRICE[a?.optimizationTier ?? 'quick'] ?? 0)) || undefined; };
   const offPercent = (was: number, now: number) => Math.round(((was - now) / was) * 100);
   const bestOff = Math.max(0, ...QUICK_SALE_ADDON_IDS.map((id) => {
     const was = regularPrice(id);
@@ -247,13 +247,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 >
                   {bestOff}% OFF
                 </motion.span>
-                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on Quick Scan packs</span>
+                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">on resume packs</span>
               </h1>
               <p className="mt-2 text-sm text-slate-400">A tailored resume for every company you apply to this placement season.</p>
               <ResumeScanDemo />
               <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offer ends in</p>
               <SaleTimer />
-              <p className="mt-2 text-xs font-medium text-amber-300">Prices go back up on 10 Dec.</p>
+              <p className="mt-2 text-xs font-medium text-amber-300">Prices go back up on {SALE_PRICES_UP_LABEL}.</p>
             </div>
           ) : packView ? (
             <div className="pr-10">
@@ -293,7 +293,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 const unit = isOffers ? 'resume' : 'job';
                 const was = isOffers ? regularPrice(pack.id) : undefined;
                 const label = isOffers
-                  ? `${pack.optimizationTier === 'smart' ? 'Smart Optimize' : 'Quick Scan'} · ${pack.quantity} ${pack.quantity === 1 ? 'resume' : 'resumes'}`
+                  ? `${pack.optimizationTier === 'deep' ? 'Deep Optimize' : pack.optimizationTier === 'smart' ? 'Smart Optimize' : 'Quick Scan'} · ${pack.quantity} ${pack.quantity === 1 ? 'resume' : 'resumes'}`
                   : `${pack.quantity} ${pack.quantity === 1 ? 'credit' : 'credits'}`;
                 // The regular (non-sale) pack price, shown as what it costs again after the sale.
                 const after = isOffers ? paymentService.getAddOnById(pack.id.replace(/_sale$/, ''))?.price : undefined;
@@ -332,7 +332,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-400">
                         ₹{Math.round((pack.price / pack.quantity) * 10) / 10} per {unit}
-                        {after && after > pack.price && <span className="text-amber-300/90"> · ₹{after} after 9 Dec</span>}
+                        {after && after > pack.price && <span className="text-amber-300/90"> · ₹{after} after {SALE_END_LABEL}</span>}
                       </span>
                     </span>
                     <span className="flex-none text-right">

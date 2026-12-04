@@ -1,6 +1,6 @@
 // The "you didn't finish paying" email: what they were buying, by the order's amount,
 // and the message itself. Used by send-checkout-reminder.
-import { paymentAddOns, paymentPlans, isQuickSaleOn } from './paymentCatalog.ts';
+import { paymentAddOns, paymentPlans, isQuickSaleOn, SALE_END_LABEL } from './paymentCatalog.ts';
 
 const SITE = 'https://primoboostai.in';
 const UTM = 'utm_source=email&utm_medium=reminder&utm_campaign=checkout';
@@ -44,7 +44,7 @@ export function reminderHtml(opts: { name: string; order: OrderDescription; rupe
   const { name, order, rupees, unsubscribeUrl } = opts;
   const link = `${SITE}${order.path}?${UTM}`;
   const sale = order.quickSale
-    ? `<div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:14px;font-weight:600">⏰ Placement Season Sale price. It ends on 9 December.</div>`
+    ? `<div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:14px;font-weight:600">⏰ Placement Season Sale price. It ends on ${SALE_END_LABEL}.</div>`
     : '';
   return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>

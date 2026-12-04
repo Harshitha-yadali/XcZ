@@ -338,6 +338,19 @@ export function missingJdSkills(resume: ResumeData, jobDescription: string): str
     .map(item => item.skill);
 }
 
+/** JD technologies the resume shows (e.g. in Skills) but no project does: what Tech Stack Relevance still misses. */
+export function jdSkillsNotInProjects(resume: ResumeData, jobDescription: string): string[] {
+  if (!(resume.projects || []).length) return [];
+  const { jdKeywords, skillBuckets } = buildKeywordSkillScoringContext(resume, jobDescription);
+  const missing = new Set(skillBuckets.missing.map(item => normalizeSkillKey(item.skill)));
+  const projectKeys = new Set((resume.evidenceDocument?.skills
+    .filter(skill => skill.sourceSection === 'projects')
+    .map(skill => skill.canonicalSkill) || resume.projects.flatMap(p => p.techStack || [])).map(normalizeSkillKey));
+  // Same 12 skills Tech Stack Relevance scores against.
+  return [...new Set([...jdKeywords.hard, ...jdKeywords.tools])].slice(0, 12)
+    .filter(skill => !projectKeys.has(normalizeSkillKey(skill)) && !missing.has(normalizeSkillKey(skill)));
+}
+
 function getGroundedSkillKeys(resume: ResumeData): Set<string> {
   const evidence = resume.evidenceDocument?.skills || [];
   // Structured test fixtures and trusted server-side callers may not include

@@ -9,6 +9,8 @@ import {
   boostSkillChoices,
   buildMetricQuestions,
   metricText,
+  projectSkillChoices,
+  withProjectSkills,
   type CandidateBoost,
 } from './candidateBoost';
 
@@ -232,5 +234,37 @@ describe('Boost limits per tier', () => {
     };
     expect(['quick', 'smart', 'deep'].map(tier => buildMetricQuestions(many, getJdOptimizationTier(tier as 'quick').boostLimits.metrics).length))
       .toEqual([4, 6, 8]);
+  });
+});
+
+describe('skills the resume has but no project shows', () => {
+  it('asks which project used them, and the answer raises Tech Stack Relevance', () => {
+    const choices = projectSkillChoices(resume, jd);
+    expect(choices.length).toBeGreaterThan(0);
+    // Asked only for skills the resume already shows (missing ones get the tick question).
+    const missing = new Set(boostSkillChoices(resume, jd, 99).map(s => s.toLowerCase()));
+    expect(choices.some(s => missing.has(s.toLowerCase()))).toBe(false);
+
+    const answered = applyCandidateBoost(resume, {
+      skills: choices.map(skill => ({ skill, where: { kind: 'project' as const, label: 'Campus Event Portal' } })),
+      metrics: [],
+    });
+    expect(param(serverScore(answered), 20).score).toBeGreaterThan(param(serverScore(resume), 20).score);
+    expect(serverScore(answered).overallScore).toBeGreaterThanOrEqual(serverScore(resume).overallScore);
+    // Answered once: nothing left to ask.
+    expect(projectSkillChoices(answered, jd)).toEqual([]);
+  });
+});
+
+describe('withProjectSkills (added without asking)', () => {
+  it('puts listed-but-unused JD skills into the first project, never skills the resume lacks', () => {
+    const auto = withProjectSkills(resume, jd, null)!;
+    expect(auto.skills.length).toBeGreaterThan(0);
+    expect(auto.skills.every(s => s.where?.label === 'Campus Event Portal')).toBe(true);
+    const missing = new Set(boostSkillChoices(resume, jd, 99).map(s => s.toLowerCase()));
+    expect(auto.skills.some(s => missing.has(s.skill.toLowerCase()))).toBe(false);
+    expect(param(serverScore(applyCandidateBoost(resume, auto)), 20).score).toBeGreaterThan(param(serverScore(resume), 20).score);
+    // Keeps what the candidate confirmed.
+    expect(withProjectSkills(resume, jd, boost)!.skills.slice(0, boost.skills.length)).toEqual(boost.skills);
   });
 });

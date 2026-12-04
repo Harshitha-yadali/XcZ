@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TrendingUp, TrendingDown, Minus, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Target, BarChart3, ArrowRight } from 'lucide-react';
-import type { ParameterDelta, CategoryDelta, OptimizationSessionResult } from '../services/optimizationLoopController';
+import { hasBoostQuestions, type OptimizationSessionResult } from '../services/optimizationLoopController';
 import type { UserActionCard } from '../services/gapClassificationEngine';
 import type { SkillGapCard } from '../services/scorePrediction';
 import SkillGapPlan from './optimizer/SkillGapPlan';
@@ -48,7 +48,7 @@ const ScoreDeltaDisplay: React.FC<ScoreDeltaDisplayProps> = ({ result, userActio
   const targetScore = result.targetScore ?? 90;
   const showReachedTarget = reachedTarget || displayAfter.score >= targetScore;
   const guidance = showReachedTarget ? null : result.targetGuidance;
-  const canBoostAgain = Boolean(onBoostAgain && guidance && (guidance.missingSkills.length > 0 || guidance.bulletsWithoutNumbers > 0));
+  const canBoostAgain = Boolean(onBoostAgain) && hasBoostQuestions(guidance);
   const isScan = mode === 'scan';
   const isQuick = mode === 'quick';
   // Quick is paid, so it shows the before/after it already computed. Only the
@@ -106,15 +106,22 @@ const ScoreDeltaDisplay: React.FC<ScoreDeltaDisplayProps> = ({ result, userActio
         <div className="flex items-center gap-3 p-4 bg-amber-500/10 border border-amber-400/30 rounded-xl">
           <AlertTriangle className="w-5 h-5 text-amber-300 flex-shrink-0" />
           <div>
-            <p className="font-semibold text-amber-100">Some Gaps Need Your Input</p>
-            <p className="text-sm text-amber-200/80">AI optimization brought you to {displayAfter.score}/100. Review the action items below to reach {targetScore}.</p>
+            <p className="font-semibold text-amber-100">Suggestions to Improve Your Score</p>
+            <p className="text-sm text-amber-200/80">Your optimized resume scored {displayAfter.score}/100. Review the suggestions below to work toward {targetScore}.</p>
           </div>
         </div>
       )}
 
       {!isScan && guidance && (
         <div className="flex flex-col gap-3 rounded-xl border border-slate-700/60 bg-slate-950/45 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-200">{guidance.message}</p>
+          <div>
+            <p className="text-sm text-slate-200">{guidance.message}</p>
+            {guidance.suggestions?.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-300">
+                {guidance.suggestions.map(suggestion => <li key={suggestion}>{suggestion}</li>)}
+              </ul>
+            )}
+          </div>
           {canBoostAgain && (
             <button
               type="button"

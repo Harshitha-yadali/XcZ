@@ -463,13 +463,21 @@ const applyConfirmedDetails = (doc: ResumeEvidenceDocument, rawText: string, blo
     if (skill) {
       const name = skill[1].trim();
       const startIndex = line.start + 'Confirmed skill: '.length;
-      doc.skills.push({
+      const grounded = {
         canonicalSkill: SKILL_ALIASES[name.toLowerCase()] || name,
         sourceText: rawText.slice(startIndex, startIndex + name.length),
         sourceSection: skill[2] === 'project' ? 'projects' : skill[2] === 'experience' ? 'experience' : 'skills',
         startIndex,
         endIndex: startIndex + name.length,
-      });
+      } as const;
+      doc.skills.push(grounded);
+      // The project they named now lists it as a technology (Project Tools Mentioned).
+      const projectKey = skill[2] === 'project' ? bulletKey(skill[3] || '') : '';
+      const project = projectKey ? doc.projects.find(item => {
+        const title = bulletKey(item.title);
+        return Boolean(title) && (title.startsWith(projectKey) || projectKey.startsWith(title));
+      }) : undefined;
+      if (project) project.technologies.push(grounded);
       continue;
     }
     const metric = line.text.match(CONFIRMED_METRIC_LINE);

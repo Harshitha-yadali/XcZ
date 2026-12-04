@@ -1,7 +1,7 @@
 import type { ResumeData } from '../types/resume';
 import type { UserType } from '../types/resume';
 import { CONFIRMED_DETAILS_HEADING, SKILL_ALIASES, canonicalSkillKey, parseResumeEvidence } from './resumeEvidenceExtractor';
-import { missingJdSkills, scoreResumeAgainstJD } from './jdScoringEngine';
+import { jdSkillsNotInProjects, missingJdSkills, scoreResumeAgainstJD } from './jdScoringEngine';
 import { normalizeCanonicalResume } from './canonicalResumeNormalizer';
 import { getJdOptimizationTier, type JdOptimizationTierId } from '../config/jdOptimizationTiers';
 
@@ -54,6 +54,31 @@ export function boostSkillChoices(resume: ResumeData, jobDescription: string, li
     .map(skill => SKILL_ALIASES[skill.toLowerCase()] || skill)
     .filter(skill => !seen.has(canonicalSkillKey(skill)) && Boolean(seen.add(canonicalSkillKey(skill))))
     .slice(0, limit);
+}
+
+/** JD skills the resume already shows but no project does: we ask which project used them. */
+export const projectSkillChoices = (resume: ResumeData, jobDescription: string, limit = 12): string[] =>
+  jdSkillsNotInProjects(normalizeCanonicalResume(resume), jobDescription).slice(0, limit);
+
+/**
+ * Adds, without asking, what the resume already shows: JD skills listed (e.g. in Skills)
+ * but in no project go into the first project's tech stack. Skills the resume lacks are not added.
+ */
+export function withProjectSkills(resume: ResumeData, jobDescription: string, boost?: CandidateBoost | null): CandidateBoost | null {
+  // ponytail: always the first project; pick by bullet similarity if recruiters find it off.
+  const title = (resume.projects || []).find(project => project.title.trim())?.title;
+  if (!title) return boost ?? null;
+  let choices: string[] = [];
+  try {
+    choices = projectSkillChoices(resume, jobDescription);
+  } catch (error) {
+    console.warn('Could not list skills to add to projects:', error);
+  }
+  const have = new Set((boost?.skills || []).map(item => canonicalSkillKey(item.skill)));
+  const added = choices
+    .filter(skill => !have.has(canonicalSkillKey(skill)))
+    .map((skill): ConfirmedSkill => ({ skill, where: { kind: 'project', label: title } }));
+  return added.length > 0 ? { skills: [...(boost?.skills || []), ...added], metrics: boost?.metrics || [] } : boost ?? null;
 }
 
 /** The official score as the scoring server computes it (rebuilt from evidence raw text). */
