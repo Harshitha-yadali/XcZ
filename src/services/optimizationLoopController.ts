@@ -13,7 +13,7 @@ import {
   type JdOptimizationTierId,
   type RefinementSection,
 } from '../config/jdOptimizationTiers';
-import { applyCandidateBoost, boostSkillChoices, buildMetricQuestions, projectSkillChoices, withProjectSkills, type CandidateBoost } from './candidateBoost';
+import { applyCandidateBoost, boostSkillChoices, buildMetricQuestions, fillImpliedSkills, projectSkillChoices, withProjectSkills, type CandidateBoost } from './candidateBoost';
 
 export interface LoopIterationResult {
   iteration: number;
@@ -207,7 +207,7 @@ export async function runOptimizationLoop(
   });
   const beforeScore = beforeCanonical.scoreResult;
 
-  let currentResume = applyCandidateBoost(JSON.parse(JSON.stringify(resume)) as ResumeData, boost);
+  let currentResume = fillImpliedSkills(applyCandidateBoost(JSON.parse(JSON.stringify(resume)) as ResumeData, boost));
   const sameAsBaseline = JSON.stringify(currentResume) === JSON.stringify(baseline);
   let latestAfterCanonical = sameAsBaseline
     ? beforeCanonical
@@ -262,7 +262,7 @@ export async function runOptimizationLoop(
     }
 
     const evidenceValidation = validateAndRepairResume(evidenceBaseline, optimizationResult.optimizedResume);
-    currentResume = applyCandidateBoost(evidenceValidation.resume, boost);
+    currentResume = fillImpliedSkills(applyCandidateBoost(evidenceValidation.resume, boost));
     evidenceViolations.push(...evidenceValidation.violations);
 
     onProgress?.(`Re-scoring after pass ${loop + 1}...`, Math.min(88, progressBase + 8));

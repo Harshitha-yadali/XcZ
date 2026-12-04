@@ -268,3 +268,17 @@ describe('withProjectSkills (added without asking)', () => {
     expect(withProjectSkills(resume, jd, boost)!.skills.slice(0, boost.skills.length)).toEqual(boost.skills);
   });
 });
+
+describe('fillImpliedSkills', () => {
+  it('tops a category up with skills the resume implies, never unrelated ones', async () => {
+    const { fillImpliedSkills } = await import('./candidateBoost');
+    const out = fillImpliedSkills({
+      skills: [{ category: 'Technical Skills', count: 3, list: ['React', 'Django', 'MySQL'] }],
+      projects: [{ title: 'Shop', bullets: [], techStack: ['Express'] }],
+    } as any);
+    const list = out.skills![0].list;
+    expect(list).toEqual(expect.arrayContaining(['React', 'Django', 'MySQL', 'JavaScript', 'HTML', 'CSS', 'Python']));
+    expect(list.length).toBe(7);
+    expect(new Set(list.map(s => s.toLowerCase())).size).toBe(list.length);
+  });
+});

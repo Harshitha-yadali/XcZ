@@ -495,6 +495,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
                 <div style={{ fontSize: ptToPx(PDF_CONFIG.fonts.jobTitle.size), fontWeight: 'bold', fontFamily: `${PDF_CONFIG.fontFamily}, sans-serif`, marginBottom: mmToPx(PDF_CONFIG.spacing.entrySpacing * 0.5) }}> {/* Already bold */}
                   {project.title}
                 </div>
+                {project.techStack && project.techStack.length > 0 && (
+                  <div style={{ ...listItemStyle, marginBottom: mmToPx(PDF_CONFIG.spacing.entrySpacing * 0.5) }}>
+                    <strong style={{ fontWeight: 'bold' }}>Tech:</strong> {project.techStack.join(', ')}
+                  </div>
+                )}
                 {project.bullets && project.bullets.length > 0 && (
                   <ul style={{ marginLeft: mmToPx(PDF_CONFIG.spacing.bulletIndent), listStyleType: 'disc' }}> {/* Changed to disc */}
                     {project.bullets.map((bullet, bulletIndex) => {

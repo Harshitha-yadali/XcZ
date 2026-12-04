@@ -1,6 +1,6 @@
 import type { ResumeData } from '../types/resume';
 import type { UserType } from '../types/resume';
-import { CONFIRMED_DETAILS_HEADING, SKILL_ALIASES, canonicalSkillKey, parseResumeEvidence } from './resumeEvidenceExtractor';
+import { CONFIRMED_DETAILS_HEADING, SKILL_ALIASES, canonicalSkillKey, impliedSkillsOf, parseResumeEvidence } from './resumeEvidenceExtractor';
 import { jdSkillsNotInProjects, missingJdSkills, scoreResumeAgainstJD } from './jdScoringEngine';
 import { normalizeCanonicalResume } from './canonicalResumeNormalizer';
 import { getJdOptimizationTier, type JdOptimizationTierId } from '../config/jdOptimizationTiers';
@@ -190,6 +190,32 @@ export function applyCandidateBoost(resume: ResumeData, boost?: CandidateBoost |
     const heading = `\n${CONFIRMED_DETAILS_HEADING}\n`;
     const original = rawText.includes(heading) ? rawText.slice(0, rawText.indexOf(heading)) : rawText;
     next.evidenceDocument = parseResumeEvidence(`${original.trimEnd()}\n\n${confirmedDetailsBlock(boost)}`);
+  }
+  return next;
+}
+
+const MIN_SKILLS_PER_CATEGORY = 7;
+
+/**
+ * Tops up each Skills category toward 7 with skills the resume itself proves
+ * (React implies JavaScript, HTML, CSS; Django implies Python...). Never adds a
+ * skill nothing on the resume implies, so a category can stay under 7.
+ */
+export function fillImpliedSkills(resume: ResumeData): ResumeData {
+  if (!resume.skills?.length) return resume;
+  const next = JSON.parse(JSON.stringify(resume)) as ResumeData;
+  const all = [...next.skills!.flatMap(group => group.list), ...(next.projects || []).flatMap(p => p.techStack || [])];
+  const listed = new Set(next.skills!.flatMap(group => group.list).map(canonicalSkillKey));
+  for (const group of next.skills!) {
+    // Implied by this category's own skills first, then by anything on the resume.
+    for (const skill of [...impliedSkillsOf(group.list), ...impliedSkillsOf(all)]) {
+      if (group.list.length >= MIN_SKILLS_PER_CATEGORY) break;
+      const key = canonicalSkillKey(skill);
+      if (listed.has(key)) continue;
+      group.list = [...group.list, skill];
+      group.count = group.list.length;
+      listed.add(key);
+    }
   }
   return next;
 }

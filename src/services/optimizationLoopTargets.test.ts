@@ -36,7 +36,7 @@ const resume: ResumeData = {
   summary: 'Developer.', education: [], workExperience: [],
   // Python listed so no skill is auto-added to the project (the loop starts from the baseline as is).
   projects: [{ title: 'Portal', bullets: ['Built a portal for students using Django.'], techStack: ['Django', 'Python'] }],
-  skills: [{ category: 'Technical Skills', count: 1, list: ['Django'] }],
+  skills: [{ category: 'Technical Skills', count: 2, list: ['Django', 'Python'] }],
   certifications: [],
 };
 const jd = 'Junior Backend Developer. Required skills: Python, Django, Docker.';

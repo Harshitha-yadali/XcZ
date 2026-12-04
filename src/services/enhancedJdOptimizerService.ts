@@ -25,7 +25,7 @@ import { optimizeResume as geminiOptimizeResume } from './geminiService';
 import { validateAndRepairResume, type EvidenceViolation } from './resumeEvidenceValidator';
 import { CanonicalJdScoringService, type CanonicalScoreContext } from './canonicalJdScoringService';
 import { mapCanonicalToEnhancedScore } from './canonicalScoreMapper';
-import { applyCandidateBoost, confirmedDetailsBlock, hasBoost, type CandidateBoost } from './candidateBoost';
+import { applyCandidateBoost, confirmedDetailsBlock, fillImpliedSkills, hasBoost, type CandidateBoost } from './candidateBoost';
 import type { JdOptimizationTierId } from '../config/jdOptimizationTiers';
 
 // ============================================================================
@@ -168,7 +168,7 @@ ${confirmedDetailsBlock(boost)}`
     // The before score stays on the resume as uploaded; confirmed details are
     // allowed evidence for the rewrite and are always written into it.
     const evidenceValidation = validateAndRepairResume(applyCandidateBoost(resumeData, boost), optimizedResume);
-    optimizedResume = applyCandidateBoost(evidenceValidation.resume, boost);
+    optimizedResume = fillImpliedSkills(applyCandidateBoost(evidenceValidation.resume, boost));
     evidenceViolations = evidenceValidation.violations;
 
     // Step 4: Calculate after score
