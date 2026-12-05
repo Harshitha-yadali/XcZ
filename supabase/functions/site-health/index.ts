@@ -52,12 +52,23 @@ Deno.serve(async (req) => {
       .eq('mode', 'health').gte('created_at', new Date(now - 6 * HOUR).toISOString());
     if ((recent ?? []).some((r) => r.numbers?.key === key)) return json({ success: true, problems, alerted: false, reason: 'already alerted' });
 
-    const report = `${problems.map((p) => `- ${p}`).join('\n')}\n\nThe product crew will look into this. Check https://primoboostai.in and Admin → Funnel.`;
+    const report = `${problems.map((p) => `- ${p}`).join('\n')}\n\nThe product crew is looking for a code fix; a PR comes if it finds one. Check https://primoboostai.in and Admin → Funnel.`;
     await supabase.from('growth_reports').insert({ mode: 'health', numbers: { key, problems }, report });
     const title = `⚠ Site problem: ${problems[0].slice(0, 60)}`;
     const sent = await new EmailService().sendEmail({ to: OWNER, subject: title, html: reportHtml('Site health alert', report) });
-    console.log('site_health_alert', { problems, emailed: sent.success });
-    return json({ success: true, problems, alerted: sent.success });
+    // Product crew auto-fix (.github/workflows/auto-fix.yml). The repo is public: no numbers.
+    let dispatched = false;
+    const gh = Deno.env.get('GITHUB_DISPATCH_TOKEN');
+    if (gh) {
+      const res = await fetch('https://api.github.com/repos/Harshitha-yadali/XcZ/dispatches', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${gh}`, Accept: 'application/vnd.github+json', 'User-Agent': 'primoboost-site-health' },
+        body: JSON.stringify({ event_type: 'site-problem', client_payload: { key, problems: problems.map((p) => `- ${p.replace(/\d+/g, 'N')}`).join('\n') } }),
+      });
+      dispatched = res.ok;
+    }
+    console.log('site_health_alert', { problems, emailed: sent.success, dispatched });
+    return json({ success: true, problems, alerted: sent.success, dispatched });
   } catch (e) {
     console.error('site_health_failed', String(e));
     return json({ error: String(e) }, 500);

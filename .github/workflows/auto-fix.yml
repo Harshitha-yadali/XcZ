@@ -1,0 +1,88 @@
+# Product crew auto-fix: site-health sends a repository_dispatch (site-problem) when it
+# alerts. Claude looks for the cause in the code; if it finds a code fix, this workflow
+# opens a PR for Karthik to merge. Nothing is merged or deployed here.
+name: Auto-fix site problem
+
+on:
+  repository_dispatch:
+    types: [site-problem]
+
+concurrency: auto-fix
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if a fix for this problem is already open
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ github.event.client_payload.key }}
+        run: |
+          n=$(gh pr list --label auto-fix --state open --search "in:title \"$KEY\"" --json number --jq length)
+          echo "skip=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.open.outputs.skip == 'false'
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+        if: steps.open.outputs.skip == 'false'
+
+      - name: Claude finds the cause
+        id: claude
+        if: steps.open.outputs.skip == 'false'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            The hourly health check of https://primoboostai.in found these problems:
+            ${{ github.event.client_payload.problems }}
+
+            Find the root cause in this repository (React + Vite frontend in src/, Supabase
+            edge functions in supabase/functions/). Read CLAUDE.md first.
+            - If the cause is in the code, make the smallest fix and check it with
+              `npx vitest run <related test files>` and `npx tsc --noEmit -p .`.
+            - If it is not a code problem (hosting outage, payment provider down, just low
+              traffic), change no files.
+            Never edit supabase/migrations, .github, secrets or env files; never deploy.
+            This repository is public: write no revenue, traffic or user numbers anywhere.
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 60
+            --permission-mode acceptEdits
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npx vitest run:*),Bash(npx tsc --noEmit:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*)"
+            --json-schema '{"type":"object","properties":{"code_fix":{"type":"boolean"},"cause":{"type":"string"},"fix":{"type":"string"}},"required":["code_fix","cause"]}'
+
+      - name: Open the fix PR
+        if: steps.open.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ github.event.client_payload.key }}
+          OUT: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No code fix. Cause: $(echo "$OUT" | jq -r '.cause // "unknown"')"
+            exit 0
+          fi
+          branch="auto-fix/$(date -u +%Y%m%d-%H%M)"
+          git config user.name "primoboost-crew"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -A
+          git commit -m "Auto-fix: $KEY"
+          git push origin "$branch"
+          gh label create auto-fix --color D93F0B 2>/dev/null || true
+          body=$(printf 'Site health problem: %s\n\n**Cause:** %s\n\n**Fix:** %s\n\nOpened by the product crew. Check the Cloudflare preview, then merge.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)' \
+            "$KEY" "$(echo "$OUT" | jq -r '.cause // "-"')" "$(echo "$OUT" | jq -r '.fix // "-"')")
+          gh pr create --base main --head "$branch" --label auto-fix --title "Auto-fix: $KEY" --body "$body"
