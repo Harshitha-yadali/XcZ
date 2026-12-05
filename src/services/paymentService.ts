@@ -1197,7 +1197,8 @@ class PaymentService {
       const orderResult = await response.json();
       if (!response.ok) {
         console.error('PaymentService: Error from create-order:', orderResult.error || response.statusText);
-        track('payment_failed', { plan: paymentData.planId, reason: 'order_failed' });
+        // Server error text only (price mismatch, sale ended...), never personal data.
+        track('payment_failed', { plan: paymentData.planId, reason: 'order_failed', error: String(orderResult.error || response.status).slice(0, 80) });
         return { success: false, error: orderResult.error || 'Failed to create order.' };
       }
 
