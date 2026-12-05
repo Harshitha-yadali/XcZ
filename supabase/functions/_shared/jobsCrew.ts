@@ -8,10 +8,13 @@ export type Category = 'Fresher' | 'Internship' | 'Experienced';
 export const QUOTA: Record<Category, number> = { Fresher: 6, Internship: 3, Experienced: 3 };
 const CATEGORIES = Object.keys(QUOTA) as Category[];
 
-export interface Find { url: string; category: Category; company: string; role: string }
+/** Pay in rupees: per year for CTC, per month for a stipend. stated = the posting gives it. */
+export interface Pay { type: 'CTC' | 'stipend'; min: number; max: number; stated: boolean }
+export interface Find { url: string; category: Category; company: string; role: string; pay?: Pay }
 
 /** What extract-job-from-url returns (only the fields we store). */
 export interface Extracted {
+  package_amount?: string; package_type?: string;
   company_name?: string; company_logo_url?: string; role_title?: string; domain?: string;
   location_type?: string; city?: string; experience_required?: string; qualification?: string;
   eligible_graduation_years?: string; required_skills?: string[] | string;
@@ -43,7 +46,36 @@ Rules for every opening you return:
 - category is "Fresher" (0 to 1 year, new graduates, campus or trainee roles), "Internship" (interns, apprentices) or "Experienced" (1 year or more).
 - Prefer well-known companies and roles freshers in India search for: software, data, analyst, support, sales, finance, operations, design.
 - Do not return any company and role from the "already listed" list.
-End your answer with one JSON array in a \`\`\`json block: [{"url": "...", "category": "Fresher", "company": "...", "role": "..."}]. Nothing after it.`;
+- pay: in rupees, "CTC" per year or "stipend" per month (internships). If the posting states the pay, give it with "stated": true. If not, estimate the usual pay for this company, role and city in India from salary sites you find (AmbitionBox, Glassdoor, Levels.fyi), as a min-max range, with "stated": false.
+End your answer with one JSON array in a \`\`\`json block: [{"url": "...", "category": "Fresher", "company": "...", "role": "...", "pay": {"type": "CTC", "min": 350000, "max": 500000, "stated": false}}]. Nothing after it.`;
+
+/** Claude's pay, if it is a believable Indian salary or stipend. */
+function cleanPay(p: unknown): Pay | undefined {
+  const x = p as Partial<Pay> | undefined;
+  const type = x?.type === 'stipend' ? 'stipend' : x?.type === 'CTC' ? 'CTC' : null;
+  const min = Math.round(Number(x?.min)), max = Math.round(Number(x?.max ?? x?.min));
+  const [lo, hi] = type === 'stipend' ? [1_000, 200_000] : [100_000, 10_000_000];
+  if (!type || !(min >= lo && max >= min && max <= hi)) return undefined;
+  return { type, min, max, stated: x?.stated === true };
+}
+
+/** The page's own pay text as rupees ("4.5 LPA", "₹6,00,000", "25,000 per month"), or null. */
+export function pagePay(amount: unknown, typeHint: unknown): { amount: number; type: 'CTC' | 'stipend' } | null {
+  const s = `${amount ?? ''} ${typeHint ?? ''}`.toLowerCase();
+  const n = parseFloat(String(amount ?? '').replace(/,/g, '').match(/\d+(\.\d+)?/)?.[0] ?? '');
+  if (!Number.isFinite(n) || n <= 0) return null;
+  if (/lpa|lakh|lac/.test(s)) return n <= 100 ? { amount: Math.round(n * 100_000), type: 'CTC' } : null;
+  if (/month|stipend|pm/.test(s)) return n >= 1_000 && n <= 200_000 ? { amount: Math.round(n), type: 'stipend' } : null;
+  return n >= 100_000 && n <= 10_000_000 ? { amount: Math.round(n), type: 'CTC' } : null;
+}
+
+const lakh = (n: number) => `${+(n / 100_000).toFixed(1)}`;
+/** "₹3.5–5 LPA (estimated)" or "₹15,000–25,000 per month stipend (estimated)". */
+export function estimateLabel(p: Pay): string {
+  if (p.type === 'CTC') return `₹${p.min === p.max ? lakh(p.min) : `${lakh(p.min)}–${lakh(p.max)}`} LPA (estimated)`;
+  const r = (n: number) => n.toLocaleString('en-IN');
+  return `₹${p.min === p.max ? r(p.min) : `${r(p.min)}–${r(p.max)}`} per month stipend (estimated)`;
+}
 
 /** The openings in Claude's answer: the last JSON array in it, cleaned. */
 export function parseFinds(text: string): Find[] {
@@ -57,7 +89,7 @@ export function parseFinds(text: string): Find[] {
     const category = CATEGORIES.find((c) => c.toLowerCase() === String(f.category ?? '').toLowerCase());
     const url = String(f.url ?? '').trim();
     if (!category || !url) return [];
-    return [{ url, category, company: String(f.company ?? '').trim(), role: String(f.role ?? '').trim() }];
+    return [{ url, category, company: String(f.company ?? '').trim(), role: String(f.role ?? '').trim(), pay: cleanPay(f.pay) }];
   });
 }
 
@@ -91,6 +123,9 @@ export function toListing(job: Extracted, find: Find, now: Date): { row: Record<
   const skills = (Array.isArray(job.required_skills) ? job.required_skills : String(job.required_skills ?? '').split(','))
     .map(text).filter(Boolean).slice(0, 40);
   const short = text(job.short_description) || full.replace(/\s+/g, ' ').slice(0, 220);
+  // Pay the posting states goes in the real fields; a guess only in salary_estimate, labelled.
+  const stated = pagePay(job.package_amount, job.package_type)
+    ?? (find.pay?.stated ? { amount: find.pay.min, type: find.pay.type } : null);
   return {
     row: {
       company_name: company,
@@ -110,6 +145,9 @@ export function toListing(job: Extracted, find: Find, now: Date): { row: Record<
       application_link: link,
       posted_date: now.toISOString(),
       expires_at: expires && !Number.isNaN(Date.parse(expires)) ? new Date(expires).toISOString() : null,
+      package_amount: stated?.amount ?? null,
+      package_type: stated?.type ?? null,
+      salary_estimate: !stated && find.pay ? estimateLabel(find.pay) : null,
       source_api: 'jobs_crew',
       source_platform: text(job.source_platform) || null,
       is_active: true,

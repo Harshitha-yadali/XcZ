@@ -3,6 +3,10 @@
 -- on 2026-12-05: "create a crew for uploading jobs daily ... internship and experience").
 -- Its daily summary is kept in growth_reports (mode 'jobs') so the QA crew sees it run.
 
+-- When a posting gives no pay, the crew's estimate goes here, labelled "(estimated)", and is
+-- shown only on the job page; package_amount (emails, Google job data) stays real pay only.
+ALTER TABLE public.job_listings ADD COLUMN IF NOT EXISTS salary_estimate text;
+
 ALTER TABLE public.growth_reports DROP CONSTRAINT IF EXISTS growth_reports_mode_check;
 ALTER TABLE public.growth_reports ADD CONSTRAINT growth_reports_mode_check
   CHECK (mode IN ('daily', 'weekly', 'competitors', 'health', 'ceo', 'jobs'));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCompanyLink, parseFinds, pickNew, QUOTA, roleKey, toListing, type Find } from './jobsCrew';
+import { estimateLabel, isCompanyLink, pagePay, parseFinds, pickNew, QUOTA, roleKey, toListing, type Find } from './jobsCrew';
 import { postingKey } from './jobCheck';
 
 const now = new Date('2026-12-06T01:00:00Z');
@@ -64,5 +64,35 @@ describe('isCompanyLink', () => {
     expect(isCompanyLink('https://boards.greenhouse.io/acme/jobs/1')).toBe(true);
     expect(isCompanyLink('https://internshala.com/internship/detail/1')).toBe(false);
     expect(isCompanyLink('not a url')).toBe(false);
+  });
+});
+
+describe('pay', () => {
+  const page = {
+    company_name: 'Acme', role_title: 'Associate SE', full_job_description: 'x'.repeat(250), application_link: 'https://acme.com/careers/1',
+  };
+  const guess = { type: 'CTC' as const, min: 350000, max: 500000, stated: false };
+
+  it('reads the pay a posting states', () => {
+    expect(pagePay('4.5 LPA', 'CTC')).toEqual({ amount: 450000, type: 'CTC' });
+    expect(pagePay('₹6,00,000', '')).toEqual({ amount: 600000, type: 'CTC' });
+    expect(pagePay('25,000', 'stipend per month')).toEqual({ amount: 25000, type: 'stipend' });
+    expect(pagePay('Competitive', '')).toBeNull();
+    expect(pagePay('500', '')).toBeNull();
+  });
+
+  it('puts stated pay in the real fields and a guess only in salary_estimate, labelled', () => {
+    const real = toListing({ ...page, package_amount: '6 LPA' }, { ...find('https://acme.com/1'), pay: guess }, now);
+    expect('row' in real && real.row).toMatchObject({ package_amount: 600000, package_type: 'CTC', salary_estimate: null });
+    const est = toListing(page, { ...find('https://acme.com/1'), pay: guess }, now);
+    expect('row' in est && est.row).toMatchObject({ package_amount: null, package_type: null, salary_estimate: '₹3.5–5 LPA (estimated)' });
+    const none = toListing(page, find('https://acme.com/1'), now);
+    expect('row' in none && none.row).toMatchObject({ package_amount: null, salary_estimate: null });
+  });
+
+  it('labels stipends and drops unbelievable numbers from Claude', () => {
+    expect(estimateLabel({ type: 'stipend', min: 15000, max: 25000, stated: false })).toBe('₹15,000–25,000 per month stipend (estimated)');
+    const text = '```json [{"url":"https://a.com/1","category":"Fresher","company":"A","role":"B","pay":{"type":"CTC","min":5,"max":9,"stated":true}}] ```';
+    expect(parseFinds(text)[0].pay).toBeUndefined();
   });
 });

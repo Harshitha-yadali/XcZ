@@ -11,6 +11,8 @@ export interface JobListing {
   company_description?: string;
   role_title: string;
   package_amount?: number;
+  /** Jobs crew's guess when the posting gives no pay, e.g. "₹3.5–5 LPA (estimated)". Never mixed into package_amount. */
+  salary_estimate?: string | null;
   package_currency?: string;
   package_type?: string;
   domain: string;
