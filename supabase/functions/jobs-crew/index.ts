@@ -43,7 +43,13 @@ async function search(prompt: string): Promise<string> {
 async function extract(url: string): Promise<Extracted> {
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/extract-job-from-url`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('CHECK_JOBS_SECRET')}` },
+    // The extractor keeps the gateway's JWT check (the admin form calls it), so send the
+    // service key, a JWT; the cron secret is not one and is refused with 401.
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
+      apikey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '',
+    },
     body: JSON.stringify({ jobUrl: url, aiMode: 'bulk' }),
     signal: AbortSignal.timeout(120_000),
   });
