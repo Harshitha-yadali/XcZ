@@ -176,9 +176,10 @@ export const ResumeScoreChecker: React.FC<ResumeScoreCheckerProps> = ({
   const [parsedResumeData, setParsedResumeData] = useState<ParsedResume | null>(null);
   const [jobDescription, setJobDescription] = useState('');
   const [jobTitle, setJobTitle] = useState('');
-  // JD-based is the only scoring mode offered here, so start on it and skip the
-  // one-option picker. 'general' still exists for GuidedResumeBuilder/InputWizard.
-  const [scoringMode, setScoringMode] = useState<ScoringMode | null>('jd_based');
+  // Default to 'general' (resume only): most freshers have no job description
+  // to paste, and requiring one left 98% stuck before clicking (funnel, Dec 2026).
+  // Arriving from a job page switches to 'jd_based' below.
+  const [scoringMode, setScoringMode] = useState<ScoringMode | null>('general');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [loadingStep, setLoadingStep] = useState<string>('');
   const [scoreResult, setScoreResult] = useState<ATSScore16Parameter | null>(null);
@@ -317,7 +318,7 @@ export const ResumeScoreChecker: React.FC<ResumeScoreCheckerProps> = ({
 
       setScoreResult(result);
       setCurrentStep(2);
-      track('score_check_done', { score: result.overallScore });
+      track('score_check_done', { score: result.overallScore, mode: scoringMode ?? 'general' });
     } catch (error: any) {
       console.error('_analyzeResumeInternal: Error in try block:', error);
       if (creditReservationId && !creditFinalized) {
@@ -338,7 +339,7 @@ export const ResumeScoreChecker: React.FC<ResumeScoreCheckerProps> = ({
 
   // New public function called by the button click
   const analyzeResume = useCallback(async () => {
-    track('score_check_start', { signed_in: isAuthenticated });
+    track('score_check_start', { signed_in: isAuthenticated, mode: scoringMode ?? 'general' });
     if (scoringMode === null) {
       onShowAlert('Choose a Scoring Method', 'Please select "Score Against a Job" to continue.', 'warning');
       return;
@@ -559,7 +560,9 @@ if (hasScoreCheckCredits) {
     track('fix_resume_click', scoreResult ? { score: scoreResult.overallScore } : undefined);
     // Hand over the exact input the checker scored, so the optimizer's
     // "before" score is computed on the same resume + JD + candidate type.
-    const scoreHandoff: ScoreCheckerHandoff | null = parsedResumeData && scoreResult
+    // Only a JD-based score is comparable to the optimizer's JD-based "before";
+    // a resume-only score would make the before/after misleading.
+    const scoreHandoff: ScoreCheckerHandoff | null = scoringMode === 'jd_based' && parsedResumeData && scoreResult
       ? {
           parsedResume: parsedResumeData,
           resumeText: extractionResult.text,
@@ -601,11 +604,12 @@ if (hasScoreCheckCredits) {
   const creditsLeft = userSubscription
     ? userSubscription.scoreChecksTotal - userSubscription.scoreChecksUsed
     : null;
+  const jdMode = scoringMode === 'jd_based';
   const missingInputs = [
     !extractionResult.text.trim() && 'your resume',
-    !jobTitle.trim() && 'the job title',
-    !jobDescription.trim() && 'the job description',
-    !userType && 'your experience level',
+    jdMode && !jobTitle.trim() && 'the job title',
+    jdMode && !jobDescription.trim() && 'the job description',
+    jdMode && !userType && 'your experience level',
   ].filter(Boolean) as string[];
   const isReady = scoringMode !== null && missingInputs.length === 0;
   const showResult = currentStep === 2 && scoreResult && !isAnalyzing;
@@ -885,8 +889,30 @@ if (hasScoreCheckCredits) {
             /* ---------- Input ---------- */
             <>
               <motion.header {...fadeIn()} className="mb-6 text-center">
-                <h1 className="text-2xl font-bold text-slate-100 sm:text-3xl">Check your resume against a job</h1>
+                <h1 className="text-2xl font-bold text-slate-100 sm:text-3xl">
+                  {jdMode ? 'Check your resume against a job' : 'Check your resume score'}
+                </h1>
                 <p className="mt-2 text-slate-400">See your ATS score and what to fix. Takes about 2 minutes.</p>
+                <div role="group" aria-label="What to score against" className="mx-auto mt-4 grid max-w-sm grid-cols-2 gap-2">
+                  {([
+                    ['general', 'Just my resume'],
+                    ['jd_based', 'Against a job'],
+                  ] as const).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={scoringMode === mode}
+                      onClick={() => setScoringMode(mode)}
+                      className={`min-h-[44px] rounded-xl border px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                        scoringMode === mode
+                          ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                          : 'border-slate-700/60 bg-slate-900/40 text-slate-300 hover:border-slate-600'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </motion.header>
 
               <motion.section {...fadeIn(0.05)} className={`${cardClass} space-y-8 p-4 sm:p-6`}>
@@ -904,11 +930,9 @@ if (hasScoreCheckCredits) {
                     onShowAuth={onShowAuth}
                     requireAuth={true}
                     userId={user?.id}
-                    creditType="score_check"
-                    onShowSubscriptionPlans={onShowSubscriptionPlans}
-                    onCreditCheckPassed={() => {
-                      // Credits available - user still needs to fill JD and click analyze
-                    }}
+                    // No credit check at upload: new users have no credits until the
+                    // free check is claimed on "Check my score" (analyzeResume), so the
+                    // upload paywall blocked every first-timer (423 views → 11 starts).
                   />
                 </div>
 

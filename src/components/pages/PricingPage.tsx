@@ -21,7 +21,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { FloatingParticles, ChristmasSnow } from '../ui';
 import { paymentService } from '../../services/paymentService';
-import { isQuickSaleOn } from '../../../supabase/functions/_shared/paymentCatalog';
+import { isQuickSaleOn, SALE_END_LABEL } from '../../../supabase/functions/_shared/paymentCatalog';
 import { SALE_NAME } from '../offers/QuickSale';
 import type { PlanCategory } from '../../types/payment';
 import { Seo } from '../../seo/Seo';
@@ -61,11 +61,13 @@ export const PricingPage: React.FC<PricingPageProps> = ({
   const [dragStart, setDragStart] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const categoryPlans = paymentService.getPlansByCategory(activeCategory);
-  // During the sale a Quick pack card shows (and sells) its sale pack, so Pricing matches the offers popup.
+  // During the sale Smart / Deep sell only 5 and 10 packs (the 25/50 would cost more per resume).
+  const categoryPlans = paymentService.getPlansByCategory(activeCategory).filter(plan =>
+    !(isQuickSaleOn() && (plan.optimizationTier === 'smart' || plan.optimizationTier === 'deep') && (plan.optimizations ?? 0) > 10));
+  // During the sale a pack card with a sale pack shows (and sells) it, so Pricing matches the offers popup.
   const saleFor = (plan: { optimizationTier?: string; optimizations?: number }) =>
-    isQuickSaleOn() && plan.optimizationTier === 'quick'
-      ? paymentService.getAddOnById(`jd_optimization_quick_${plan.optimizations}_sale`)
+    isQuickSaleOn() && plan.optimizationTier
+      ? paymentService.getAddOnById(`jd_optimization_${plan.optimizationTier}_${plan.optimizations}_sale`)
       : undefined;
 
   const handleCategoryChange = (cat: PlanCategory) => {
@@ -127,7 +129,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
           <div className="text-4xl font-bold text-white">&#8377;{saleFor(plan)?.price ?? plan.price}</div>
           {saleFor(plan) && (
             <p className="mt-1 text-xs text-slate-500">
-              Usually <span className="line-through">&#8377;{plan.price}</span> · sale ends 9 Dec
+              Usually <span className="line-through">&#8377;{plan.price}</span> · sale ends {SALE_END_LABEL}
             </p>
           )}
           <p className="text-slate-400 text-sm mt-1">One-time payment</p>

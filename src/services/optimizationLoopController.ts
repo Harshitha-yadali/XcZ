@@ -13,7 +13,7 @@ import {
   type JdOptimizationTierId,
   type RefinementSection,
 } from '../config/jdOptimizationTiers';
-import { applyCandidateBoost, boostSkillChoices, buildMetricQuestions, type CandidateBoost } from './candidateBoost';
+import { applyCandidateBoost, boostSkillChoices, buildMetricQuestions, fillImpliedSkills, projectSkillChoices, withJdSkills, withProjectSkills, type CandidateBoost } from './candidateBoost';
 
 export interface LoopIterationResult {
   iteration: number;
@@ -43,6 +43,8 @@ export interface OptimizationSessionResult {
   afterScoreId: string;
   beforeInputHash: string;
   afterInputHash: string;
+  /** JD skills added to the Skills section that the uploaded resume did not show. */
+  autoAddedSkills?: string[];
 }
 
 export interface ParameterDelta {
@@ -72,8 +74,11 @@ export interface TargetGuidance {
   missingSkills: string[];
   /** Bullets Boost would ask a number for (one per entry, up to the tier limit). */
   bulletsWithoutNumbers: number;
+  /** JD skills the resume shows but no project does; Boost asks which project used them. */
+  skillsNotInProjects: string[];
   /** Highest-value remaining gaps, by weighted points. */
   topGaps: string[];
+  suggestions: string[];
   message: string;
 }
 
@@ -89,6 +94,8 @@ export interface OptimizationLoopOptions {
   candidateType?: UserType;
   optimizationTier?: JdOptimizationTierId;
   runId?: string;
+  /** Add the JD skills the resume lacks to its Skills section (result lists them for review). */
+  addMissingJdSkills?: boolean;
   /** Skills and numbers the candidate confirmed: allowed evidence, kept in the resume. */
   boost?: CandidateBoost | null;
 }
@@ -134,23 +141,38 @@ export function buildTargetGuidance(
   const limits = getJdOptimizationTier(tierId).boostLimits;
   let missingSkills: string[] = [];
   let bulletsWithoutNumbers = 0;
+  let skillsNotInProjects: string[] = [];
   try {
     missingSkills = boostSkillChoices(resume, jobDescription, limits.skills ?? Number.MAX_SAFE_INTEGER);
     bulletsWithoutNumbers = buildMetricQuestions(resume, limits.metrics).length;
+    skillsNotInProjects = projectSkillChoices(resume, jobDescription);
   } catch (error) {
     console.warn('Target guidance could not list missing skills:', error);
   }
-  const topGaps = rankGapsByWeightedPoints(score.parameters, [...gaps.fixableGaps, ...gaps.nonFixableGaps], 3)
-    .map(gap => gap.parameterName);
-  const steps = [
-    missingSkills.length > 0 ? `confirm ${listNames(missingSkills)} if you have used them` : '',
-    bulletsWithoutNumbers > 0 ? `add real numbers to ${bulletsWithoutNumbers} bullet${bulletsWithoutNumbers === 1 ? '' : 's'}` : '',
-  ].filter(Boolean);
-  const message = steps.length > 0
-    ? `Reached ${score.overallScore}. To reach ${targetScore}: ${steps.join('; ')}.`
-    : `Reached ${score.overallScore}. The rest of the gap to ${targetScore} is in ${listNames(topGaps)}, which needs details only you can add.`;
-  return { missingSkills, bulletsWithoutNumbers, topGaps, message };
+  const rankedGaps = rankGapsByWeightedPoints(score.parameters, [...gaps.fixableGaps, ...gaps.nonFixableGaps], 3);
+  const topGaps = rankedGaps.map(gap => gap.parameterName);
+  // Concrete tips for the gaps users hit most: name the JD skills and their own projects.
+  const jdSkills = [...missingSkills, ...skillsNotInProjects];
+  const skills = jdSkills.length > 0 ? listNames(jdSkills, 3) : 'the job’s key technologies';
+  const projectNames = (resume.projects || []).map(p => p.title).filter(Boolean).slice(0, 2);
+  const inProjects = projectNames.length > 0 ? ` of “${projectNames.join('” or “')}”` : ' of your projects';
+  const gapTips: Record<number, string> = {
+    20: `Tech stack: add ${skills} to the tech stack${inProjects}, if you used them there.`,
+    25: `Project tools: write one bullet${inProjects} saying how you used ${skills} (e.g. “Built the API with ${jdSkills[0] || 'X'}”).`,
+    28: `Keywords: use the job’s own words (${skills}) in a project or experience bullet where they describe what you did.`,
+  };
+  const suggestions = [...new Set([
+    ...rankedGaps.map(gap => gapTips[gap.parameterId] || gap.suggestions[0] || `Review ${gap.parameterName} and highlight relevant evidence already in your resume.`),
+    missingSkills.length > 0 ? `Skills section: add ${listNames(missingSkills)} if you have used them.` : '',
+    bulletsWithoutNumbers > 0 ? 'Add real outcomes or numbers to relevant project or experience bullets where available.' : '',
+  ].filter(Boolean))];
+  const message = `Reached ${score.overallScore}. Suggested improvements toward the ${targetScore} target:`;
+  return { missingSkills, bulletsWithoutNumbers, skillsNotInProjects, topGaps, suggestions, message };
 }
+
+/** Whether Boost has a question left that could close the gap to the target. */
+export const hasBoostQuestions = (guidance?: TargetGuidance | null): boolean =>
+  Boolean(guidance && (guidance.missingSkills.length > 0 || guidance.bulletsWithoutNumbers > 0));
 
 export async function runOptimizationLoop(
   resume: ResumeData,
@@ -168,8 +190,12 @@ export async function runOptimizationLoop(
   const baseline = baselineResume
     ? JSON.parse(JSON.stringify(baselineResume)) as ResumeData
     : JSON.parse(JSON.stringify(resume)) as ResumeData;
+  // Skills the resume already lists but no project shows go into a project, no question asked.
+  const projectBoost = withProjectSkills(baseline, jobDescription, options.boost);
+  const jdSkills = options.addMissingJdSkills ? withJdSkills(baseline, jobDescription, projectBoost) : { boost: projectBoost, added: [] };
+  const boost = jdSkills.boost;
   // The before score is the resume as uploaded; validation also allows what the candidate confirmed.
-  const evidenceBaseline = applyCandidateBoost(baseline, options.boost);
+  const evidenceBaseline = applyCandidateBoost(baseline, boost);
   const candidateType = options.candidateType || 'fresher';
   const optimizationTier = options.optimizationTier || 'smart';
   const beforeContext: CanonicalScoreContext = optimizationTier === 'quick'
@@ -187,7 +213,7 @@ export async function runOptimizationLoop(
   });
   const beforeScore = beforeCanonical.scoreResult;
 
-  let currentResume = JSON.parse(JSON.stringify(resume)) as ResumeData;
+  let currentResume = fillImpliedSkills(applyCandidateBoost(JSON.parse(JSON.stringify(resume)) as ResumeData, boost));
   const sameAsBaseline = JSON.stringify(currentResume) === JSON.stringify(baseline);
   let latestAfterCanonical = sameAsBaseline
     ? beforeCanonical
@@ -242,7 +268,7 @@ export async function runOptimizationLoop(
     }
 
     const evidenceValidation = validateAndRepairResume(evidenceBaseline, optimizationResult.optimizedResume);
-    currentResume = applyCandidateBoost(evidenceValidation.resume, options.boost);
+    currentResume = fillImpliedSkills(applyCandidateBoost(evidenceValidation.resume, boost));
     evidenceViolations.push(...evidenceValidation.violations);
 
     onProgress?.(`Re-scoring after pass ${loop + 1}...`, Math.min(88, progressBase + 8));
@@ -322,6 +348,7 @@ export async function runOptimizationLoop(
     scoringVersion: beforeCanonical.scoringVersion,
     beforeScoreId: beforeCanonical.scoreId,
     afterScoreId: latestAfterCanonical.scoreId,
+    autoAddedSkills: jdSkills.added,
     beforeInputHash: beforeCanonical.inputHash,
     afterInputHash: latestAfterCanonical.inputHash,
   };

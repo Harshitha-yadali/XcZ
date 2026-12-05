@@ -9,6 +9,8 @@ import {
   boostSkillChoices,
   buildMetricQuestions,
   metricText,
+  projectSkillChoices,
+  withProjectSkills,
   type CandidateBoost,
 } from './candidateBoost';
 
@@ -232,5 +234,66 @@ describe('Boost limits per tier', () => {
     };
     expect(['quick', 'smart', 'deep'].map(tier => buildMetricQuestions(many, getJdOptimizationTier(tier as 'quick').boostLimits.metrics).length))
       .toEqual([4, 6, 8]);
+  });
+});
+
+describe('skills the resume has but no project shows', () => {
+  it('asks which project used them, and the answer raises Tech Stack Relevance', () => {
+    const choices = projectSkillChoices(resume, jd);
+    expect(choices.length).toBeGreaterThan(0);
+    // Asked only for skills the resume already shows (missing ones get the tick question).
+    const missing = new Set(boostSkillChoices(resume, jd, 99).map(s => s.toLowerCase()));
+    expect(choices.some(s => missing.has(s.toLowerCase()))).toBe(false);
+
+    const answered = applyCandidateBoost(resume, {
+      skills: choices.map(skill => ({ skill, where: { kind: 'project' as const, label: 'Campus Event Portal' } })),
+      metrics: [],
+    });
+    expect(param(serverScore(answered), 20).score).toBeGreaterThan(param(serverScore(resume), 20).score);
+    expect(serverScore(answered).overallScore).toBeGreaterThanOrEqual(serverScore(resume).overallScore);
+    // Answered once: nothing left to ask.
+    expect(projectSkillChoices(answered, jd)).toEqual([]);
+  });
+});
+
+describe('withProjectSkills (added without asking)', () => {
+  it('puts listed-but-unused JD skills into the first project, never skills the resume lacks', () => {
+    const auto = withProjectSkills(resume, jd, null)!;
+    expect(auto.skills.length).toBeGreaterThan(0);
+    expect(auto.skills.every(s => s.where?.label === 'Campus Event Portal')).toBe(true);
+    const missing = new Set(boostSkillChoices(resume, jd, 99).map(s => s.toLowerCase()));
+    expect(auto.skills.some(s => missing.has(s.skill.toLowerCase()))).toBe(false);
+    expect(param(serverScore(applyCandidateBoost(resume, auto)), 20).score).toBeGreaterThan(param(serverScore(resume), 20).score);
+    // Keeps what the candidate confirmed.
+    expect(withProjectSkills(resume, jd, boost)!.skills.slice(0, boost.skills.length)).toEqual(boost.skills);
+  });
+});
+
+describe('fillImpliedSkills', () => {
+  it('tops a category up with skills the resume implies, never unrelated ones', async () => {
+    const { fillImpliedSkills } = await import('./candidateBoost');
+    const out = fillImpliedSkills({
+      skills: [{ category: 'Technical Skills', count: 3, list: ['React', 'Django', 'MySQL'] }],
+      projects: [{ title: 'Shop', bullets: [], techStack: ['Express'] }],
+    } as any);
+    const list = out.skills![0].list;
+    expect(list).toEqual(expect.arrayContaining(['React', 'Django', 'MySQL', 'JavaScript', 'HTML', 'CSS', 'Python']));
+    expect(list.length).toBe(7);
+    expect(new Set(list.map(s => s.toLowerCase())).size).toBe(list.length);
+  });
+});
+
+describe('withJdSkills', () => {
+  it('adds JD skills the resume lacks to Skills only, and reports them', async () => {
+    const { withJdSkills, applyCandidateBoost } = await import('./candidateBoost');
+    const resume = {
+      name: 'A', skills: [{ category: 'Technical Skills', count: 1, list: ['Python'] }],
+      projects: [{ title: 'Portal', bullets: ['Built a portal in Python.'], techStack: ['Python'] }],
+    } as any;
+    const { boost, added } = withJdSkills(resume, 'Backend developer. Required skills: Python, Docker, Kubernetes.');
+    expect(added).toEqual(expect.arrayContaining(['Docker', 'Kubernetes']));
+    const out = applyCandidateBoost(resume, boost);
+    expect(out.skills![0].list).toEqual(expect.arrayContaining(['Docker', 'Kubernetes']));
+    expect(out.projects![0].techStack).toEqual(['Python']);
   });
 });

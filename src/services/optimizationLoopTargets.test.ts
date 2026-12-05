@@ -34,8 +34,9 @@ const scoreOf = (overallScore: number): JDScoringResult => ({
 const resume: ResumeData = {
   name: 'Test Candidate', phone: '', email: 'test@example.com', linkedin: '', github: '',
   summary: 'Developer.', education: [], workExperience: [],
-  projects: [{ title: 'Portal', bullets: ['Built a portal for students using Django.'], techStack: ['Django'] }],
-  skills: [{ category: 'Technical Skills', count: 1, list: ['Django'] }],
+  // Python listed so no skill is auto-added to the project (the loop starts from the baseline as is).
+  projects: [{ title: 'Portal', bullets: ['Built a portal for students using Django.'], techStack: ['Django', 'Python'] }],
+  skills: [{ category: 'Technical Skills', count: 2, list: ['Django', 'Python'] }],
   certifications: [],
 };
 const jd = 'Junior Backend Developer. Required skills: Python, Django, Docker.';
@@ -66,9 +67,9 @@ describe('refinement loop runs to the tier target', () => {
   it('stops as soon as the score reaches the target', async () => {
     queueScores([60, 72, 81, 88]);
     const result = await runOptimizationLoop(resume, jd, undefined, resume, { maxLoops: 3, optimizationTier: 'smart' });
-    expect(result.targetScore).toBe(80);
-    expect(optimizeByParameterMock).toHaveBeenCalledTimes(2);
-    expect(result.afterScore.overallScore).toBe(81);
+    expect(result.targetScore).toBe(85);
+    expect(optimizeByParameterMock).toHaveBeenCalledTimes(3);
+    expect(result.afterScore.overallScore).toBe(88);
     expect(result.reachedTarget).toBe(true);
     expect(result.targetGuidance).toBeNull();
   });
@@ -79,7 +80,8 @@ describe('refinement loop runs to the tier target', () => {
     expect(optimizeByParameterMock).toHaveBeenCalledTimes(3);
     expect(result.afterScore.overallScore).toBe(69);
     expect(result.reachedTarget).toBe(false);
-    expect(result.targetGuidance?.message).toMatch(/^Reached 69\. To reach 90/);
+    expect(result.targetGuidance?.message).toMatch(/^Reached 69\..*90 target/);
+    expect(result.targetGuidance?.suggestions.length).toBeGreaterThan(0);
   });
 
   it('stops when a loop gains less than one point', async () => {
@@ -97,11 +99,11 @@ describe('refinement loop runs to the tier target', () => {
     expect(result.iterations).toHaveLength(0);
   });
 
-  it('computes the Quick target from the before score', async () => {
+  it('uses an 80-point Quick target', async () => {
     queueScores([50, 71]);
     const result = await runOptimizationLoop(resume, jd, undefined, resume, { maxLoops: 1, optimizationTier: 'quick' });
-    expect(result.targetScore).toBe(70);
-    expect(result.reachedTarget).toBe(true);
+    expect(result.targetScore).toBe(80);
+    expect(result.reachedTarget).toBe(false);
   });
 
   it('passes the tier model, fallback and rewrite sections to each pass', async () => {

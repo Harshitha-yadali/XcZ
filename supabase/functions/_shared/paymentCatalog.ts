@@ -323,6 +323,11 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   { id: 'jd_optimization_quick_10_sale', name: 'Quick 10 (sale)', price: 85, type: 'optimization', quantity: 10, optimizationTier: 'quick' },
   { id: 'jd_optimization_quick_25_sale', name: 'Quick 25 (sale)', price: 199, type: 'optimization', quantity: 25, optimizationTier: 'quick' },
   { id: 'jd_optimization_quick_50_sale', name: 'Quick 50 (sale)', price: 375, type: 'optimization', quantity: 50, optimizationTier: 'quick' },
+  // Smart / Deep 5 and 10 packs in the same sale (paid for by expiring Anthropic credits); still above cost after them.
+  { id: 'jd_optimization_smart_5_sale', name: 'Smart 5 (sale)', price: 149, type: 'optimization', quantity: 5, optimizationTier: 'smart' },
+  { id: 'jd_optimization_smart_10_sale', name: 'Smart 10 (sale)', price: 249, type: 'optimization', quantity: 10, optimizationTier: 'smart' },
+  { id: 'jd_optimization_deep_5_sale', name: 'Deep 5 (sale)', price: 249, type: 'optimization', quantity: 5, optimizationTier: 'deep' },
+  { id: 'jd_optimization_deep_10_sale', name: 'Deep 10 (sale)', price: 449, type: 'optimization', quantity: 10, optimizationTier: 'deep' },
   { id: 'jd_optimization_smart_5', name: 'Smart 5', price: 239, type: 'optimization', quantity: 5, optimizationTier: 'smart' },
   { id: 'jd_optimization_smart_10', name: 'Smart 10', price: 469, type: 'optimization', quantity: 10, optimizationTier: 'smart' },
   { id: 'jd_optimization_smart_25', name: 'Smart 25', price: 999, type: 'optimization', quantity: 25, optimizationTier: 'smart' },
@@ -352,14 +357,25 @@ export const findSubscriptionPlan = (planId?: string | null): PaymentPlanConfig 
 // Quick Scan's listed price per resume (its packs' MRP is this times the size); offers show savings against it.
 export const QUICK_LIST_PRICE = 49;
 
-// Quick Scan packs at 50% off for everyone, 2 Dec to 9 Dec 2026 23:59 IST.
-export const QUICK_SALE_ENDS_ISO = '2026-12-09T23:59:59+05:30';
+// Per-resume list price by tier (pack MRP = this × size); sale rows show savings against it.
+export const TIER_LIST_PRICE: Record<string, number> = { quick: QUICK_LIST_PRICE, smart: 99, deep: 199 };
+
+// Placement Season Sale for everyone, 2 Dec to 11 Dec 2026 23:59 IST (extended from 9 Dec;
+// Smart / Deep 5 and 10 packs joined on 4 Dec).
+export const QUICK_SALE_ENDS_ISO = '2026-12-11T23:59:59+05:30';
+export const SALE_END_LABEL = '11 Dec';
+export const SALE_PRICES_UP_LABEL = '12 Dec';
 export const isQuickSaleOn = (now: Date = new Date()) => now.getTime() <= Date.parse(QUICK_SALE_ENDS_ISO);
+// create-order refuses every id here once the sale is over.
 export const QUICK_SALE_ADDON_IDS = [
   'jd_optimization_quick_5_sale',
   'jd_optimization_quick_10_sale',
   'jd_optimization_quick_25_sale',
   'jd_optimization_quick_50_sale',
+  'jd_optimization_smart_5_sale',
+  'jd_optimization_smart_10_sale',
+  'jd_optimization_deep_5_sale',
+  'jd_optimization_deep_10_sale',
 ];
 
 export const findPaymentAddOn = (addOnId?: string | null): PaymentAddOnConfig | undefined =>

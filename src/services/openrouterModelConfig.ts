@@ -29,13 +29,13 @@ export const PINNED_RESUME_PARSER_MODEL = GEMMA_4_31B_FREE_MODEL;
 // users a fixed number of these calls a day.
 export const RESUME_PARSER_ESCALATION_MODEL = GEMINI_3_5_FLASH_LITE_MODEL;
 export const QUICK_OPTIMIZATION_MODEL = GPT_6_LUNA_MODEL;
-export const SMART_OPTIMIZATION_MODEL = GPT_6_1_TERRA_MODEL;
-export const DEEP_OPTIMIZATION_MODEL = CLAUDE_SONNET_5_5_MODEL;
+export const SMART_OPTIMIZATION_MODEL = 'claude-direct/smart';
+export const DEEP_OPTIMIZATION_MODEL = 'claude-direct/deep';
 // Skill sorting and other side jobs: the cheapest model is enough.
 export const SIDE_JOB_MODEL = GPT_6_LUNA_MODEL;
 
 const MODEL_FALLBACK_POOL = FREE_OPENROUTER_MODELS;
-const ALLOWED_MODEL_SET = new Set<string>(ALLOWED_OPENROUTER_MODELS);
+const ALLOWED_MODEL_SET = new Set<string>([...ALLOWED_OPENROUTER_MODELS, QUICK_OPTIMIZATION_MODEL, SMART_OPTIMIZATION_MODEL, DEEP_OPTIMIZATION_MODEL]);
 
 const RATE_LIMIT_ERROR_PATTERNS = [
   '429',
@@ -57,7 +57,7 @@ const MODEL_UNAVAILABLE_ERROR_PATTERNS = [
 const normalizeModelId = (model?: string) => model?.trim() || '';
 
 const TIER_MODELS = new Set<string>([QUICK_OPTIMIZATION_MODEL, SMART_OPTIMIZATION_MODEL, DEEP_OPTIMIZATION_MODEL]);
-const FIXED_SAMPLING_MODELS = new Set<string>([GPT_6_LUNA_MODEL, GPT_6_1_TERRA_MODEL, CLAUDE_SONNET_5_5_MODEL]);
+const FIXED_SAMPLING_MODELS = new Set<string>([GPT_6_LUNA_MODEL, GPT_6_1_TERRA_MODEL, CLAUDE_SONNET_5_5_MODEL, QUICK_OPTIMIZATION_MODEL, SMART_OPTIMIZATION_MODEL, DEEP_OPTIMIZATION_MODEL]);
 
 export const supportsCustomSamplingParameters = (model?: string) =>
   !FIXED_SAMPLING_MODELS.has(normalizeModelId(model));

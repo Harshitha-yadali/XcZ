@@ -1,7 +1,7 @@
 import type { ResumeData } from '../types/resume';
 import type { UserType } from '../types/resume';
-import { CONFIRMED_DETAILS_HEADING, SKILL_ALIASES, canonicalSkillKey, parseResumeEvidence } from './resumeEvidenceExtractor';
-import { missingJdSkills, scoreResumeAgainstJD } from './jdScoringEngine';
+import { CONFIRMED_DETAILS_HEADING, SKILL_ALIASES, canonicalSkillKey, impliedSkillsOf, parseResumeEvidence } from './resumeEvidenceExtractor';
+import { jdSkillsNotInProjects, missingJdSkills, scoreResumeAgainstJD } from './jdScoringEngine';
 import { normalizeCanonicalResume } from './canonicalResumeNormalizer';
 import { getJdOptimizationTier, type JdOptimizationTierId } from '../config/jdOptimizationTiers';
 
@@ -54,6 +54,48 @@ export function boostSkillChoices(resume: ResumeData, jobDescription: string, li
     .map(skill => SKILL_ALIASES[skill.toLowerCase()] || skill)
     .filter(skill => !seen.has(canonicalSkillKey(skill)) && Boolean(seen.add(canonicalSkillKey(skill))))
     .slice(0, limit);
+}
+
+/** JD skills the resume already shows but no project does: we ask which project used them. */
+export const projectSkillChoices = (resume: ResumeData, jobDescription: string, limit = 12): string[] =>
+  jdSkillsNotInProjects(normalizeCanonicalResume(resume), jobDescription).slice(0, limit);
+
+/**
+ * Adds, without asking, what the resume already shows: JD skills listed (e.g. in Skills)
+ * but in no project go into the first project's tech stack. Skills the resume lacks are not added.
+ */
+export function withProjectSkills(resume: ResumeData, jobDescription: string, boost?: CandidateBoost | null): CandidateBoost | null {
+  // ponytail: always the first project; pick by bullet similarity if recruiters find it off.
+  const title = (resume.projects || []).find(project => project.title.trim())?.title;
+  if (!title) return boost ?? null;
+  let choices: string[] = [];
+  try {
+    choices = projectSkillChoices(resume, jobDescription);
+  } catch (error) {
+    console.warn('Could not list skills to add to projects:', error);
+  }
+  const have = new Set((boost?.skills || []).map(item => canonicalSkillKey(item.skill)));
+  const added = choices
+    .filter(skill => !have.has(canonicalSkillKey(skill)))
+    .map((skill): ConfirmedSkill => ({ skill, where: { kind: 'project', label: title } }));
+  return added.length > 0 ? { skills: [...(boost?.skills || []), ...added], metrics: boost?.metrics || [] } : boost ?? null;
+}
+
+/**
+ * Adds the JD skills the resume does not show to the Skills section (never to
+ * projects), so ATS keyword match counts them. The result screen lists them so
+ * the candidate can remove any they do not know.
+ */
+export function withJdSkills(resume: ResumeData, jobDescription: string, boost?: CandidateBoost | null, limit = 7): { boost: CandidateBoost | null; added: string[] } {
+  const have = new Set((boost?.skills || []).map(item => canonicalSkillKey(item.skill)));
+  let added: string[] = [];
+  try {
+    added = boostSkillChoices(resume, jobDescription, limit).filter(skill => !have.has(canonicalSkillKey(skill)));
+  } catch (error) {
+    console.warn('Could not list job description skills to add:', error);
+  }
+  if (added.length === 0) return { boost: boost ?? null, added };
+  return { boost: { skills: [...(boost?.skills || []), ...added.map(skill => ({ skill }))], metrics: boost?.metrics || [] }, added };
 }
 
 /** The official score as the scoring server computes it (rebuilt from evidence raw text). */
@@ -165,6 +207,32 @@ export function applyCandidateBoost(resume: ResumeData, boost?: CandidateBoost |
     const heading = `\n${CONFIRMED_DETAILS_HEADING}\n`;
     const original = rawText.includes(heading) ? rawText.slice(0, rawText.indexOf(heading)) : rawText;
     next.evidenceDocument = parseResumeEvidence(`${original.trimEnd()}\n\n${confirmedDetailsBlock(boost)}`);
+  }
+  return next;
+}
+
+const MIN_SKILLS_PER_CATEGORY = 7;
+
+/**
+ * Tops up each Skills category toward 7 with skills the resume itself proves
+ * (React implies JavaScript, HTML, CSS; Django implies Python...). Never adds a
+ * skill nothing on the resume implies, so a category can stay under 7.
+ */
+export function fillImpliedSkills(resume: ResumeData): ResumeData {
+  if (!resume.skills?.length) return resume;
+  const next = JSON.parse(JSON.stringify(resume)) as ResumeData;
+  const all = [...next.skills!.flatMap(group => group.list), ...(next.projects || []).flatMap(p => p.techStack || [])];
+  const listed = new Set(next.skills!.flatMap(group => group.list).map(canonicalSkillKey));
+  for (const group of next.skills!) {
+    // Implied by this category's own skills first, then by anything on the resume.
+    for (const skill of [...impliedSkillsOf(group.list), ...impliedSkillsOf(all)]) {
+      if (group.list.length >= MIN_SKILLS_PER_CATEGORY) break;
+      const key = canonicalSkillKey(skill);
+      if (listed.has(key)) continue;
+      group.list = [...group.list, skill];
+      group.count = group.list.length;
+      listed.add(key);
+    }
   }
   return next;
 }

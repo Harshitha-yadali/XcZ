@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type Caller, getCaller } from "../_shared/auth.ts";
+import { CLAUDE_TIERS, callClaudeWithFallback } from "./claude.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,6 +16,7 @@ const jsonResponse = (data: any, status = 200) =>
   });
 
 const ALLOWED_OPENROUTER_MODELS = new Set([
+  ...Object.keys(CLAUDE_TIERS),
   "openai/gpt-6.1-terra",
   "anthropic/claude-sonnet-5.5",
   // Still requested by pages opened before this release.
@@ -161,7 +163,7 @@ async function denyUnpaidModel(model: string, caller: Caller): Promise<Response 
   if (!caller.user) return jsonResponse({ error: "Sign in required for this model." }, 401);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data, error } = await admin.rpc("claim_paid_ai_call", { p_user_id: caller.user.id, p_model: model });
+  const { data, error } = await admin.rpc("claim_paid_ai_call", { p_user_id: caller.user.id, p_model: CLAUDE_TIERS[model]?.meteringModel || model });
   if (error) {
     console.error("claim_paid_ai_call failed:", error);
     return jsonResponse({ error: "Usage could not be checked. Please try again." }, 503);
@@ -183,6 +185,13 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
       const { prompt, temperature = 0.3, maxTokens = 4000 } = params;
       const model = resolveAllowedModel(params.model);
       if (!model) return jsonResponse({ error: "Requested model is not in the approved model allowlist" }, 400);
+      if (CLAUDE_TIERS[model]) {
+        const unpaid = await denyUnpaidModel(model, caller);
+        if (unpaid) return unpaid;
+        const cap = Math.min(Math.max(1, Number(maxTokens) || 4000), outputCap(model));
+        const result = await callClaudeWithFallback(model, Deno.env.get("ANTHROPIC_API_KEY") || "", Deno.env.get("OPENROUTER_API_KEY") || "", prompt, undefined, cap);
+        return jsonResponse(logUsage(model, caller, result.body), result.status);
+      }
       const [url, apiKey] = chatEndpointFor(model);
       if (!apiKey) return jsonResponse({ error: `API key not configured for ${model}` }, 500);
       const unpaid = await denyUnpaidModel(model, caller);
@@ -212,6 +221,12 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
       const { systemPrompt, userPrompt, temperature = 0.3 } = params;
       const model = resolveAllowedModel(params.model);
       if (!model) return jsonResponse({ error: "Requested model is not in the approved model allowlist" }, 400);
+      if (CLAUDE_TIERS[model]) {
+        const unpaid = await denyUnpaidModel(model, caller);
+        if (unpaid) return unpaid;
+        const result = await callClaudeWithFallback(model, Deno.env.get("ANTHROPIC_API_KEY") || "", Deno.env.get("OPENROUTER_API_KEY") || "", userPrompt, systemPrompt, outputCap(model));
+        return jsonResponse(logUsage(model, caller, result.body), result.status);
+      }
       const [url, apiKey] = chatEndpointFor(model);
       if (!apiKey) return jsonResponse({ error: `API key not configured for ${model}` }, 500);
       const unpaid = await denyUnpaidModel(model, caller);

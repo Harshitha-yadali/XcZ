@@ -10,3 +10,11 @@ supabase/.temp/
 # Built from src/utils/exportUtils.ts by `npm run worker:build`.
 worker/resume-pdf.mjs
 extension/form.js
+extension/apply.js
+
+# Keep personal notes out of the shared repo.
+/private/*
+!/private/README.md
+.DS_Store
+
+.env.production.local

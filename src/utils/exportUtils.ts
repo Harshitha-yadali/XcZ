@@ -656,6 +656,12 @@ function drawProjects(state: PageState, projects: any[], PDF_CONFIG: any): numbe
     totalHeight += titleHeight;
     state.currentY += PDF_CONFIG.spacing.bulletListSpacing;
 
+    if (Array.isArray(project.techStack) && project.techStack.length > 0) {
+      totalHeight += drawText(state, `Tech: ${project.techStack.join(', ')}`, PDF_CONFIG.margins.left, PDF_CONFIG, {
+        fontSize: PDF_CONFIG.fonts.body.size,
+      });
+    }
+
     if (project.bullets && project.bullets.length > 0) {
       state.currentY += PDF_CONFIG.spacing.bulletListSpacing;
       project.bullets.forEach((bullet: string) => {
