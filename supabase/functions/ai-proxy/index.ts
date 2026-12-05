@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type Caller, getCaller } from "../_shared/auth.ts";
 import { CLAUDE_TIERS, callClaudeWithFallback } from "./claude.ts";
+import { usageCostUsd } from "../_shared/aiCost.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -110,9 +111,22 @@ const LOW_REASONING_MODELS = new Set([
 const withReasoning = (model: string) =>
   LOW_REASONING_MODELS.has(model) ? { reasoning: { effort: "low" } } : {};
 
-const logUsage = (model: string, caller: Caller, body: any) => {
-  if (!model.endsWith(":free")) {
-    console.info("ai_usage", JSON.stringify({ model, user: caller.user?.id ?? null, ...body?.usage }));
+const usageDb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+// Saves each paid call's cost to ai_usage for the finance/CEO crews. A failed
+// save is logged and ignored: it must never break the user's request.
+const logUsage = async (model: string, caller: Caller, body: any) => {
+  const usage = body?.usage;
+  if (!model.endsWith(":free") && usage) {
+    console.info("ai_usage", JSON.stringify({ model, user: caller.user?.id ?? null, ...usage }));
+    const { error } = await usageDb.from("ai_usage").insert({
+      user_id: caller.user?.id ?? null,
+      model,
+      input_tokens: usage.input_tokens ?? usage.prompt_tokens ?? null,
+      output_tokens: usage.output_tokens ?? usage.completion_tokens ?? null,
+      cost_usd: usageCostUsd(model, usage),
+    });
+    if (error) console.warn("ai_usage_save_failed", error.message);
   }
   return body;
 };
@@ -190,7 +204,7 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
         if (unpaid) return unpaid;
         const cap = Math.min(Math.max(1, Number(maxTokens) || 4000), outputCap(model));
         const result = await callClaudeWithFallback(model, Deno.env.get("ANTHROPIC_API_KEY") || "", Deno.env.get("OPENROUTER_API_KEY") || "", prompt, undefined, cap);
-        return jsonResponse(logUsage(model, caller, result.body), result.status);
+        return jsonResponse(await logUsage(model, caller, result.body), result.status);
       }
       const [url, apiKey] = chatEndpointFor(model);
       if (!apiKey) return jsonResponse({ error: `API key not configured for ${model}` }, 500);
@@ -214,7 +228,7 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
           max_tokens: cap,
         }),
       });
-      return jsonResponse(logUsage(model, caller, await res.json()), res.status);
+      return jsonResponse(await logUsage(model, caller, await res.json()), res.status);
     }
 
     case "chat_with_system": {
@@ -225,7 +239,7 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
         const unpaid = await denyUnpaidModel(model, caller);
         if (unpaid) return unpaid;
         const result = await callClaudeWithFallback(model, Deno.env.get("ANTHROPIC_API_KEY") || "", Deno.env.get("OPENROUTER_API_KEY") || "", userPrompt, systemPrompt, outputCap(model));
-        return jsonResponse(logUsage(model, caller, result.body), result.status);
+        return jsonResponse(await logUsage(model, caller, result.body), result.status);
       }
       const [url, apiKey] = chatEndpointFor(model);
       if (!apiKey) return jsonResponse({ error: `API key not configured for ${model}` }, 500);
@@ -251,7 +265,7 @@ async function handleOpenRouter(action: string, params: any, caller: Caller) {
           max_tokens: outputCap(model),
         }),
       });
-      return jsonResponse(logUsage(model, caller, await res.json()), res.status);
+      return jsonResponse(await logUsage(model, caller, await res.json()), res.status);
     }
 
     default:
