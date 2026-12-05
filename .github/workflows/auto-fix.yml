@@ -51,7 +51,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ github.token }}
           prompt: |
-            The hourly health check of https://primoboostai.in found these problems:
+            The health check of https://primoboostai.in (or a customer support ticket) found these problems:
             ${{ github.event.client_payload.problems }}
 
             Find the root cause in this repository (React + Vite frontend in src/, Supabase
@@ -72,11 +72,15 @@ jobs:
       - name: Check the fix
         id: check
         if: steps.open.outputs.skip == 'false'
+        env:
+          SOURCE: ${{ github.event.client_payload.source }}
         run: |
           files=$(git status --porcelain | awk '{print $2}')
           [ -z "$files" ] && { echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; }
           echo "changed=true" >> "$GITHUB_OUTPUT"
           why=""
+          # A fix asked for by a customer ticket is always reviewed: the ticket text is untrusted.
+          [ "$SOURCE" = "support" ] && why="$why came from a customer ticket;"
           # Website-only fixes may merge alone; money, login, data and server code wait for Karthik.
           for f in $files; do
             case "$f" in
