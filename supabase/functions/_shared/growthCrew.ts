@@ -24,6 +24,18 @@ export function planRun(now: Date, force?: Mode): RunPlan {
 export interface Numbers {
   funnel: Record<string, number>;
   payments: { started: number; paid: number; failed: number; revenue_inr: number };
+  /** AI spend from ai_usage; absent before cost tracking started (2026-12-05). */
+  ai?: { calls: number; cost_usd: number; unpriced_calls: number; by_model: Record<string, number> };
+}
+
+const USD_INR = 85;
+
+function aiLine(now: Numbers, prev: Numbers): string {
+  if (!now.ai?.calls) return 'AI cost: no data (tracking started 2026-12-05).';
+  const inr = (usd: number) => `₹${Math.round(usd * USD_INR)}`;
+  const models = Object.entries(now.ai.by_model).map(([m, c]) => `${m} ${inr(c)}`).join(', ');
+  const perOrder = now.payments.paid ? `, ${inr(now.ai.cost_usd / now.payments.paid)} per paid order` : '';
+  return `AI cost (real, at ₹${USD_INR}/$): ${inr(now.ai.cost_usd)} over ${now.ai.calls} calls${perOrder} (before: ${prev.ai?.calls ? inr(prev.ai.cost_usd) : 'no data'}). By model: ${models}.${now.ai.unpriced_calls ? ` ${now.ai.unpriced_calls} calls had no price.` : ''}`;
 }
 
 const FUNNEL_ORDER = [
@@ -44,6 +56,7 @@ export function factsText(plan: RunPlan, now: Numbers, prev: Numbers, costs: str
     `Period: ${plan.label} (IST), compared with the ${plan.mode === 'weekly' ? '7 days' : 'day'} before.`,
     `Funnel, unique people per step:\n${funnel || '  no events'}`,
     `Payments (paid orders only, ₹): started ${p.started} (before ${q.started}), paid ${p.paid} (before ${q.paid}), failed ${p.failed} (before ${q.failed}), success rate ${rate(p)} (before ${rate(q)}), revenue ₹${p.revenue_inr} (before ₹${q.revenue_inr}).`,
+    aiLine(now, prev),
     `Monthly costs known: ${costs || 'unknown'}.`,
   ].join('\n\n');
 }
