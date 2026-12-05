@@ -5,6 +5,8 @@ import {
   findPaymentAddOn,
   findSubscriptionPlan,
   getAddOnBundleCount,
+  ALL_SALE_ADDON_IDS,
+  applyLiveOffer,
   isQuickSaleOn,
   QUICK_SALE_ADDON_IDS,
   type PaymentPlanConfig,
@@ -85,10 +87,14 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Sale prices come from the CEO crew's live offer (default sale when none).
+    const { data: liveOffer } = await supabase.rpc('active_offer');
+    applyLiveOffer(liveOffer ?? null);
+
     // Sale packs are sold only while the sale runs, whatever an open page still shows.
-    if (!isQuickSaleOn() && Object.keys(selectedAddOns || {}).some((id) => QUICK_SALE_ADDON_IDS.includes(id))) {
+    if (Object.keys(selectedAddOns || {}).some((id) => ALL_SALE_ADDON_IDS.includes(id) && (!isQuickSaleOn() || !QUICK_SALE_ADDON_IDS.includes(id)))) {
       return new Response(
-        JSON.stringify({ error: 'The Quick Scan sale has ended. Please pick a regular pack.' }),
+        JSON.stringify({ error: 'This sale has ended. Please pick a regular pack.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 },
       );
     }

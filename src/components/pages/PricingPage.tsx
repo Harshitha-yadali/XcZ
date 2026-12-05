@@ -21,7 +21,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { FloatingParticles, ChristmasSnow } from '../ui';
 import { paymentService } from '../../services/paymentService';
-import { isQuickSaleOn, SALE_END_LABEL } from '../../../supabase/functions/_shared/paymentCatalog';
+import { isQuickSaleOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL } from '../../../supabase/functions/_shared/paymentCatalog';
 import { SALE_NAME } from '../offers/QuickSale';
 import type { PlanCategory } from '../../types/payment';
 import { Seo } from '../../seo/Seo';
@@ -66,7 +66,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
     !(isQuickSaleOn() && (plan.optimizationTier === 'smart' || plan.optimizationTier === 'deep') && (plan.optimizations ?? 0) > 10));
   // During the sale a pack card with a sale pack shows (and sells) it, so Pricing matches the offers popup.
   const saleFor = (plan: { optimizationTier?: string; optimizations?: number }) =>
-    isQuickSaleOn() && plan.optimizationTier
+    isQuickSaleOn() && QUICK_SALE_ADDON_IDS.includes(`jd_optimization_${plan.optimizationTier}_${plan.optimizations}_sale`)
       ? paymentService.getAddOnById(`jd_optimization_${plan.optimizationTier}_${plan.optimizations}_sale`)
       : undefined;
 

@@ -99,7 +99,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
       case 'offers':
         return {
           title: 'Offers',
-          description: 'This week only: Quick, Smart and Deep packs on sale',
+          description: `Packs on sale until ${SALE_END_LABEL}`,
           icon: <Sparkles className="w-5 h-5" />,
           addOnId: 'jd_optimization_quick_5_sale',
           redirectPath: '/optimizer',
@@ -109,7 +109,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           packs: isQuickSaleOn() ? QUICK_SALE_ADDON_IDS : [],
           heading: "This week's offers",
           subheading: isQuickSaleOn()
-            ? `Quick, Smart and Deep packs on sale until ${SALE_END_LABEL}. Buy more, pay less per resume.`
+            ? `Packs on sale until ${SALE_END_LABEL}. Buy more, pay less per resume.`
             : 'The sale has ended.',
         };
       default: // This will be for 'optimizer' by default

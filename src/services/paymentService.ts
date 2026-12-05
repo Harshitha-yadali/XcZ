@@ -1,6 +1,7 @@
 // src/services/paymentService.ts
 import { supabase } from '../lib/supabaseClient';
 import { track } from './funnel';
+import { ALL_SALE_ADDON_IDS, findPaymentAddOn } from '../../supabase/functions/_shared/paymentCatalog';
 import { fetchWithSupabaseFallback, getSupabaseEdgeFunctionUrl } from '../config/env';
 import { JD_OPTIMIZATION_TIERS } from '../config/jdOptimizationTiers';
 import { LIFETIME_PLAN_END_DATE_ISO } from '../utils/subscriptionLifetime';
@@ -308,15 +309,8 @@ class PaymentService {
     { id: 'jd_optimization_quick_10',          name: 'Quick 10',                          price: 169,  type: 'optimization',      quantity: 10, optimizationTier: 'quick' },
     { id: 'jd_optimization_quick_25',          name: 'Quick 25',                          price: 399,  type: 'optimization',      quantity: 25, optimizationTier: 'quick' },
     { id: 'jd_optimization_quick_50',          name: 'Quick 50',                          price: 749,  type: 'optimization',      quantity: 50, optimizationTier: 'quick' },
-    // One-week sale (see QUICK_SALE_ENDS_ISO in the shared catalog); half price.
-    { id: 'jd_optimization_quick_5_sale',      name: 'Quick 5 (sale)',                    price: 45,   type: 'optimization',      quantity: 5,  optimizationTier: 'quick' },
-    { id: 'jd_optimization_quick_10_sale',     name: 'Quick 10 (sale)',                   price: 85,   type: 'optimization',      quantity: 10, optimizationTier: 'quick' },
-    { id: 'jd_optimization_quick_25_sale',     name: 'Quick 25 (sale)',                   price: 199,  type: 'optimization',      quantity: 25, optimizationTier: 'quick' },
-    { id: 'jd_optimization_quick_50_sale',     name: 'Quick 50 (sale)',                   price: 375,  type: 'optimization',      quantity: 50, optimizationTier: 'quick' },
-    { id: 'jd_optimization_smart_5_sale',      name: 'Smart 5 (sale)',                    price: 149,  type: 'optimization',      quantity: 5,  optimizationTier: 'smart' },
-    { id: 'jd_optimization_smart_10_sale',     name: 'Smart 10 (sale)',                   price: 249,  type: 'optimization',      quantity: 10, optimizationTier: 'smart' },
-    { id: 'jd_optimization_deep_5_sale',       name: 'Deep 5 (sale)',                     price: 249,  type: 'optimization',      quantity: 5,  optimizationTier: 'deep' },
-    { id: 'jd_optimization_deep_10_sale',      name: 'Deep 10 (sale)',                    price: 449,  type: 'optimization',      quantity: 10, optimizationTier: 'deep' },
+    // Sale packs are the shared catalog's objects: applyLiveOffer sets their prices.
+    ...ALL_SALE_ADDON_IDS.map((id) => findPaymentAddOn(id)!),
     { id: 'jd_optimization_smart_5',           name: 'Smart 5',                           price: 239,  type: 'optimization',      quantity: 5,  optimizationTier: 'smart' },
     { id: 'jd_optimization_smart_10',          name: 'Smart 10',                          price: 469,  type: 'optimization',      quantity: 10, optimizationTier: 'smart' },
     { id: 'jd_optimization_smart_25',          name: 'Smart 25',                          price: 999,  type: 'optimization',      quantity: 25, optimizationTier: 'smart' },
