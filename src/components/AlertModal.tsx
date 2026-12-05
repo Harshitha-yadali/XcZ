@@ -73,7 +73,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70] p-4 backdrop-blur-sm"
       onClick={handleBackdropClick}
       role="alertdialog"
       aria-labelledby="alert-modal-title"

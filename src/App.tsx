@@ -613,6 +613,7 @@ const handleDiwaliCTAClick = useCallback(() => {
               onNavigateBack={() => navigate(-1)}
               onSubscriptionSuccess={handleSubscriptionSuccess}
               onShowAlert={handleShowAlert}
+              onShowOffers={() => handleShowPlanSelection('offers', true)}
               initialExpandAddons={false}
             />
           } />
@@ -971,6 +972,7 @@ const handleDiwaliCTAClick = useCallback(() => {
               onNavigateBack={() => setShowSubscriptionPlans(false)}
               onSubscriptionSuccess={handleSubscriptionSuccess}
               onShowAlert={handleShowAlert}
+              onShowOffers={() => handleShowPlanSelection('offers', true)}
               initialExpandAddons={initialExpandAddons}
             />
           )}
