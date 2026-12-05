@@ -3,10 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { BadgePercent } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { findPaymentAddOn, QUICK_SALE_ENDS_ISO, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
+import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_NAME, saleEndsAt, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
 
-export const SALE_NAME = 'Placement Season Sale';
-const END = Date.parse(QUICK_SALE_ENDS_ISO);
+export { SALE_NAME };
 const ROTATING_OFFERS = [
   { id: 'jd_optimization_quick_5_sale', name: 'Quick Scans' },
   { id: 'jd_optimization_smart_10_sale', name: 'Smart Optimizes' },
@@ -21,7 +20,7 @@ export function useSaleCountdown() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const left = END - now;
+  const left = saleEndsAt() - now;
   if (left <= 0) return null;
   const s = Math.floor(left / 1000);
   return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
@@ -125,11 +124,12 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
     const timer = setInterval(() => setSlot(i => (i + 1) % ROTATING_OFFERS.length), 4000);
     return () => clearInterval(timer);
   }, []);
-  const offer = ROTATING_OFFERS[slot];
-  const pack = findPaymentAddOn(offer.id);
+  const live = ROTATING_OFFERS.filter((o) => QUICK_SALE_ADDON_IDS.includes(o.id));
+  const offer = live[slot % Math.max(1, live.length)];
+  const pack = findPaymentAddOn(offer?.id);
   const usual = (pack?.quantity ?? 0) * (TIER_LIST_PRICE[pack?.optimizationTier ?? 'quick'] ?? 0);
   const sale = pack?.price ?? 0;
-  if (!t || !usual || !sale) return null;
+  if (!t || !offer || !usual || !sale) return null;
   const off = Math.round(((usual - sale) / usual) * 100);
   return (
     <div className="fixed right-0 top-1/2 z-40 -translate-y-1/2">

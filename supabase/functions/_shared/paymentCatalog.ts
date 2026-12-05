@@ -360,14 +360,12 @@ export const QUICK_LIST_PRICE = 49;
 // Per-resume list price by tier (pack MRP = this × size); sale rows show savings against it.
 export const TIER_LIST_PRICE: Record<string, number> = { quick: QUICK_LIST_PRICE, smart: 99, deep: 199 };
 
-// Placement Season Sale for everyone, 2 Dec to 11 Dec 2026 23:59 IST (extended from 9 Dec;
-// Smart / Deep 5 and 10 packs joined on 4 Dec).
-export const QUICK_SALE_ENDS_ISO = '2026-12-11T23:59:59+05:30';
-export const SALE_END_LABEL = '11 Dec';
-export const SALE_PRICES_UP_LABEL = '12 Dec';
-export const isQuickSaleOn = (now: Date = new Date()) => now.getTime() <= Date.parse(QUICK_SALE_ENDS_ISO);
-// create-order refuses every id here once the sale is over.
-export const QUICK_SALE_ADDON_IDS = [
+export const findPaymentAddOn = (addOnId?: string | null): PaymentAddOnConfig | undefined =>
+  paymentAddOns.find((addOn) => addOn.id === addOnId);
+
+// The packs a sale can discount. Which of them are on sale, at what price and until when
+// comes from the live offer (applyLiveOffer); create-order refuses any that is not.
+export const ALL_SALE_ADDON_IDS = [
   'jd_optimization_quick_5_sale',
   'jd_optimization_quick_10_sale',
   'jd_optimization_quick_25_sale',
@@ -378,8 +376,40 @@ export const QUICK_SALE_ADDON_IDS = [
   'jd_optimization_deep_10_sale',
 ];
 
-export const findPaymentAddOn = (addOnId?: string | null): PaymentAddOnConfig | undefined =>
-  paymentAddOns.find((addOn) => addOn.id === addOnId);
+export interface LiveOffer { name: string; ends_at: string; prices: Record<string, number> }
+
+// Default sale, used when no CEO-crew offer is live: Placement Season Sale, 2 to 11 Dec 2026 23:59 IST.
+export const QUICK_SALE_ENDS_ISO = '2026-12-11T23:59:59+05:30';
+const DEFAULT_SALE: LiveOffer = {
+  name: 'Placement Season Sale',
+  ends_at: QUICK_SALE_ENDS_ISO,
+  prices: Object.fromEntries(ALL_SALE_ADDON_IDS.map((id) => [id, findPaymentAddOn(id)!.price])),
+};
+
+// Live bindings: importers always read the current offer.
+export let SALE_NAME = DEFAULT_SALE.name;
+export let SALE_END_LABEL = '11 Dec';
+export let SALE_PRICES_UP_LABEL = '12 Dec';
+export let QUICK_SALE_ADDON_IDS = [...ALL_SALE_ADDON_IDS];
+let saleEndsMs = Date.parse(QUICK_SALE_ENDS_ISO);
+export const saleEndsAt = () => saleEndsMs;
+export const isQuickSaleOn = (now: Date = new Date()) => now.getTime() <= saleEndsMs;
+
+const istDay = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
+/** Point the sale at the live offer (the active_offer() RPC), or back to the default sale with null. */
+export function applyLiveOffer(offer: LiveOffer | null) {
+  const o = offer ?? DEFAULT_SALE;
+  for (const id of ALL_SALE_ADDON_IDS) {
+    const addOn = findPaymentAddOn(id);
+    if (addOn && o.prices[id] > 0) addOn.price = o.prices[id];
+  }
+  QUICK_SALE_ADDON_IDS = ALL_SALE_ADDON_IDS.filter((id) => o.prices[id] > 0);
+  saleEndsMs = Date.parse(o.ends_at);
+  SALE_NAME = o.name;
+  SALE_END_LABEL = istDay(saleEndsMs);
+  SALE_PRICES_UP_LABEL = istDay(saleEndsMs + 1000);
+}
 
 export const getAddOnBundleCount = (
   addOn: PaymentAddOnConfig,

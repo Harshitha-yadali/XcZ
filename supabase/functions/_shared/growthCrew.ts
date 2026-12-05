@@ -61,7 +61,7 @@ export function factsText(plan: RunPlan, now: Numbers, prev: Numbers, costs: str
   ].join('\n\n');
 }
 
-const COMPANY = `PrimoBoost AI (primoboostai.in): resume optimizer, ATS score checker, job listings, Auto Apply. Buyers: job seekers in India, mostly freshers, paying ₹9 to a few hundred rupees through Razorpay. Run by one founder, Karthik. Channels: Instagram job reels, daily job marketing email, SEO blog/job pages, AdSense on content pages only.
+export const COMPANY = `PrimoBoost AI (primoboostai.in): resume optimizer, ATS score checker, job listings, Auto Apply. Buyers: job seekers in India, mostly freshers, paying ₹9 to a few hundred rupees through Razorpay. Run by one founder, Karthik. Channels: Instagram job reels, daily job marketing email, SEO blog/job pages, AdSense on content pages only.
 Rules for everyone: never invent a measured number; say "no data" when a measurement is missing. Targets, hours and costs may be your best estimate, marked "(estimate)". No fake scores, reviews, urgency or testimonials. You only advise; Karthik approves every action. Plain short English, explain any jargon in a few words.`;
 
 export const DAILY_SYSTEM = `${COMPANY}

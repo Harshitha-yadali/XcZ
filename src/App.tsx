@@ -11,7 +11,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
-import { isQuickSaleOn } from '../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, isQuickSaleOn } from '../supabase/functions/_shared/paymentCatalog';
+import { supabase } from './lib/supabaseClient';
 import { SaleFloatingBadge } from './components/offers/QuickSale';
 import { TricolorConfetti } from './components/ui/IndependenceTheme';
 import { SnowEffect, SantaSleigh } from './components/ui/ChristmasTheme';
@@ -474,8 +475,15 @@ const handleDiwaliCTAClick = useCallback(() => {
   // Check if it's Christmas season
   const isChristmasSeason = new Date().getMonth() === 11 || new Date().getMonth() === 0;
 
-  // Independence Day offer (11-15 Aug)
-  // While the Quick Scan sale runs, open the offers popup once per visit, a few seconds in.
+  // The CEO crew's live offer (prices, end date) replaces the default sale once loaded.
+  const [offerVersion, setOfferVersion] = useState(0);
+  useEffect(() => {
+    supabase.rpc('active_offer').then(({ data }) => {
+      if (data) { applyLiveOffer(data); setOfferVersion((v) => v + 1); }
+    });
+  }, []);
+
+  // While the sale runs, open the offers popup once per visit, a few seconds in.
   useEffect(() => {
     if (!isQuickSaleOn() || isInterviewMode || isResetPasswordMode) return;
     try { if (sessionStorage.getItem('pb_offers_shown')) return; } catch { return; }
@@ -484,7 +492,7 @@ const handleDiwaliCTAClick = useCallback(() => {
       handleShowPlanSelection('offers', true);
     }, 1500);
     return () => clearTimeout(timer);
-  }, [isInterviewMode, isResetPasswordMode, handleShowPlanSelection]);
+  }, [isInterviewMode, isResetPasswordMode, handleShowPlanSelection, offerVersion]);
 
   const showIndependenceBanner =
     isIndependenceWindow() && !independenceBannerDismissed && !isInterviewMode && !isResetPasswordMode;
