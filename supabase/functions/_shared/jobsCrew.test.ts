@@ -22,6 +22,7 @@ describe('pickNew', () => {
       find('https://www.linkedin.com/jobs/view/1'),                         // job board
       find('https://old.com/jobs/9', 'Fresher', 'Old', 'Analyst'),          // same link and role
       find('https://other.com/x', 'Fresher', 'Old Co', 'Analyst'),          // same company and role
+      find('https://acme.wd1.myworkdayjobs.com/en-US/Careers/job/SE_R1', 'Fresher', 'Acme', 'Workday SE'), // unreadable
       find('https://jobs.lever.co/acme/1'),
       find('https://jobs.lever.co/acme/1?utm_source=x'),                    // same posting
       ...Array.from({ length: 10 }, (_, i) => find(`https://in.com/i/${i}`, 'Internship', 'In', `Intern ${i}`)),

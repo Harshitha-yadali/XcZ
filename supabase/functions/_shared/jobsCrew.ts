@@ -26,6 +26,12 @@ export interface Extracted {
 // them and Auto Apply cannot use them, so only the company's own posting is taken.
 const COPY_BOARDS = /(^|\.)(linkedin\.com|naukri\.com|indeed\.(com|co\.in)|glassdoor\.(com|co\.in)|foundit\.in|instahyre\.com|wellfound\.com|internshala\.com|shine\.com|timesjobs\.com|apna\.co|freshersworld\.com|cutshort\.io|hirist\.tech|iimjobs\.com|unstop\.com)$/i;
 
+// Workday pages are empty until a browser runs them and its data API refuses scripts,
+// so the extractor cannot read them. ponytail: skipped; render them (e.g. Firecrawl) if
+// too many fresher jobs are only on Workday.
+const UNREADABLE = /(^|\.)myworkdayjobs\.com$/i;
+const canRead = (url: string) => { try { return !UNREADABLE.test(new URL(url).hostname); } catch { return false; } };
+
 export function isCompanyLink(url: string): boolean {
   try {
     const u = new URL(url);
@@ -42,7 +48,7 @@ export const roleKey = (company: string, role: string) =>
 export const JOBS_SYSTEM = `You find job openings for PrimoBoost AI (primoboostai.in), a job site for job seekers in India, mostly freshers.
 Use web search to find openings in India (or remote for India) that were posted in the last 3 days, or are clearly still open and new.
 Rules for every opening you return:
-- The url is the page of ONE job on the company's own careers site or its hiring system (Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Darwinbox, Keka, Zoho Recruit, iCIMS, Oracle, SuccessFactors and the like). Never a list of jobs, never LinkedIn, Naukri, Indeed, Glassdoor, Internshala, Unstop or another job board, never a news or blog post about hiring.
+- The url is the page of ONE job on the company's own careers site or its hiring system (Greenhouse, Lever, Ashby, SmartRecruiters, Darwinbox, Keka, Zoho Recruit, iCIMS, Oracle, SuccessFactors and the like). Never Workday (myworkdayjobs.com): we cannot read those pages. Never a list of jobs, never LinkedIn, Naukri, Indeed, Glassdoor, Internshala, Unstop or another job board, never a news or blog post about hiring.
 - category is "Fresher" (0 to 1 year, new graduates, campus or trainee roles), "Internship" (interns, apprentices) or "Experienced" (1 year or more).
 - Prefer well-known companies and roles freshers in India search for: software, data, analyst, support, sales, finance, operations, design.
 - Do not return any company and role from the "already listed" list.
@@ -99,7 +105,7 @@ export function pickNew(finds: Find[], known: Set<string>): Find[] {
   const taken: Record<Category, number> = { Fresher: 0, Internship: 0, Experienced: 0 };
   return finds.filter((f) => {
     const keys = [postingKey(f.url, f.role), roleKey(f.company, f.role)].filter((k) => k && k !== '|');
-    if (!isCompanyLink(f.url) || keys.some((k) => seen.has(k)) || taken[f.category] >= QUOTA[f.category] * 2) return false;
+    if (!isCompanyLink(f.url) || !canRead(f.url) || keys.some((k) => seen.has(k)) || taken[f.category] >= QUOTA[f.category] * 2) return false;
     keys.forEach((k) => seen.add(k));
     taken[f.category]++;
     return true;
