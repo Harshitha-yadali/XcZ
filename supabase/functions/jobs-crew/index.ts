@@ -95,8 +95,9 @@ Deno.serve(async (req) => {
         if (filled[find.category] >= QUOTA[find.category]) continue;
         const label = `${find.company} - ${find.role}`;
         try {
-          if (await pageSaysClosed(find.url)) { skipped.push(`${label}: closed`); continue; }
-          const made = toListing(await extract(find.url), find, now);
+          const readFrom = find.readUrl ?? find.url;
+          if (await pageSaysClosed(readFrom)) { skipped.push(`${label}: closed`); continue; }
+          const made = toListing(await extract(readFrom), find, now);
           if ('skip' in made) { skipped.push(`${label}: ${made.skip}`); continue; }
           const keys = [postingKey(String(made.row.application_link), String(made.row.role_title)), roleKey(String(made.row.company_name), String(made.row.role_title))];
           if (keys.some((k) => k && known.has(k))) { skipped.push(`${label}: already listed`); continue; }

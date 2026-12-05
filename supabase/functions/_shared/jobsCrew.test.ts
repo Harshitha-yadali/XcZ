@@ -59,6 +59,21 @@ describe('toListing', () => {
   });
 });
 
+describe('Workday jobs read from a copy', () => {
+  const wd = 'https://flex.wd1.myworkdayjobs.com/en-US/Careers/job/ASE_WD1';
+  const copy = { ...find(wd, 'Fresher', 'Flex', 'Associate SE'), readUrl: 'https://builtin.com/job/ase/1' };
+  it('keeps a Workday find only with a readable copy', () => {
+    expect(pickNew([copy, { ...copy, url: `${wd}2`, role: 'Other', readUrl: 'https://www.linkedin.com/jobs/view/1' }], new Set())).toEqual([copy]);
+    expect(parseFinds('```json [{"url":"x","read_url":"https://builtin.com/1","category":"Fresher","company":"F","role":"R"}] ```')[0].readUrl).toBe('https://builtin.com/1');
+  });
+  it('applies on Workday and refuses a copy of another company', () => {
+    const page = { company_name: 'Flex Ltd', role_title: 'Associate SE', full_job_description: 'x'.repeat(250), application_link: 'https://builtin.com/job/ase/1' };
+    const made = toListing(page, copy, now);
+    expect('row' in made && made.row.application_link).toBe(wd);
+    expect(toListing({ ...page, company_name: 'Jabil' }, copy, now)).toEqual({ skip: 'copy page is for another company' });
+  });
+});
+
 describe('isCompanyLink', () => {
   it('accepts careers sites and hiring systems, refuses boards and junk', () => {
     expect(isCompanyLink('https://careers.ibm.com/job/123')).toBe(true);

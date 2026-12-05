@@ -10,7 +10,8 @@ const CATEGORIES = Object.keys(QUOTA) as Category[];
 
 /** Pay in rupees: per year for CTC, per month for a stipend. stated = the posting gives it. */
 export interface Pay { type: 'CTC' | 'stipend'; min: number; max: number; stated: boolean }
-export interface Find { url: string; category: Category; company: string; role: string; pay?: Pay }
+/** readUrl: a public copy of a Workday posting to read it from; url stays the apply link. */
+export interface Find { url: string; readUrl?: string; category: Category; company: string; role: string; pay?: Pay }
 
 /** What extract-job-from-url returns (only the fields we store). */
 export interface Extracted {
@@ -26,9 +27,9 @@ export interface Extracted {
 // them and Auto Apply cannot use them, so only the company's own posting is taken.
 const COPY_BOARDS = /(^|\.)(linkedin\.com|naukri\.com|indeed\.(com|co\.in)|glassdoor\.(com|co\.in)|foundit\.in|instahyre\.com|wellfound\.com|internshala\.com|shine\.com|timesjobs\.com|apna\.co|freshersworld\.com|cutshort\.io|hirist\.tech|iimjobs\.com|unstop\.com)$/i;
 
-// Workday pages are empty until a browser runs them and its data API refuses scripts,
-// so the extractor cannot read them. ponytail: skipped; render them (e.g. Firecrawl) if
-// too many fresher jobs are only on Workday.
+// Workday pages are empty until a browser runs them and its data API refuses scripts, so
+// a Workday job is read from a public copy of it (read_url, e.g. builtin.com) and applied
+// to on Workday. ponytail: copies only; render Workday itself (e.g. Firecrawl) if copies run short.
 const UNREADABLE = /(^|\.)myworkdayjobs\.com$/i;
 const canRead = (url: string) => { try { return !UNREADABLE.test(new URL(url).hostname); } catch { return false; } };
 
@@ -48,12 +49,13 @@ export const roleKey = (company: string, role: string) =>
 export const JOBS_SYSTEM = `You find job openings for PrimoBoost AI (primoboostai.in), a job site for job seekers in India, mostly freshers.
 Use web search to find openings in India (or remote for India) that were posted in the last 3 days, or are clearly still open and new.
 Rules for every opening you return:
-- The url is the page of ONE job on the company's own careers site or its hiring system (Greenhouse, Lever, Ashby, SmartRecruiters, Darwinbox, Keka, Zoho Recruit, iCIMS, Oracle, SuccessFactors and the like). Never Workday (myworkdayjobs.com): we cannot read those pages. Never a list of jobs, never LinkedIn, Naukri, Indeed, Glassdoor, Internshala, Unstop or another job board, never a news or blog post about hiring.
+- The url is the page of ONE job on the company's own careers site or its hiring system (Greenhouse, Lever, Ashby, SmartRecruiters, Darwinbox, Keka, Zoho Recruit, iCIMS, Oracle, SuccessFactors and the like). Never a list of jobs, never LinkedIn, Naukri, Indeed, Glassdoor, Internshala, Unstop or another job board, never a news or blog post about hiring.
+- Workday (myworkdayjobs.com) pages cannot be read, so for a Workday job also give read_url: a public page with the SAME posting's full description that opens without signing in (the company's own jobs site, builtin.com, talentd.in and the like; never LinkedIn, Naukri, Indeed or Glassdoor). Same company, title and city, and the same job id when the copy shows one. No such copy: leave the job out.
 - category is "Fresher" (0 to 1 year, new graduates, campus or trainee roles), "Internship" (interns, apprentices) or "Experienced" (1 year or more).
 - Prefer well-known companies and roles freshers in India search for: software, data, analyst, support, sales, finance, operations, design.
 - Do not return any company and role from the "already listed" list.
 - pay: in rupees, "CTC" per year or "stipend" per month (internships). If the posting states the pay, give it with "stated": true. If not, estimate the usual pay for this company, role and city in India from salary sites you find (AmbitionBox, Glassdoor, Levels.fyi), as a min-max range, with "stated": false.
-End your answer with one JSON array in a \`\`\`json block: [{"url": "...", "category": "Fresher", "company": "...", "role": "...", "pay": {"type": "CTC", "min": 350000, "max": 500000, "stated": false}}]. Nothing after it.`;
+End your answer with one JSON array in a \`\`\`json block: [{"url": "...", "read_url": "only for Workday", "category": "Fresher", "company": "...", "role": "...", "pay": {"type": "CTC", "min": 350000, "max": 500000, "stated": false}}]. Nothing after it.`;
 
 /** Claude's pay, if it is a believable Indian salary or stipend. */
 function cleanPay(p: unknown): Pay | undefined {
@@ -95,7 +97,8 @@ export function parseFinds(text: string): Find[] {
     const category = CATEGORIES.find((c) => c.toLowerCase() === String(f.category ?? '').toLowerCase());
     const url = String(f.url ?? '').trim();
     if (!category || !url) return [];
-    return [{ url, category, company: String(f.company ?? '').trim(), role: String(f.role ?? '').trim(), pay: cleanPay(f.pay) }];
+    const readUrl = String((x as { read_url?: unknown }).read_url ?? '').trim() || undefined;
+    return [{ url, ...(readUrl ? { readUrl } : {}), category, company: String(f.company ?? '').trim(), role: String(f.role ?? '').trim(), pay: cleanPay(f.pay) }];
   });
 }
 
@@ -105,12 +108,19 @@ export function pickNew(finds: Find[], known: Set<string>): Find[] {
   const taken: Record<Category, number> = { Fresher: 0, Internship: 0, Experienced: 0 };
   return finds.filter((f) => {
     const keys = [postingKey(f.url, f.role), roleKey(f.company, f.role)].filter((k) => k && k !== '|');
-    if (!isCompanyLink(f.url) || !canRead(f.url) || keys.some((k) => seen.has(k)) || taken[f.category] >= QUOTA[f.category] * 2) return false;
+    const readable = canRead(f.url) || (!!f.readUrl && isCompanyLink(f.readUrl) && canRead(f.readUrl));
+    if (!isCompanyLink(f.url) || !readable || keys.some((k) => seen.has(k)) || taken[f.category] >= QUOTA[f.category] * 2) return false;
     keys.forEach((k) => seen.add(k));
     taken[f.category]++;
     return true;
   });
 }
+
+/** First real word of each name matches ("Flex Ltd" ~ "Flex"). */
+const sameCompany = (a: string, b: string) => {
+  const first = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').trim().split(/\s+/)[0] ?? '';
+  return !b || first(a) === first(b);
+};
 
 const text = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 
@@ -119,8 +129,10 @@ export function toListing(job: Extracted, find: Find, now: Date): { row: Record<
   const company = text(job.company_name) || find.company;
   const role = text(job.role_title) || find.role;
   const full = (typeof job.full_job_description === 'string' ? job.full_job_description.trim() : '') || text(job.short_description);
-  const link = text(job.application_link) || text(job.source_url) || find.url;
+  // Read from a copy: apply on the company's own posting, and the copy must be that company's.
+  const link = find.readUrl ? find.url : text(job.application_link) || text(job.source_url) || find.url;
   if (!company || !role) return { skip: 'no company or role on the page' };
+  if (find.readUrl && !sameCompany(company, find.company)) return { skip: 'copy page is for another company' };
   if (full.length < 200) return { skip: 'page had too little job description' };
   if (!isCompanyLink(link)) return { skip: 'apply link goes to a job board' };
   const expires = text(job.expires_at);
