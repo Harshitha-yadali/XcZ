@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MessageCircle, Send, X, Bot, User } from "lucide-react";
-import { getChatResponse } from "../../services/chatbotService";
+import { createSupportTicket, getChatResponse, isProblemMessage } from "../../services/chatbotService";
 
 interface Message {
   role: "user" | "assistant";
@@ -22,14 +22,17 @@ const FAQ_CHIPS = [
   "Tell me about pricing",
   "Job listings",
   "Interview prep",
-  "How to contact support?",
+  "Report a problem",
 ];
+
+const REPORT_PROMPT = "Tell me what went wrong: what you were doing, what you expected and what happened. I'll open a support ticket and check your account.";
 
 export const FloatingChatbot: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [reporting, setReporting] = useState(false); // next message is a problem report
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -50,6 +53,7 @@ export const FloatingChatbot: React.FC = () => {
   const toggleOpen = () => {
     if (isOpen) {
       setMessages([WELCOME_MESSAGE]);
+      setReporting(false);
     }
     setIsOpen((prev) => !prev);
   };
@@ -61,10 +65,21 @@ export const FloatingChatbot: React.FC = () => {
     const userMsg: Message = { role: "user", content: trimmed, timestamp: new Date() };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
+
+    if (trimmed === "Report a problem") {
+      setReporting(true);
+      setMessages((prev) => [...prev, { role: "assistant", content: REPORT_PROMPT, timestamp: new Date() }]);
+      return;
+    }
     setLoading(true);
 
     try {
-      const reply = await getChatResponse(trimmed, messages.slice(1).map(({ role, content }) => ({ role, content })));
+      const history = messages.slice(1).map(({ role, content }) => ({ role, content }));
+      // Problem reports become support tickets; Doctor checks the account and answers.
+      const reply = reporting || isProblemMessage(trimmed)
+        ? (await createSupportTicket(trimmed, history)).reply
+        : await getChatResponse(trimmed, history);
+      setReporting(false);
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: reply, timestamp: new Date() },

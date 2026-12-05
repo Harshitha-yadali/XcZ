@@ -102,3 +102,33 @@ export async function getChatResponse(message: string, history: ChatTurn[] = [])
   }
   return fallbackReply(message);
 }
+
+// ---------- Support tickets (support-ticket function, "Doctor") ----------
+
+/** Messages that report a problem rather than ask a question. */
+export function isProblemMessage(message: string): boolean {
+  return /not working|doesn'?t work|didn'?t (get|work|receive)|not (received|getting|showing|loading|credited)|error|failed|stuck|bug|deducted|refund|money (gone|cut)|credits? (missing|not)|can'?t (login|log in|sign in|upload|download|pay)|problem|issue|raledu|avvadam ledu|pani cheyyadam ledu/i.test(message);
+}
+
+export interface TicketResult { ticket?: number; reply: string; needsSignIn?: boolean }
+
+export async function createSupportTicket(message: string, history: ChatTurn[] = []): Promise<TicketResult> {
+  const { supabase } = await import('../lib/supabaseClient');
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) {
+    return { needsSignIn: true, reply: 'Please sign in first so I can check your account and open a support ticket.\nCan\'t sign in? Email primoboostai@gmail.com with a screenshot.' };
+  }
+  try {
+    const res = await fetchWithSupabaseFallback(getSupabaseEdgeFunctionUrl('support-ticket'), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, chat: history.slice(-6) }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) return { reply: body.error || 'Could not open a ticket right now. Please email primoboostai@gmail.com.' };
+    return { ticket: body.ticket, reply: `Ticket #${body.ticket} opened. We also emailed you.\n\n${toPlainText(String(body.reply ?? ''))}` };
+  } catch {
+    return { reply: 'Could not open a ticket right now. Please email primoboostai@gmail.com.' };
+  }
+}

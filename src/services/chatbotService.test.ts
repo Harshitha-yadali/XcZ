@@ -18,3 +18,15 @@ describe('chatbot', () => {
     expect(toPlainText('**Quick:** Rs.19\n* Smart\n## Deep')).toBe('Quick: Rs.19\n- Smart\nDeep');
   });
 });
+
+import { isProblemMessage } from './chatbotService';
+
+describe('isProblemMessage', () => {
+  it('spots problem reports, not questions', () => {
+    expect(isProblemMessage('I paid but credits not received')).toBe(true);
+    expect(isProblemMessage('money deducted, payment failed')).toBe(true);
+    expect(isProblemMessage('credits raledu bro')).toBe(true);
+    expect(isProblemMessage('How much is Smart Optimize?')).toBe(false);
+    expect(isProblemMessage('Tell me about pricing')).toBe(false);
+  });
+});
