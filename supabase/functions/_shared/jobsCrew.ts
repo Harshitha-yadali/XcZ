@@ -73,7 +73,7 @@ export function pagePay(amount: unknown, typeHint: unknown): { amount: number; t
   const n = parseFloat(String(amount ?? '').replace(/,/g, '').match(/\d+(\.\d+)?/)?.[0] ?? '');
   if (!Number.isFinite(n) || n <= 0) return null;
   if (/lpa|lakh|lac/.test(s)) return n <= 100 ? { amount: Math.round(n * 100_000), type: 'CTC' } : null;
-  if (/month|stipend|pm/.test(s)) return n >= 1_000 && n <= 200_000 ? { amount: Math.round(n), type: 'stipend' } : null;
+  if (/month|stipend|\bpm\b/.test(s)) return n >= 1_000 && n <= 200_000 ? { amount: Math.round(n), type: 'stipend' } : null;
   return n >= 100_000 && n <= 10_000_000 ? { amount: Math.round(n), type: 'CTC' } : null;
 }
 
