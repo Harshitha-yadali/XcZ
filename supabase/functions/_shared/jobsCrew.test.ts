@@ -93,6 +93,7 @@ describe('pay', () => {
     expect(pagePay('4.5 LPA', 'CTC')).toEqual({ amount: 450000, type: 'CTC' });
     expect(pagePay('₹6,00,000', '')).toEqual({ amount: 600000, type: 'CTC' });
     expect(pagePay('25,000', 'stipend per month')).toEqual({ amount: 25000, type: 'stipend' });
+    expect(pagePay('25,000 pm', '')).toEqual({ amount: 25000, type: 'stipend' });
     expect(pagePay('Competitive', '')).toBeNull();
     expect(pagePay('500', '')).toBeNull();
   });

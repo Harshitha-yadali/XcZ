@@ -12,6 +12,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -22,8 +24,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint
-        run: npm run lint
+      # Old code has ~1,700 lint errors, so `eslint .` failed every run and tests and
+      # build never ran. Rule now: a changed file may not have more errors than before.
+      - name: Lint (no new errors in changed files)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE" 2>/dev/null; then BASE=$(git rev-parse HEAD~1); fi
+          errors() { npx eslint --no-warn-ignored -f json --stdin --stdin-filename "$1" | jq '[.[].errorCount] | add // 0'; }
+          bad=0
+          for f in $(git diff --name-only --diff-filter=AMR "$BASE" HEAD -- '*.ts' '*.tsx' | grep -v '^dist/'); do
+            after=$(errors "$f" < "$f")
+            before=$( (git show "$BASE:$f" 2>/dev/null || true) | errors "$f")
+            echo "$f: $before -> $after"
+            if [ "$after" -gt "$before" ]; then bad=1; npx eslint "$f" || true; fi
+          done
+          exit $bad
 
       - name: Run tests
         run: npm test
