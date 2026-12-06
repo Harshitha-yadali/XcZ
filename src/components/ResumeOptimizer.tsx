@@ -2059,6 +2059,12 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
           }
         }}
         onChoose={handleQualityPick}
+        onShowOffers={() => {
+          // Close the picker first: the offers popup sits below it. After buying, Optimize shows "1 credit".
+          setShowOptimizationQuality(false);
+          setQualitySelectionError(null);
+          onShowPlanSelection('offers');
+        }}
       />
 
       <FullScreenPreviewModal
