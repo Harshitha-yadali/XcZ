@@ -7,6 +7,7 @@ import {
   type JdOptimizationTier,
   type JdOptimizationTierId,
 } from '../../config/jdOptimizationTiers';
+import { findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
 
 interface OptimizationQualityModalProps {
   isOpen: boolean;
@@ -16,7 +17,17 @@ interface OptimizationQualityModalProps {
   creditsFor: (tierId: JdOptimizationTierId) => number;
   onClose: () => void;
   onChoose: (tierId: JdOptimizationTierId, packageSize: JdOptimizationPackageSize) => void | Promise<void>;
+  /** Opens the sale packs. The banner shows them, so the picker must too. */
+  onShowOffers?: () => void;
 }
+
+/** This tier's smallest sale pack while the sale runs, e.g. { qty: 5, price: 45 }. */
+const salePack = (tierId: JdOptimizationTierId) => {
+  if (!isQuickSaleOn()) return null;
+  const id = QUICK_SALE_ADDON_IDS.find((x) => x.startsWith(`jd_optimization_${tierId}_`));
+  const addOn = id ? findPaymentAddOn(id) : null;
+  return addOn ? { qty: addOn.quantity, price: addOn.price } : null;
+};
 
 // Users found the old 10-row comparison table unclear (most rows were the same
 // for every plan). Now: 3 cards in one row, each saying only what differs.
@@ -43,6 +54,7 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
   creditsFor,
   onClose,
   onChoose,
+  onShowOffers,
 }) => {
   const [selected, setSelected] = useState<JdOptimizationTierId>(DEFAULT_JD_OPTIMIZATION_TIER);
 
@@ -99,9 +111,10 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
           {JD_OPTIMIZATION_TIERS.map((t) => {
             const on = t.id === selected;
             const price = (t.packages.find((p) => p.size === 1) ?? t.packages[0]).offerPrice;
+            const sale = onShowOffers && creditsFor(t.id) < t.creditCost ? salePack(t.id) : null;
             return (
+              <div key={t.id} className="flex flex-col gap-1">
               <button
-                key={t.id}
                 type="button"
                 role="radio"
                 aria-checked={on}
@@ -123,6 +136,17 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
                 <span className={`mt-1 text-[10px] font-semibold sm:text-xs ${on ? 'text-emerald-300' : 'text-slate-300'}`}>{targetText(t)}</span>
                 <span className="mt-1 text-[10px] leading-tight text-slate-400 sm:text-xs">{extraText[t.id]}</span>
               </button>
+              {sale && (
+                <button
+                  type="button"
+                  onClick={onShowOffers}
+                  disabled={Boolean(processingTier)}
+                  className="min-h-9 rounded-lg border border-amber-400/40 bg-amber-400/10 px-1 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/20 sm:text-xs"
+                >
+                  Sale: {sale.qty} for ₹{sale.price}
+                </button>
+              )}
+              </div>
             );
           })}
         </div>
