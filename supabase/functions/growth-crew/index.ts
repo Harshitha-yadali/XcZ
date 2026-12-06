@@ -39,8 +39,15 @@ Deno.serve(async (req) => {
   };
 
   try {
-    const [now, prev] = await Promise.all([numbers(plan.from, plan.to), numbers(plan.prevFrom, plan.prevTo)]);
-    const facts = factsText(plan, now, prev, Deno.env.get('GROWTH_MONTHLY_COSTS') || '');
+    const [now, prev, fails] = await Promise.all([
+      numbers(plan.from, plan.to), numbers(plan.prevFrom, plan.prevTo),
+      supabase.from('funnel_events').select('meta').eq('event', 'payment_failed')
+        .gte('created_at', plan.from.toISOString()).lt('created_at', plan.to.toISOString()),
+    ]);
+    // Why payments "failed": most are people closing the Razorpay window, not real failures.
+    const reasons: Record<string, number> = {};
+    for (const f of fails.data ?? []) { const r = String(f.meta?.reason || 'unknown'); reasons[r] = (reasons[r] ?? 0) + 1; }
+    const facts = factsText(plan, now, prev, Deno.env.get('GROWTH_MONTHLY_COSTS') || '', fails.error ? undefined : reasons);
 
     let report: string;
     if (plan.mode === 'daily') {

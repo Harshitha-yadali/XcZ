@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { factsText, planRun, reportHtml } from './growthCrew';
+import { factsText, failReasonsText, planRun, reportHtml } from './growthCrew';
 
 describe('planRun', () => {
   it('Saturday 09:00 IST covers Friday IST, full day', () => {
@@ -35,5 +35,11 @@ describe('factsText / reportHtml', () => {
     expect(t).toContain('success rate 30% (before n/a)');
     expect(t).toContain('costs known: unknown');
     expect(reportHtml('x', '**a** <script>')).toContain('<b>a</b> &lt;script&gt;');
+  });
+  it('explains payment_failed reasons so cancels are not called failures', () => {
+    const t = failReasonsText({ cancelled: 5, order_failed: 1 });
+    expect(t).toContain('cancelled 5 (person closed the Razorpay window, not a failure)');
+    expect(t).toContain('Real failures: 1.');
+    expect(failReasonsText({})).toBe('payment_failed events: none.');
   });
 });

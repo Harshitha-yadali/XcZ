@@ -45,7 +45,26 @@ const FUNNEL_ORDER = [
 ];
 
 /** Plain-text facts for the crew: this period next to the one before. */
-export function factsText(plan: RunPlan, now: Numbers, prev: Numbers, costs: string): string {
+/** What each payment_failed reason means; only some are real failures. */
+const FAIL_MEANING: Record<string, string> = {
+  cancelled: 'person closed the Razorpay window, not a failure',
+  order_failed: 'our server refused to create the order, a real problem on our side',
+  verify_failed: 'paid but our check refused it, real: check Razorpay',
+  verify_error: 'paid but our check errored, real: check Razorpay',
+  error: 'checkout crashed, real',
+};
+
+/** payment_failed events by reason, explained, e.g. "cancelled 5 (person closed ...)". */
+export function failReasonsText(reasons: Record<string, number>): string {
+  const parts = Object.entries(reasons).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+    .map(([r, n]) => `${r} ${n} (${FAIL_MEANING[r] ?? 'unknown reason'})`);
+  const real = Object.entries(reasons).filter(([r]) => r !== 'cancelled').reduce((t, [, n]) => t + n, 0);
+  return parts.length
+    ? `payment_failed events by reason: ${parts.join('; ')}. Real failures: ${real}. The payments table only counts failures Razorpay reports, so cancels and order_failed never show there.`
+    : 'payment_failed events: none.';
+}
+
+export function factsText(plan: RunPlan, now: Numbers, prev: Numbers, costs: string, failReasons?: Record<string, number>): string {
   const events = [...FUNNEL_ORDER, ...Object.keys({ ...now.funnel, ...prev.funnel }).filter((e) => !FUNNEL_ORDER.includes(e)).sort()];
   const funnel = events
     .filter((e) => now.funnel[e] || prev.funnel[e])
@@ -56,6 +75,7 @@ export function factsText(plan: RunPlan, now: Numbers, prev: Numbers, costs: str
     `Period: ${plan.label} (IST), compared with the ${plan.mode === 'weekly' ? '7 days' : 'day'} before.`,
     `Funnel, unique people per step:\n${funnel || '  no events'}`,
     `Payments (paid orders only, ₹): started ${p.started} (before ${q.started}), paid ${p.paid} (before ${q.paid}), failed ${p.failed} (before ${q.failed}), success rate ${rate(p)} (before ${rate(q)}), revenue ₹${p.revenue_inr} (before ₹${q.revenue_inr}).`,
+    ...(failReasons ? [failReasonsText(failReasons)] : []),
     aiLine(now, prev),
     `Monthly costs known: ${costs || 'unknown'}.`,
   ].join('\n\n');
