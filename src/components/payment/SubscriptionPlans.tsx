@@ -23,6 +23,7 @@ import { paymentService } from '../../services/paymentService';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
 import type { OptimizationCreditTier } from '../../types/payment';
+import { isQuickSaleOn, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
 
 interface SubscriptionPlansProps {
   isOpen: boolean;
@@ -30,6 +31,8 @@ interface SubscriptionPlansProps {
   onSubscriptionSuccess: () => void;
   onShowAlert: (title: string, message: string, type?: 'info' | 'success' | 'warning' | 'error', actionText?: string, onAction?: () => void) => void;
   initialExpandAddons?: boolean;
+  /** Opens the sale offers popup; sale-priced cards send buyers there. */
+  onShowOffers?: () => void;
 }
 
 type AppliedCoupon = {
@@ -96,6 +99,7 @@ export const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
   onNavigateBack,
   onSubscriptionSuccess,
   onShowAlert,
+  onShowOffers,
 }) => {
   const { user } = useAuth();
   const [activeCategory, setActiveCategory] = useState<OptimizationCreditTier>('quick');
@@ -250,12 +254,21 @@ export const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
     else if (diff < -threshold && mobileSlide > 0) setMobileSlide(prev => prev - 1);
   };
 
+  // During the sale a pack with a sale pack shows its sale price and sells it through the offers popup,
+  // so /pricing matches the sale badge.
+  const saleFor = (plan: typeof categoryPlans[0]) => {
+    const id = `jd_optimization_${plan.optimizationTier}_${plan.optimizations}_sale`;
+    return onShowOffers && isQuickSaleOn() && QUICK_SALE_ADDON_IDS.includes(id) ? paymentService.getAddOnById(id) : undefined;
+  };
+
   const renderPlanCard = (plan: typeof categoryPlans[0], index: number) => {
     const isSelected = selectedPlan === plan.id;
+    const sale = saleFor(plan);
+    const pick = () => (sale ? onShowOffers!() : handleSelectPlan(plan.id));
     return (
       <div
         key={plan.id}
-        onClick={() => handleSelectPlan(plan.id)}
+        onClick={pick}
         className={`relative rounded-2xl border cursor-pointer transition-all duration-300 overflow-hidden backdrop-blur-md ${
           isSelected
             ? 'border-emerald-400/60 bg-white/[0.08] shadow-[0_0_30px_rgba(16,185,129,0.2)] sm:scale-[1.02]'
@@ -285,11 +298,11 @@ export const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
             <div className="flex items-center gap-2 mb-1">
               <span className="text-slate-500 line-through text-sm">&#8377;{plan.mrp}</span>
               <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 rounded text-xs font-bold">
-                {plan.discountPercentage}% OFF
+                {sale ? Math.round(((plan.mrp - sale.price) / plan.mrp) * 100) : plan.discountPercentage}% OFF
               </span>
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-bold text-white">&#8377;{plan.price}</span>
+              <span className="text-3xl font-bold text-white">&#8377;{sale?.price ?? plan.price}</span>
               <span className="text-slate-500 text-sm">one-time</span>
             </div>
           </div>
@@ -297,12 +310,12 @@ export const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
             {plan.features.map((feature, fi) => (
               <div key={fi} className="flex items-start gap-2 text-sm">
                 <Check className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-                <span className="text-slate-300">{feature}</span>
+                <span className="text-slate-300">{sale ? feature.replace(/^₹[\d.]+/, `₹${(sale.price / (plan.optimizations || 1)).toFixed(2)}`) : feature}</span>
               </div>
             ))}
           </div>
           <button
-            onClick={(e) => { e.stopPropagation(); handleSelectPlan(plan.id); }}
+            onClick={(e) => { e.stopPropagation(); pick(); }}
             className={`w-full py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
               isSelected
                 ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/25'

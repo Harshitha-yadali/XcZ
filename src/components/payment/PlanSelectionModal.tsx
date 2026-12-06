@@ -221,7 +221,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-3 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 bg-black/70 flex items-center justify-center z-[60] p-3 sm:p-4 backdrop-blur-sm"
       onMouseDown={(e) => { if (packView && e.target === e.currentTarget && !isProcessing) onClose(); }}
     >
       <div className={`w-full max-w-md max-h-[95vh] overflow-y-auto rounded-2xl shadow-2xl ${
