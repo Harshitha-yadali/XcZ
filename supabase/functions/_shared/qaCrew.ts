@@ -4,7 +4,7 @@
 /** pg_cron jobs that must exist. */
 export const EXPECTED_CRONS = [
   'growth-crew', 'competitor-watch', 'site-health', 'ceo-crew', 'checkout-reminder-email',
-  'publish-instagram-posts', 'job-digest-every-8-hours', 'check-job-links', 'job-marketing-email', 'qa-crew',
+  'publish-instagram-posts', 'job-digest-every-8-hours', 'check-job-links', 'job-marketing-email', 'qa-crew', 'jobs-crew',
 ];
 /** Tables and functions the crews and the site read. */
 export const EXPECTED_OBJECTS = [
@@ -39,7 +39,7 @@ export function findBroken(s: QaState, now: Date): string[] {
       : `${e.n} scheduled calls failed with HTTP ${e.status} in 24h: ${e.body.slice(0, 100)}`);
   }
   if (s.instagram_stuck > 0) out.push(`${s.instagram_stuck} Instagram reels have waited over 6 hours to render: nothing is being posted.`);
-  const due: [string, number, string][] = [['daily', 26, 'Growth crew daily note'], ['competitors', 8 * 24 + 2, 'Competitor watch'], ['ceo', 8 * 24 + 2, 'CEO crew']];
+  const due: [string, number, string][] = [['daily', 26, 'Growth crew daily note'], ['competitors', 8 * 24 + 2, 'Competitor watch'], ['ceo', 8 * 24 + 2, 'CEO crew'], ['jobs', 26, 'Jobs crew']];
   for (const [mode, hours, name] of due) {
     if (age(s.last_reports[mode], t) > hours) out.push(`${name} has not reported in ${hours} hours: its run is failing or not scheduled.`);
   }

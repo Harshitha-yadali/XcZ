@@ -133,7 +133,7 @@ export function buildJobSummary(job: JobListing, opts: { autoApplyEnabled?: bool
   const qualification = text(job.qualification);
   const city = text(job.location_city);
   const mode = text(job.location_type);
-  const pay = formatPackage(job);
+  const pay = formatPackage(job) || text(job.salary_estimate);
   const { skills, fromDescription } = pickSkills(job);
 
   const facts: JobSummary['facts'] = [];

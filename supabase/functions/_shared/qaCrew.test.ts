@@ -7,7 +7,7 @@ const healthy: QaState = {
   missing_objects: [],
   http_errors: [],
   instagram_stuck: 0,
-  last_reports: { daily: '2026-12-05T03:30:00Z', competitors: '2026-12-01T03:45:00Z', ceo: '2026-12-01T05:00:00Z' },
+  last_reports: { daily: '2026-12-05T03:30:00Z', competitors: '2026-12-01T03:45:00Z', ceo: '2026-12-01T05:00:00Z', jobs: '2026-12-06T01:05:00Z' },
   funnel: { score_check_start: 10, score_check_done: 8, payment_start: 9, payment_success: 3 },
   workflows: [{ name: 'Instagram Reels', conclusion: 'success', url: 'u' }, { name: 'CI', conclusion: 'failure', url: 'u' }],
 };
