@@ -55,6 +55,7 @@ export const validateGuidedStep = (step: GuidedStep, r: ResumeData, userType: Us
   switch (step) {
     case 'profile':
       if (!filled(r.name)) return 'Please enter your full name.';
+      if (!filled(r.targetRole)) return 'Please enter the role you are applying for (for example, Java Developer).';
       if (!filled(r.email)) return 'Please enter your email address.';
       if (!EMAIL_RE.test(asText(r.email).trim())) return 'Please enter a valid email address (like name@example.com).';
       return null;
