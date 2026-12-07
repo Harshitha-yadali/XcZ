@@ -36,6 +36,25 @@ describe('resume export', () => {
     expect(body.indexOf('SKILLS')).toBeLessThan(body.indexOf('WORK EXPERIENCE'));
   });
 
+  it('orders sections per career stage and never drops the intro, education or achievements', () => {
+    const full: ResumeData = { ...resume, careerObjective: '', summary: 'Five years of backend work.',
+      projects: [{ title: 'Ledger', techStack: ['Go', 'Kafka'], bullets: ['Built it.'] }] };
+    const order = (type: 'student' | 'fresher' | 'experienced') => {
+      const body = strFromU8(unzipSync(buildResumeDocx(full, type))['word/document.xml']);
+      return ['SUMMARY', 'EDUCATION', 'SKILLS', 'EXPERIENCE', 'PROJECTS', 'ACHIEVEMENTS']
+        .map((h) => [h, body.indexOf(h)] as const)
+        .sort((a, b) => a[1] - b[1]).map(([h, i]) => (i < 0 ? `missing ${h}` : h));
+    };
+    // Student: academics, then projects before internships.
+    expect(order('student')).toEqual(['SUMMARY', 'EDUCATION', 'SKILLS', 'PROJECTS', 'EXPERIENCE', 'ACHIEVEMENTS']);
+    // Fresher: degree near the top, internships before projects.
+    expect(order('fresher')).toEqual(['SUMMARY', 'EDUCATION', 'SKILLS', 'EXPERIENCE', 'PROJECTS', 'ACHIEVEMENTS']);
+    // Experienced: work first, education still present.
+    expect(order('experienced')).toEqual(['SUMMARY', 'SKILLS', 'EXPERIENCE', 'PROJECTS', 'EDUCATION', 'ACHIEVEMENTS']);
+    // Project tech stack (ATS keywords) reaches the Word file.
+    expect(strFromU8(unzipSync(buildResumeDocx(full, 'fresher'))['word/document.xml'])).toContain('Go, Kafka');
+  });
+
   it('writes the interview pack as a Word file', () => {
     const body = strFromU8(unzipSync(buildInterviewPackDocx([{ question: 'Why <us>?', answer: '' }], 'Dear Team,\n\nHello.'))['word/document.xml']);
     expect(body).toContain('1. Why &lt;us&gt;?');

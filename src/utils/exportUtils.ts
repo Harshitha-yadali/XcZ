@@ -10,6 +10,7 @@ import { UserType } from '../types/resume';
 import { getCertificationDisplayParts } from './certificationFormatting';
 import { toPdfSafe } from './pdfText';
 import { buildResumeDocx, DOCX_MIME } from './resumeDocx';
+import { RESUME_SECTION_ORDER, getResumeIntro, type ResumeSection } from './sectionReorderUtils';
 
 // Professional PDF Layout Constants - Updated to meet specifications
 const createPDFConfig = (options: ExportOptions) => {
@@ -920,48 +921,28 @@ const renderResumePDF = async (sourceResume: ResumeData, userType: UserType = 'e
 
     drawContactInfo(state, resumeData, PDF_CONFIG);
 
-    if (userType === 'experienced' && resumeData.summary && resumeData.summary.trim() !== '') {
-      drawProfessionalSummary(state, resumeData.summary, PDF_CONFIG);
-    } else if ((userType === 'student' || userType === 'fresher') && resumeData.careerObjective && resumeData.careerObjective.trim() !== '') {
-      drawCareerObjective(state, resumeData.careerObjective, PDF_CONFIG);
-    }
-
     // Helper: draw section safely without breaking export
     const safeDraw = (label: string, fn: () => void) => {
       try { fn(); } catch (err) { console.error(`[PDF] Section failed: ${label}`, err); }
     };
 
-    // ATS-Compliant section order
-    if (userType === 'experienced') {
-        // ATS Order: Summary → Skills → Experience → Projects → Education
-        safeDraw('Skills', () => drawSkills(state, resumeData.skills, PDF_CONFIG));
-        safeDraw('WorkExperience', () => drawWorkExperience(state, resumeData.workExperience, userType, PDF_CONFIG));
-        safeDraw('Projects', () => drawProjects(state, resumeData.projects, PDF_CONFIG));
-        safeDraw('Education', () => drawEducation(state, resumeData.education, PDF_CONFIG));
-        safeDraw('Certifications', () => renderCertificationsForPDF(state, getEffectiveCertifications(resumeData), PDF_CONFIG));
-    } else if (userType === 'student') {
-        // ATS Order: Career Objective → Education → Skills → Projects → Experience
-        safeDraw('Education', () => drawEducation(state, resumeData.education, PDF_CONFIG));
-        safeDraw('Skills', () => drawSkills(state, resumeData.skills, PDF_CONFIG));
-        safeDraw('Projects', () => drawProjects(state, resumeData.projects, PDF_CONFIG));
-        safeDraw('WorkExperience', () => drawWorkExperience(state, resumeData.workExperience, userType, PDF_CONFIG));
-        safeDraw('Certifications', () => renderCertificationsForPDF(state, getEffectiveCertifications(resumeData), PDF_CONFIG));
-        safeDraw('Achievements', () => drawAchievementsAndExtras(state, resumeData, PDF_CONFIG));
-    } else { // Fresher
-        // ATS Order: Career Objective → Skills → Experience → Projects → Education
-        safeDraw('Skills', () => drawSkills(state, resumeData.skills, PDF_CONFIG));
-        safeDraw('WorkExperience', () => drawWorkExperience(state, resumeData.workExperience, userType, PDF_CONFIG));
-        safeDraw('Projects', () => drawProjects(state, resumeData.projects, PDF_CONFIG));
-        safeDraw('Education', () => drawEducation(state, resumeData.education, PDF_CONFIG));
-        safeDraw('Certifications', () => renderCertificationsForPDF(state, getEffectiveCertifications(resumeData), PDF_CONFIG));
-        safeDraw('Achievements', () => drawAchievementsAndExtras(state, resumeData, PDF_CONFIG));
-    }
-
-    if (resumeData.additionalSections && resumeData.additionalSections.length > 0) {
-      resumeData.additionalSections.forEach(section => {
-        drawAdditionalSection(state, section, PDF_CONFIG);
-      });
-    }
+    // Same order as the preview and the Word file (see RESUME_SECTION_ORDER).
+    const intro = getResumeIntro(resumeData, userType);
+    const drawers: Record<ResumeSection, () => void> = {
+      intro: () => {
+        if (!intro) return;
+        if (intro.title === 'Professional Summary') drawProfessionalSummary(state, intro.text, PDF_CONFIG);
+        else drawCareerObjective(state, intro.text, PDF_CONFIG);
+      },
+      education: () => drawEducation(state, resumeData.education, PDF_CONFIG),
+      skills: () => drawSkills(state, resumeData.skills, PDF_CONFIG),
+      workExperience: () => drawWorkExperience(state, resumeData.workExperience, userType, PDF_CONFIG),
+      projects: () => drawProjects(state, resumeData.projects, PDF_CONFIG),
+      certifications: () => renderCertificationsForPDF(state, getEffectiveCertifications(resumeData), PDF_CONFIG),
+      achievements: () => drawAchievementsAndExtras(state, resumeData, PDF_CONFIG),
+      additionalSections: () => (resumeData.additionalSections || []).forEach(section => drawAdditionalSection(state, section, PDF_CONFIG)),
+    };
+    (RESUME_SECTION_ORDER[userType] || RESUME_SECTION_ORDER.experienced).forEach(name => safeDraw(name, drawers[name]));
 
     const totalPages = state.currentPage;
     if (totalPages > 1) {

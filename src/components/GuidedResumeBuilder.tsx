@@ -1808,8 +1808,8 @@ const handleGenerateProjectBullets = async (
                 }`}
               >
                 <GraduationCap className={`w-8 h-8 mb-3 ${userType === 'student' ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-300'}`} />
-                <span className={`font-semibold text-lg mb-2 ${userType === 'student' ? 'text-green-600 dark:text-green-400' : 'text-gray-900 dark:text-gray-100'}`}>Student</span>
-                <span className={`text-sm text-gray-500 text-center dark:text-gray-300`}>Currently enrolled in a program</span>
+                <span className={`font-semibold text-lg mb-2 ${userType === 'student' ? 'text-green-600 dark:text-green-400' : 'text-gray-900 dark:text-gray-100'}`}>Student / Internship</span>
+                <span className={`text-sm text-gray-500 text-center dark:text-gray-300`}>Still studying, applying for internships</span>
               </button>
             </div>
           </div>

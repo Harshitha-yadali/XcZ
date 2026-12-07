@@ -5,6 +5,7 @@ import { ResumeData, UserType } from '../types/resume';
 import { ExportOptions, defaultExportOptions, layoutConfigs, pdfFontFamily, gradeLabel } from '../types/export';
 import { LiveResumePreviewControls } from './LiveResumePreviewControls';
 import { getCertificationDisplayParts } from '../utils/certificationFormatting';
+import { RESUME_SECTION_ORDER, getResumeIntro } from '../utils/sectionReorderUtils';
 
 
 // ---------- Helper Functions (replicated from exportUtils.ts for consistency) ----------
@@ -355,17 +356,8 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
     return String(value);
   };
 
-  const getSectionOrder = () => {
-    if (userType === 'experienced') {
-      return ['summary', 'skills', 'workExperience', 'projects', 'education', 'certifications', 'additionalSections'];
-    } else if (userType === 'student') {
-      return ['careerObjective', 'education', 'skills', 'projects', 'workExperience', 'certifications', 'achievementsAndExtras', 'additionalSections'];
-    } else {
-      return ['careerObjective', 'skills', 'workExperience', 'projects', 'education', 'certifications', 'achievementsAndExtras', 'additionalSections'];
-    }
-  };
-
-  const sectionOrder = getSectionOrder();
+  const sectionOrder = RESUME_SECTION_ORDER[userType] || RESUME_SECTION_ORDER.experienced;
+  const intro = getResumeIntro(resumeData, userType);
   const getEffectiveCerts = (data: any): any[] => {
     const primary = Array.isArray(data?.certifications) ? data.certifications : [];
     if (primary && primary.length > 0) return primary;
@@ -384,6 +376,16 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
   const renderSection = (sectionName: string) => {
     switch (sectionName) {
+      case 'intro':
+        if (!intro) return null;
+        return (
+          <div style={{ marginBottom: mmToPx(PDF_CONFIG.spacing.sectionSpacingAfter) }}>
+            <h2 style={sectionTitleStyle}>{intro.title}</h2>
+            <div style={sectionUnderlineStyle}></div>
+            <p style={{ ...bodyTextStyle, marginBottom: mmToPx(PDF_CONFIG.spacing.entrySpacing) }}>{intro.text}</p>
+          </div>
+        );
+
       case 'careerObjective':
         if (!String(resumeData.careerObjective || '').trim()) return null;
         return (
@@ -591,6 +593,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   // ❌ If no certifications, hide section completely
   
 
+      case 'achievements':
       case 'achievementsAndExtras':
         const hasAchievements = resumeData.achievements && resumeData.achievements.length > 0;
 
