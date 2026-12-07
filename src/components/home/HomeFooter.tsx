@@ -36,7 +36,7 @@ export const HomeFooter: React.FC = () => {
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-lg ring-1 ring-white/10">
               <img
-                src="https://res.cloudinary.com/dlkovvlud/image/upload/w_200,c_fill,ar_1:1,g_auto,r_max,b_rgb:262c35/v1751536902/a-modern-logo-design-featuring-primoboos_XhhkS8E_Q5iOwxbAXB4CqQ_HnpCsJn4S1yrhb826jmMDw_nmycqj.jpg"
+                src="/logo.svg"
                 alt="PrimoBoost AI"
                 className="w-full h-full object-cover"
               />

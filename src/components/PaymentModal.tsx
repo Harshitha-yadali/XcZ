@@ -144,7 +144,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
         currency: 'INR',
         name: 'PrimoJobs',
         description: 'Premium Question Access - 1 Hour',
-        image: '/favicon.ico', // Add your logo here
+        image: 'https://primoboostai.in/logo-512.png', // Add your logo here
         order_id: undefined, // We'll create this if needed
         handler: function (response: any) {
           console.log('Payment successful:', response);
