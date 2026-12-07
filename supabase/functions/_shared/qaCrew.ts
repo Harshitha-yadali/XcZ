@@ -41,7 +41,10 @@ export function findBroken(s: QaState, now: Date): string[] {
   if (s.instagram_stuck > 0) out.push(`${s.instagram_stuck} Instagram reels have waited over 6 hours to render: nothing is being posted.`);
   const due: [string, number, string][] = [['daily', 26, 'Growth crew daily note'], ['competitors', 8 * 24 + 2, 'Competitor watch'], ['ceo', 8 * 24 + 2, 'CEO crew'], ['jobs', 26, 'Jobs crew']];
   for (const [mode, hours, name] of due) {
-    if (age(s.last_reports[mode], t) > hours) out.push(`${name} has not reported in ${hours} hours: its run is failing or not scheduled.`);
+    // Never reported = not run yet (a new weekly crew waits for its first day); a missing schedule is caught above.
+    if (!s.last_reports[mode]) continue;
+    const h = age(s.last_reports[mode], t);
+    if (h > hours) out.push(`${name} last reported ${Math.round(h)} hours ago (expected within ${hours}): its run is failing or not scheduled.`);
   }
   const f = s.funnel;
   if ((f.score_check_start ?? 0) >= 5 && (f.score_check_done ?? 0) / f.score_check_start < 0.3) {
