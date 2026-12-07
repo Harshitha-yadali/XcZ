@@ -113,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-lg">
                 <img
-                  src="/logo.svg"
+                  src="https://res.cloudinary.com/dlkovvlud/image/upload/w_1000,c_fill,ar_1:1,g_auto,r_max,bo_5px_solid_red,b_rgb:262c35/v1751536902/a-modern-logo-design-featuring-primoboos_XhhkS8E_Q5iOwxbAXB4CqQ_HnpCsJn4S1yrhb826jmMDw_nmycqj.jpg"
                   alt="PrimoBoost AI Logo"
                   className="w-full h-full object-cover"
                 />
