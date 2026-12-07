@@ -1,6 +1,8 @@
 import { strToU8, zipSync } from 'fflate';
 import type { ResumeData, UserType } from '../types/resume';
 import { getCertificationDisplayParts } from './certificationFormatting';
+import { gradeLabel } from '../types/export';
+import { RESUME_SECTION_ORDER, getResumeIntro, type ResumeSection } from './sectionReorderUtils';
 
 // A plain single-column Word document: real headings and real bullets, no
 // tables, text boxes or headers, which applicant tracking systems skip.
@@ -50,37 +52,40 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
 /** The resume as a .docx file, in the same section order as the PDF. */
 export function buildResumeDocx(resume: ResumeData, userType: UserType = 'experienced'): Uint8Array {
-  const summary = userType === 'experienced'
-    ? section('Professional Summary', resume.summary?.trim() ? paragraph(run(resume.summary.trim())) : '')
-    : section('Career Objective', resume.careerObjective?.trim() ? paragraph(run(resume.careerObjective.trim())) : '');
+  const intro = getResumeIntro(resume, userType);
   const skills = section('Skills', (resume.skills || []).filter((group) => group.list?.length)
     .map((group) => paragraph(run(`${group.category}: `, true) + run(group.list.join(', ')))).join(''));
   const experience = section(userType === 'experienced' ? 'Professional Experience' : 'Work Experience', (resume.workExperience || [])
     .map((job) => entry(join([job.role, join([job.company, job.location], ', ')], ' | '), job.year) + bullets(job.bullets)).join(''));
   const projects = section('Projects', (resume.projects || []).filter((project) => project.title?.trim())
-    .map((project) => entry(project.title) + bullets(project.bullets)).join(''));
+    .map((project) => entry(project.title)
+      // The tech stack holds the keywords the ATS matches; the PDF prints it, so the Word file must too.
+      + (project.techStack?.length ? paragraph(run('Tech: ', true) + run(project.techStack.join(', '))) : '')
+      + bullets(project.bullets)).join(''));
   const education = section('Education', (resume.education || [])
     .map((item) => entry(item.degree, item.year)
       + paragraph(run(join([item.school, item.location], ', ')))
-      + (item.cgpa?.trim() ? paragraph(run(`CGPA: ${item.cgpa.trim()}`)) : '')).join(''));
+      + (item.cgpa?.trim() ? paragraph(run(`${gradeLabel(item.cgpa.trim())}: ${item.cgpa.trim()}`)) : '')).join(''));
   const certifications = section('Certifications', (resume.certifications || [])
     .map((item) => getCertificationDisplayParts(item as Parameters<typeof getCertificationDisplayParts>[0]))
     .filter((item) => item.title || item.description)
     .map((item) => paragraph(run(join([item.title, item.description], ': ')), 'ListBullet')).join(''));
-  const achievements = userType === 'experienced' ? '' : section('Achievements', bullets(resume.achievements));
-  const extras = (resume.additionalSections || []).map((item) => section(item.title || '', bullets(item.bullets))).join('');
+  const sections: Record<ResumeSection, string> = {
+    intro: intro ? section(intro.title, paragraph(run(intro.text))) : '',
+    education,
+    skills,
+    workExperience: experience,
+    projects,
+    certifications,
+    achievements: section('Achievements', bullets(resume.achievements)),
+    additionalSections: (resume.additionalSections || []).map((item) => section(item.title || '', bullets(item.bullets))).join(''),
+  };
 
   const body = [
     paragraph(run(resume.name.toUpperCase()), 'Title'),
     paragraph(run(join([resume.location, resume.phone, resume.email], ' | ')), 'Contact'),
     paragraph(run(join([plainUrl(resume.linkedin), plainUrl(resume.github)], ' | ')), 'Contact'),
-    summary,
-    ...(userType === 'student'
-      ? [education, skills, projects, experience]
-      : [skills, experience, projects, education]),
-    certifications,
-    achievements,
-    extras,
+    ...(RESUME_SECTION_ORDER[userType] || RESUME_SECTION_ORDER.experienced).map((name) => sections[name]),
   ].join('');
 
   return toDocx(body);

@@ -14,6 +14,32 @@ export interface ReorderInstruction {
   action: 'move_up' | 'move_down' | 'keep';
 }
 
+export type ResumeSection =
+  | 'intro' | 'education' | 'skills' | 'workExperience' | 'projects'
+  | 'certifications' | 'achievements' | 'additionalSections';
+
+/**
+ * The one section order the preview, the PDF and the Word file all follow.
+ * ATS parsers read any order; this order is for the recruiter's 6-second scan.
+ * - student (looking for an internship): academics first, projects are the main evidence.
+ * - fresher (graduate): degree/CGPA/year near the top (Indian campus and portal filters), then internships before projects.
+ * - experienced: work history leads, education moves down but is never dropped.
+ */
+export const RESUME_SECTION_ORDER: Record<UserType, ResumeSection[]> = {
+  student: ['intro', 'education', 'skills', 'projects', 'workExperience', 'certifications', 'achievements', 'additionalSections'],
+  fresher: ['intro', 'education', 'skills', 'workExperience', 'projects', 'certifications', 'achievements', 'additionalSections'],
+  experienced: ['intro', 'skills', 'workExperience', 'projects', 'education', 'certifications', 'achievements', 'additionalSections'],
+};
+
+/** Opening paragraph: experienced people get a summary, others an objective; fall back to whichever exists so it never vanishes. */
+export function getResumeIntro(resume: Pick<ResumeData, 'summary' | 'careerObjective'>, userType: UserType): { title: string; text: string } | null {
+  const summary = String(resume.summary || '').trim();
+  const objective = String(resume.careerObjective || '').trim();
+  const text = userType === 'experienced' ? summary || objective : objective || summary;
+  if (!text) return null;
+  return { title: text === summary ? 'Professional Summary' : 'Career Objective', text };
+}
+
 export const SECTION_ORDER_RULES: Record<UserType, SectionOrderRule[]> = {
   experienced: [
     { section: 'header', position: 1, required: true },

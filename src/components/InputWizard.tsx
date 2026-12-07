@@ -193,8 +193,8 @@ export const InputWizard: React.FC<InputWizardProps> = ({
               }`}>
                 <User className={`w-6 h-6 ${userType === 'student' ? 'text-emerald-400' : 'text-slate-400'}`} />
               </div>
-              <span className={`font-semibold mb-1 ${userType === 'student' ? 'text-emerald-400' : 'text-slate-200'}`}>Student</span>
-              <span className="text-xs text-slate-400 text-center">Currently pursuing degree</span>
+              <span className={`font-semibold mb-1 ${userType === 'student' ? 'text-emerald-400' : 'text-slate-200'}`}>Student / Internship</span>
+              <span className="text-xs text-slate-400 text-center">Still studying, applying for internships</span>
             </button>
 
             {/* Fresher Button */}

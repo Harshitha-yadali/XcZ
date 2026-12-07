@@ -358,7 +358,7 @@ ${targetRole ? `Target Role: "${targetRole}"` : 'No specific target role provide
 CONDITIONAL SECTION GENERATION: (Ensure these sections are generated based on user type)
 ${userType === 'experienced' ? `
 - Professional Summary: REQUIRED - Create a compelling 2-3 line summary
-- Education: MINIMAL or OMIT unless specifically required by job
+- Education: KEEP it, short (degree, college, year). Never omit it: recruiter filters check the degree. CGPA only if it is in the original resume
 - Focus heavily on work experience and achievements
 - Omit or minimize fresher-specific sections
 ` : userType === 'student' ? `
