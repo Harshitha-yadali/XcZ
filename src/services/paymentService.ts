@@ -324,7 +324,7 @@ class PaymentService {
     { id: 'jd_optimization_smart',             name: 'Smart Optimize',                    price: 49,  type: 'optimization',      quantity: 1, optimizationTier: 'smart' },    { id: 'jd_optimization_deep',              name: 'Deep Optimize',                     price: 99,  type: 'optimization',      quantity: 1, optimizationTier: 'deep' },
     { id: 'jd_optimization_single_purchase',   name: 'JD-Based Optimization (1 Use)',     price: 19,  type: 'optimization',      quantity: 1, optimizationTier: 'quick' },
     { id: 'resume_score_check_single_purchase',  name: 'Resume Score Check (1 Use)',      price: 9,   type: 'score_check',       quantity: 1 },
-    { id: 'guided_resume_build_single_purchase', name: 'Guided Resume Build (1 Use)',     price: 29,  type: 'guided_build',      quantity: 1 },
+    { id: 'guided_resume_build_single_purchase', name: 'Guided Resume Build (1 Use)',     price: 99,  type: 'guided_build',      quantity: 1 },
     { id: 'linkedin_messages_50_purchase',       name: 'LinkedIn Messages (50 Uses)',     price: 29,  type: 'linkedin_messages', quantity: 50 },
     // Auto Apply packs. Keep in step with supabase/functions/_shared/paymentCatalog.ts.
     { id: 'auto_apply_1',                        name: 'Auto Apply 1',                    price: 29,  type: 'auto_apply',        quantity: 1 },

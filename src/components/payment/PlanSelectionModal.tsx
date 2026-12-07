@@ -51,14 +51,14 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     switch (triggeredByFeatureId) {
       case 'guided-builder':
         return {
-          title: 'Get Guided Resume Build',
-          description: 'Purchase a single guided resume build session',
+          title: 'Get Your Role-Ready Resume',
+          description: 'AI writes your resume for the role you chose, ready to download as PDF and Word',
           icon: <PlusCircle className="w-5 h-5" />,
           addOnId: 'guided_resume_build_single_purchase',
           redirectPath: '/guided-builder',
-          price: 29, // New discounted price
-          mrp: 99, // Original price
-          discountPercentage: ((99 - 29) / 99 * 100).toFixed(0), // Calculate discount
+          price: 99, // Must match paymentCatalog.ts (server charges this)
+          mrp: 299, // Shown struck through
+          discountPercentage: ((299 - 99) / 299 * 100).toFixed(0),
         };
       case 'score-checker':
         return {

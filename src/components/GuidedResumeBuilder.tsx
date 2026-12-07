@@ -159,7 +159,6 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
 
   const [extractionResult, setExtractionResult] = useState<ExtractionResult>({ text: '', extraction_mode: 'TEXT', trimmed: false });
   const [jobDescription, setJobDescription] = useState('');
-  const [targetRole, setTargetRole] = useState('');
   const [userType, setUserType] = useState<UserType>(savedDraft.userType ?? 'fresher'); // Default to fresher
   // Step order depends on the career stage (freshers: education/projects/skills first).
   // getGuidedSteps returns module-level arrays, so this reference is stable.
@@ -172,6 +171,8 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
   const [autoScoreOnUpload, setAutoScoreOnUpload] = useState(true);
 
   const [optimizedResume, setOptimizedResume] = useState<ResumeData | null>(savedDraft.resume ?? createEmptyResume());
+  // The role the resume is built for. Kept on the draft so it survives a refresh.
+  const targetRole = optimizedResume?.targetRole?.trim() || '';
   const [parsedResumeData, setParsedResumeData] = useState<ResumeData | null>(null);
   const [pendingResumeData, setPendingResumeData] = useState<ResumeData | null>(null);
 
@@ -270,7 +271,6 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
     });
     setExtractionResult({ text: '', extraction_mode: 'TEXT', trimmed: false });
     setJobDescription('');
-    setTargetRole('');
     setUserType('fresher'); // Reset to default
     setBeforeScore(null);
     setAfterScore(null);
@@ -387,10 +387,10 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
     try {
       setIsOptimizing(true);
 
-      const optimizationCreditResult = await paymentService.useOptimization(user!.id);
-      if (!optimizationCreditResult.success) {
-        console.error('Failed to deduct optimization credit:', optimizationCreditResult.error);
-        alert('No optimization credits available. Please purchase a plan.');
+      const guidedCreditResult = await paymentService.useGuidedBuild(user!.id);
+      if (!guidedCreditResult.success) {
+        console.error('Failed to deduct guided build credit:', guidedCreditResult.error);
+        onShowPlanSelection('guided-builder');
         return;
       }
       await checkSubscriptionStatus();
@@ -400,14 +400,17 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
         reconstructResumeText(resumeData),
         jobDescription,
         userType,
-        userName,
-        userEmail,
-        userPhone,
-        userLinkedin,
-        userGithub,
+        // What the user typed in the builder wins over their account details.
+        resumeData.name?.trim() || userName,
+        undefined, // _logStart: without this slot every later argument shifted and the role never reached the AI
+        resumeData.email?.trim() || userEmail,
+        resumeData.phone?.trim() || userPhone,
+        resumeData.linkedin?.trim() || userLinkedin,
+        resumeData.github?.trim() || userGithub,
         undefined,
         undefined,
-        targetRole
+        targetRole,
+        resumeData.additionalSections
       );
       const beforeScoreData = generateBeforeScore(reconstructResumeText(resumeData));
       setBeforeScore(beforeScoreData);
@@ -425,7 +428,7 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
       setIsOptimizing(false);
       setIsCalculatingScore(false);
     }
-  }, [jobDescription, userType, userName, userEmail, userPhone, userLinkedin, userGithub, targetRole, user, checkSubscriptionStatus]); // Dependencies for memoized function
+  }, [jobDescription, userType, userName, userEmail, userPhone, userLinkedin, userGithub, targetRole, user, checkSubscriptionStatus, onShowPlanSelection]); // Dependencies for memoized function
 
   const handleInitialResumeProcessing = useCallback(async (resumeData: ResumeData, accessToken: string) => { // Memoize
     try {
@@ -511,12 +514,13 @@ const GuidedResumeBuilder: React.FC<ResumeOptimizerProps> = ({
         onShowAuth();
         return;
       }
-      if (!userSubscription || getOptimizationTierRemaining(userSubscription, 'quick') <= 0) {
-        // Re-fetch userSubscription here to ensure it's the absolute latest before checking credits
-        const latestUserSubscription = await paymentService.getUserSubscription(user.id);
-        if (!latestUserSubscription || getOptimizationTierRemaining(latestUserSubscription, 'quick') <= 0) {
-        onShowPlanSelection('optimizer');
-        return;
+      // One guided build = one paid credit (₹99 single purchase).
+      const guidedLeft = (s: typeof userSubscription) => (s?.guidedBuildsTotal ?? 0) - (s?.guidedBuildsUsed ?? 0);
+      if (guidedLeft(userSubscription) <= 0) {
+        // Re-fetch to be sure a just-finished payment is counted.
+        if (guidedLeft(await paymentService.getUserSubscription(user.id)) <= 0) {
+          onShowPlanSelection('guided-builder');
+          return;
         }
       }
       setIsOptimizing(true);
@@ -1833,6 +1837,19 @@ const handleGenerateProjectBullets = async (
                   className="input-base"
                   required
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300">Role you are applying for *</label>
+                <input
+                  type="text"
+                  name="targetRole"
+                  value={optimizedResume?.targetRole || ''}
+                  onChange={(e) => setOptimizedResume(prev => ({ ...prev!, targetRole: e.target.value }))}
+                  placeholder="e.g. Java Developer, Data Analyst, Business Analyst"
+                  className="input-base"
+                  required
+                />
+                <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">We write your summary, bullets and skills for this role.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300">Email *</label>

@@ -37,6 +37,8 @@ describe('validateGuidedStep', () => {
     const r = base();
     expect(validateGuidedStep('profile', r, 'fresher')).toMatch(/name/);
     r.name = 'Test Fresher';
+    expect(validateGuidedStep('profile', r, 'fresher')).toMatch(/role you are applying for/);
+    r.targetRole = 'Java Developer';
     r.email = 'not-an-email';
     expect(validateGuidedStep('profile', r, 'fresher')).toMatch(/valid email/);
     r.email = 'test.fresher@example.com';
