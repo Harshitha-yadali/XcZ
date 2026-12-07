@@ -34,8 +34,14 @@ describe('findBroken', () => {
   });
 
   it('spots late crew reports and broken tools', () => {
-    const broken = findBroken({ ...healthy, last_reports: {}, funnel: { score_check_start: 20, score_check_done: 1 } }, now).join('\n');
-    expect(broken).toMatch(/Growth crew daily note has not reported/);
+    const old = new Date(now.getTime() - 30 * 3600_000).toISOString();
+    const broken = findBroken({ ...healthy, last_reports: { ...healthy.last_reports, daily: old }, funnel: { score_check_start: 20, score_check_done: 1 } }, now).join('\n');
+    expect(broken).toMatch(/Growth crew daily note last reported 30 hours ago/);
     expect(broken).toMatch(/Score checker: 20 people started, only 1/);
+  });
+
+  it('does not flag a crew that has never reported yet', () => {
+    const broken = findBroken({ ...healthy, last_reports: { daily: healthy.last_reports.daily, jobs: healthy.last_reports.jobs } }, now).join('\n');
+    expect(broken).not.toMatch(/CEO crew|Competitor watch/);
   });
 });
