@@ -3,18 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { BubbleSelectionGame } from '../games/BubbleSelectionGame';
 import { BubbleSelectionResults } from '../games/BubbleSelectionResults';
+import { GameSignInCard } from '../games/GameSignInCard';
 
 type GamePhase = 'menu' | 'playing' | 'results';
 
-export const BubbleSelectionPage: React.FC = () => {
+export const BubbleSelectionPage: React.FC<{ onShowAuth?: () => void }> = ({ onShowAuth }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [gamePhase, setGamePhase] = useState<GamePhase>('playing');
   const [completedSessionId, setCompletedSessionId] = useState<string | null>(null);
 
   if (!user) {
-    navigate('/gaming');
-    return null;
+    return <GameSignInCard gameName="Bubble Selection" onShowAuth={onShowAuth} />;
   }
 
   const handleGameComplete = (sessionId: string) => {
