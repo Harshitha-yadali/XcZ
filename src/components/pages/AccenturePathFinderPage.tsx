@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { gamingService } from '../../services/gamingService';
 import { AccenturePathFinderGame } from '../games/AccenturePathFinderGame';
+import { GameSignInCard } from '../games/GameSignInCard';
 import { GameLevel, GamingCompany } from '../../types/gaming';
 import { Trophy, Clock, Target, ArrowRight } from 'lucide-react';
 
-export const AccenturePathFinderPage: React.FC = () => {
+export const AccenturePathFinderPage: React.FC<{ onShowAuth?: () => void }> = ({ onShowAuth }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [company, setCompany] = useState<GamingCompany | null>(null);
@@ -40,9 +41,8 @@ export const AccenturePathFinderPage: React.FC = () => {
     setSelectedLevel(level);
   };
 
-  const handleGameComplete = (score: number, time: number, moves: number, xpEarned: number) => {
-    alert(`Game Complete!\nScore: ${score}\nTime: ${time}s\nMoves: ${moves}\nXP Earned: ${xpEarned}`);
-    setSelectedLevel(null);
+  // The game shows its own "Level Complete" screen with the score; its Continue button calls handleGameExit.
+  const handleGameComplete = () => {
     loadGameData();
   };
 
@@ -51,25 +51,12 @@ export const AccenturePathFinderPage: React.FC = () => {
   };
 
   if (!user) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-cyan-900 flex items-center justify-center p-4">
-        <div className="bg-gray-800 rounded-xl p-8 max-w-md text-center">
-          <h2 className="text-2xl font-bold text-white mb-4">Sign In Required</h2>
-          <p className="text-gray-300 mb-6">Please sign in to play Path Finder.</p>
-          <button
-            onClick={() => navigate('/')}
-            className="px-6 py-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg font-semibold transition-colors"
-          >
-            Go to Home
-          </button>
-        </div>
-      </div>
-    );
+    return <GameSignInCard gameName="Path Finder" onShowAuth={onShowAuth} />;
   }
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-cyan-900 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-cyan-400 mx-auto mb-4"></div>
           <p className="text-gray-200">Loading game...</p>
@@ -90,10 +77,10 @@ export const AccenturePathFinderPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-cyan-900 p-4 md:p-8">
+    <div className="min-h-screen bg-slate-950 p-4 md:p-8">
       <div className="max-w-6xl mx-auto">
         <div className="mb-8 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 font-['Orbitron']">
+          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
             Accenture Path Finder
           </h1>
           <p className="text-gray-300 text-lg max-w-2xl mx-auto">

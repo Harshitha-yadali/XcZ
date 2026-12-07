@@ -179,7 +179,7 @@ export const GamingAptitudePage: React.FC<GamingAptitudePageProps> = ({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
-            <div className="bg-gradient-to-br from-orange-500 to-pink-600 rounded-2xl p-6 h-full">
+            <div className="bg-slate-900 border border-slate-800 hover:border-orange-400/60 transition-colors rounded-2xl p-6 h-full">
               <div className="flex flex-col h-full">
                 <div>
                   <div className="flex items-center gap-3 mb-4">
@@ -217,7 +217,7 @@ export const GamingAptitudePage: React.FC<GamingAptitudePageProps> = ({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
           >
-            <div className="bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl p-6 h-full">
+            <div className="bg-slate-900 border border-slate-800 hover:border-blue-400/60 transition-colors rounded-2xl p-6 h-full">
               <div className="flex flex-col h-full">
                 <div>
                   <div className="flex items-center gap-3 mb-4">
@@ -255,7 +255,7 @@ export const GamingAptitudePage: React.FC<GamingAptitudePageProps> = ({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
           >
-            <div className="bg-gradient-to-br from-indigo-500 to-cyan-600 rounded-2xl p-6 h-full">
+            <div className="bg-slate-900 border border-slate-800 hover:border-cyan-400/60 transition-colors rounded-2xl p-6 h-full">
               <div className="flex flex-col h-full">
                 <div>
                   <div className="flex items-center gap-3 mb-4">

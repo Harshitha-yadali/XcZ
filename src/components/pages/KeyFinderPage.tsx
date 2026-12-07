@@ -14,7 +14,7 @@ interface GameResults {
   moves: number;
 }
 
-export const KeyFinderPage: React.FC = () => {
+export const KeyFinderPage: React.FC<{ onShowAuth?: () => void }> = ({ onShowAuth }) => {
   const { user } = useAuth();
   const [gameMode, setGameMode] = useState<GameMode>('menu');
   const [selectedDifficulty, setSelectedDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
@@ -42,7 +42,7 @@ export const KeyFinderPage: React.FC = () => {
 
   const handleStartGame = () => {
     if (!user) {
-      alert('Please sign in to play the game');
+      onShowAuth?.();
       return;
     }
     setGameMode('playing');

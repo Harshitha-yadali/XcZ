@@ -632,12 +632,13 @@ const handleDiwaliCTAClick = useCallback(() => {
 
           <Route path="/my-webinars" element={<MyWebinarsPage />} />
           <Route path="/gaming" element={<GamingAptitudePage isAuthenticated={isAuthenticated} onShowAuth={handleShowAuth} />} />
-          <Route path="/gaming/:companyId" element={<CompanyGamePage onShowAuth={handleShowAuth} />} />
-          <Route path="/pathfinder" element={<AccenturePathFinderPage />} />
-          <Route path="/cognitive-pathfinder" element={<CognitivePathFinderPage />} />
-          <Route path="/key-finder" element={<KeyFinderPage />} />
-          <Route path="/bubble-selection" element={<BubbleSelectionPage />} />
-          <Route path="/spatial-reasoning" element={<SpatialReasoningDemoPage />} />
+          {/* Game pages turn on the dark theme the rest of the site forces, so their dark: styles apply. */}
+          <Route path="/gaming/:companyId" element={<div className="dark"><CompanyGamePage onShowAuth={handleShowAuth} /></div>} />
+          <Route path="/pathfinder" element={<div className="dark"><AccenturePathFinderPage onShowAuth={handleShowAuth} /></div>} />
+          <Route path="/cognitive-pathfinder" element={<div className="dark"><CognitivePathFinderPage /></div>} />
+          <Route path="/key-finder" element={<div className="dark"><KeyFinderPage onShowAuth={handleShowAuth} /></div>} />
+          <Route path="/bubble-selection" element={<div className="dark"><BubbleSelectionPage onShowAuth={handleShowAuth} /></div>} />
+          <Route path="/spatial-reasoning" element={<div className="dark"><SpatialReasoningDemoPage /></div>} />
           <Route path="/profile" element={<UserProfileManagement />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/test-email-digest" element={<AdminRoute><TestEmailDigest /></AdminRoute>} />

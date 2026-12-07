@@ -103,11 +103,11 @@ export const AccenturePathFinderGame: React.FC<Props> = ({ level, onGameComplete
   if (!grid) return <div className="p-6 text-center text-white">Generating puzzle…</div>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-cyan-900 p-4 md:p-8">
+    <div className="min-h-screen bg-slate-950 p-4 md:p-8">
       <div className="max-w-6xl mx-auto">
         <div className="mb-6 flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-white font-['Orbitron']">Accenture Path Finder</h1>
+            <h1 className="text-3xl md:text-4xl font-bold text-white">Accenture Path Finder</h1>
             <p className="text-gray-300 mt-1">Level {level.level_number} — {level.grid_size}×{level.grid_size}</p>
             {isPracticeMode && <p className="text-yellow-300 text-sm">Practice Mode — Unlimited time</p>}
           </div>
@@ -201,7 +201,8 @@ export const AccenturePathFinderGame: React.FC<Props> = ({ level, onGameComplete
               <div className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-8 max-w-md w-full text-center border-2 border-cyan-500">
                 <CheckCircle className="w-20 h-20 text-green-400 mx-auto mb-4"/>
                 <h2 className="text-3xl font-bold text-white mb-2">Level Complete!</h2>
-                <p className="text-gray-300 mb-6">Path completed in {game.totalMoves} moves.</p>
+                <p className="text-4xl font-bold text-emerald-400 mb-1">{game.currentScore}</p>
+                <p className="text-gray-300 mb-6">points · path completed in {game.totalMoves} moves</p>
                 <button onClick={onGameExit} className="w-full px-6 py-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg">Continue</button>
               </div>
             </motion.div>
