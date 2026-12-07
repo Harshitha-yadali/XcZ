@@ -6,7 +6,7 @@ export const RAZORPAY_CONFIG = {
   TEST_KEY_ID: import.meta.env.VITE_RAZORPAY_TEST_KEY_ID || '',
   CURRENCY: 'INR',
   COMPANY_NAME: 'PrimoJobs',
-  COMPANY_LOGO: '/favicon.ico',
+  COMPANY_LOGO: 'https://primoboostai.in/logo-512.png',
   THEME_COLOR: '#2563eb'
 };
 
