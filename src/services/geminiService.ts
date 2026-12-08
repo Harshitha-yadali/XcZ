@@ -326,7 +326,7 @@ KEYWORD FREQUENCY REQUIREMENTS:
 WORD COUNT REQUIREMENTS (STRICT):
 1. Professional Summary: 40-60 words
 2. Each bullet point: about 12-22 words, never padded
-3. Total resume target: 400-650 words
+3. Total resume target: 400-650 words (one page)${userType === 'experienced' ? '; if the work history spans 8 or more years, up to 900 words (two pages) so no role is dropped' : ''}
 4. DO NOT exceed these limits
 
 SKILLS REQUIREMENTS:

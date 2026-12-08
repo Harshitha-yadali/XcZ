@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { exportToPDFBlob, fitResumeToOnePage } from './exportUtils';
+import { exportToPDFBlob, fitResumeToOnePage, mayUseTwoPages } from './exportUtils';
 import { defaultExportOptions, gradeLabel } from '../types/export';
 import type { ResumeData } from '../types/resume';
 
@@ -36,6 +36,18 @@ describe('exportToPDFBlob', () => {
       reader.readAsText(blob);
     });
     expect((pdf.match(/\/Type \/Page[^s]/g) || []).length).toBe(1);
+  });
+});
+
+describe('mayUseTwoPages', () => {
+  const senior = (year: string): ResumeData => ({ ...resume(3), workExperience: resume(3).workExperience.map((job) => ({ ...job, year })) });
+  it('lets an experienced person with 8+ years run to two pages', () => {
+    expect(mayUseTwoPages(senior('2016 - 2019'), 'experienced')).toBe(true); // 3 jobs x 3 years = 9
+  });
+  it('keeps juniors, freshers and students to one page', () => {
+    expect(mayUseTwoPages(senior('2022 - 2023'), 'experienced')).toBe(false);
+    expect(mayUseTwoPages(senior('2016 - 2019'), 'fresher')).toBe(false);
+    expect(mayUseTwoPages(senior('2016 - 2019'), 'student')).toBe(false);
   });
 });
 

@@ -190,7 +190,7 @@ export function detectCandidateLevel(
 /**
  * Calculate total years of experience from work history
  */
-function calculateTotalExperience(workExperience: any[]): number {
+export function calculateTotalExperience(workExperience: any[]): number {
   let totalMonths = 0;
   
   for (const exp of workExperience) {
