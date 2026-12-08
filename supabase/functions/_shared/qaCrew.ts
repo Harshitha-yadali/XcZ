@@ -4,12 +4,12 @@
 /** pg_cron jobs that must exist. */
 export const EXPECTED_CRONS = [
   'growth-crew', 'competitor-watch', 'site-health', 'ceo-crew', 'checkout-reminder-email',
-  'publish-instagram-posts', 'job-digest-every-8-hours', 'check-job-links', 'job-marketing-email', 'qa-crew', 'jobs-crew',
+  'publish-instagram-posts', 'job-digest-every-8-hours', 'check-job-links', 'job-marketing-email', 'qa-crew', 'jobs-crew', 'sales-crew',
 ];
 /** Tables and functions the crews and the site read. */
 export const EXPECTED_OBJECTS = [
   'public.growth_reports', 'public.ai_usage', 'public.offers', 'public.support_tickets',
-  'public.active_offer()', 'public.growth_numbers(timestamptz,timestamptz)',
+  'public.active_offer()', 'public.growth_numbers(timestamptz,timestamptz)', 'public.sales_numbers(timestamptz,timestamptz)',
 ];
 /** GitHub workflows whose last run must not have failed (CI fails on old lint, so it is left out). */
 export const WATCHED_WORKFLOWS = ['Instagram Reels', 'Auto-fix site problem'];
@@ -39,7 +39,7 @@ export function findBroken(s: QaState, now: Date): string[] {
       : `${e.n} scheduled calls failed with HTTP ${e.status} in 24h: ${e.body.slice(0, 100)}`);
   }
   if (s.instagram_stuck > 0) out.push(`${s.instagram_stuck} Instagram reels have waited over 6 hours to render: nothing is being posted.`);
-  const due: [string, number, string][] = [['daily', 26, 'Growth crew daily note'], ['competitors', 8 * 24 + 2, 'Competitor watch'], ['ceo', 8 * 24 + 2, 'CEO crew'], ['jobs', 26, 'Jobs crew']];
+  const due: [string, number, string][] = [['daily', 26, 'Growth crew daily note'], ['competitors', 8 * 24 + 2, 'Competitor watch'], ['ceo', 8 * 24 + 2, 'CEO crew'], ['jobs', 26, 'Jobs crew'], ['sales', 26, 'Sales crew']];
   for (const [mode, hours, name] of due) {
     // Never reported = not run yet (a new weekly crew waits for its first day); a missing schedule is caught above.
     if (!s.last_reports[mode]) continue;
