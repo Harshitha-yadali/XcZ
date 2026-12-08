@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
       'claude-direct/smart', Deno.env.get('ANTHROPIC_API_KEY') || '', Deno.env.get('OPENROUTER_API_KEY') || '',
       facts, SALES_SYSTEM, 2000,
     );
-    const note = (r.body as any)?.choices?.[0]?.message?.content?.trim();
+    const note = (r.body as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content?.trim();
     if (r.status !== 200 || !note) throw new Error(`AI call failed (${r.status})`);
     const report = `${note}\n\n--- Numbers ---\n\n${facts}`;
     const title = `Daily sales note: ${plan.label}`;
