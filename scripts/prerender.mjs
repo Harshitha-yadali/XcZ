@@ -25,9 +25,11 @@ async function collectRoutes(server) {
   ]);
   const { TUTORIALS } = await server.ssrLoadModule('/src/data/tutorials.ts');
   const { APP_PAGES } = await server.ssrLoadModule('/src/seo/appPages.ts');
+  const { CONTENT_PAGES } = await server.ssrLoadModule('/src/entry-server.tsx');
 
   return [
     ...Object.keys(APP_PAGES),
+    ...CONTENT_PAGES,
     '/resume-for',
     ...RESUME_ROLES.map((r) => `/resume-for/${r.slug}`),
     '/resume-for-company',

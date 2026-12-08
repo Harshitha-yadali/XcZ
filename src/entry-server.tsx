@@ -12,6 +12,13 @@ import { SeoLandingPage } from './components/pages/seo/SeoLandingPage';
 import { SEO_LANDING_PAGES } from './data/seo/landingPages';
 import { Tutorials, TutorialPage } from './components/pages/Tutorials';
 import { BlogPostPage } from './components/pages/BlogPostPage';
+import { AboutUs } from './components/pages/AboutUs';
+import { Contact } from './components/pages/Contact';
+import { PrivacyPolicyPage } from './components/pages/PrivacyPolicyPage';
+import { TermsAndConditionsPage } from './components/pages/TermsAndConditionsPage';
+
+/** Static-content pages rendered in full so crawlers (AdSense review) see the real text. */
+export const CONTENT_PAGES = ['/about', '/contact', '/privacy-policy', '/terms-and-conditions'];
 import { Seo } from './seo/Seo';
 import { APP_PAGES, type AppPageSeo } from './seo/appPages';
 import type { BlogPostWithRelations } from './types/blog';
@@ -86,7 +93,11 @@ export function render(url: string, extras: RenderExtras = {}): ServerRenderResu
           {Object.entries(APP_PAGES).map(([path, page]) => (
             <Route key={path} path={path} element={<StaticAppPage path={path} page={page} blogPosts={extras.blogPosts} />} />
           ))}
-          <Route path="/blog/:slug" element={<BlogPostPage initialPost={extras.blogPost} showAds={false} />} />
+          <Route path="/about" element={<AboutUs />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms-and-conditions" element={<TermsAndConditionsPage />} />
+          <Route path="/blog/:slug"element={<BlogPostPage initialPost={extras.blogPost} showAds={false} />} />
         </Routes>
       </HelmetProvider>
     </StaticRouter>
