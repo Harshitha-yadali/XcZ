@@ -1579,6 +1579,7 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
                 setTargetRole={setTargetRole}
                 userType={userType}
                 setUserType={setUserType}
+                userTypeChosen={!!scoreHandoff?.candidateType}
                 handleOptimize={handleOptimize}
                 isAuthenticated={isAuthenticated}
                 onShowAuth={onShowAuth}

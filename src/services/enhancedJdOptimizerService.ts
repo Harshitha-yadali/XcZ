@@ -295,16 +295,16 @@ ${confirmedDetailsBlock(boost)}`
    * Detect user type based on resume content
    */
   private static detectUserType(resume: ResumeData): UserType {
-    const workExpCount = resume.workExperience?.length || 0;
-    const hasInternships = resume.workExperience?.some(exp => 
-      exp.role?.toLowerCase().includes('intern') || 
-      exp.company?.toLowerCase().includes('intern')
-    );
+    const isInternship = (exp: { role?: string; company?: string }) =>
+      exp.role?.toLowerCase().includes('intern') || exp.company?.toLowerCase().includes('intern');
+    // Internships are not jobs: a fresher with two internships is still a fresher.
+    const workExpCount = resume.workExperience?.filter(exp => !isInternship(exp)).length || 0;
+    const hasInternships = resume.workExperience?.some(isInternship);
     
     // Check for years of experience
     let totalYears = 0;
     resume.workExperience?.forEach(exp => {
-      if (exp.year) {
+      if (exp.year && !isInternship(exp)) {
         const yearMatch = exp.year.match(/(\d{4})/g);
         if (yearMatch && yearMatch.length >= 2) {
           totalYears += parseInt(yearMatch[1]) - parseInt(yearMatch[0]);

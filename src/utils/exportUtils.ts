@@ -11,6 +11,7 @@ import { getCertificationDisplayParts } from './certificationFormatting';
 import { toPdfSafe } from './pdfText';
 import { buildResumeDocx, DOCX_MIME } from './resumeDocx';
 import { RESUME_SECTION_ORDER, getResumeIntro, type ResumeSection } from './sectionReorderUtils';
+import { calculateTotalExperience } from '../services/resumeScoringFixes';
 
 // Professional PDF Layout Constants - Updated to meet specifications
 const createPDFConfig = (options: ExportOptions) => {
@@ -973,14 +974,18 @@ const renderResumePDF = async (sourceResume: ResumeData, userType: UserType = 'e
   }
 };
 
+/** Recruiters accept two pages from someone with 8+ years of work; squeezing them to one hides experience. */
+export const mayUseTwoPages = (resumeData: ResumeData, userType: UserType): boolean =>
+  userType === 'experienced' && calculateTotalExperience(resumeData.workExperience || []) >= 8;
+
 /**
- * A resume should be one page. When the chosen settings run over, shrink fonts and
+ * A resume should be one page (two for 8+ years of experience). When the chosen settings run over, shrink fonts and
  * spacing (down to a readable 9pt) until it fits; if even that runs over, keep the
  * original layout rather than a cramped two-page one.
  */
 const renderOnePagePDF = async (resumeData: ResumeData, userType: UserType, options: ExportOptions) => {
   const doc = await renderResumePDF(resumeData, userType, options);
-  if (doc.getNumberOfPages() <= 1) return doc;
+  if (doc.getNumberOfPages() <= 1 || mayUseTwoPages(resumeData, userType)) return doc;
   const fit = await fitResumeToOnePage(resumeData, userType, options);
   return fit.pages === 1 ? renderResumePDF(resumeData, userType, fit.options) : doc;
 };

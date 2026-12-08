@@ -43,6 +43,8 @@ interface InputWizardProps {
   onShowSubscriptionPlans?: (featureId?: string) => void;
   onShowSubscriptionPlansDirectly?: () => void; // Direct subscription plans (skip plan selection modal)
   onCreditCheckPassed?: () => void; // Callback when credits available - auto-trigger optimization
+  /** True when the level was already chosen (e.g. on the score checker). */
+  userTypeChosen?: boolean;
 }
 
 export const InputWizard: React.FC<InputWizardProps> = ({
@@ -65,9 +67,14 @@ export const InputWizard: React.FC<InputWizardProps> = ({
   onShowProfile,
   onParsedResume, // NEW: EdenAI parsed resume callback
   onShowSubscriptionPlans,
-  onCreditCheckPassed
+  onCreditCheckPassed,
+  userTypeChosen = false
 }) => {
   const [currentStep, setCurrentStep] = useState(0);
+  // No level is pre-selected: a wrong default gives an experienced person a fresher layout.
+  const [typePicked, setTypePicked] = useState(userTypeChosen);
+  const selected = typePicked ? userType : null;
+  const pickType = (type: UserType) => { setUserType(type); setTypePicked(true); };
 
   const steps = [
     {
@@ -178,58 +185,61 @@ export const InputWizard: React.FC<InputWizardProps> = ({
             <Building2 className="w-5 h-5 text-indigo-400" />
             Experience Level
           </h2>
+          {!typePicked && (
+            <p className="text-sm text-amber-300 mb-4">Pick one to continue. It decides the resume layout.</p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Student Button */}
             <button
-              onClick={() => setUserType('student')}
+              onClick={() => pickType('student')}
               className={`flex flex-col items-center justify-center p-5 rounded-xl border-2 transition-all cursor-pointer ${
-                userType === 'student'
+                selected === 'student'
                   ? 'border-emerald-500 bg-emerald-500/10 shadow-emerald-glow'
                   : 'border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800/50'
               }`}
             >
               <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 ${
-                userType === 'student' ? 'bg-emerald-500/20' : 'bg-slate-800'
+                selected === 'student' ? 'bg-emerald-500/20' : 'bg-slate-800'
               }`}>
-                <User className={`w-6 h-6 ${userType === 'student' ? 'text-emerald-400' : 'text-slate-400'}`} />
+                <User className={`w-6 h-6 ${selected === 'student' ? 'text-emerald-400' : 'text-slate-400'}`} />
               </div>
-              <span className={`font-semibold mb-1 ${userType === 'student' ? 'text-emerald-400' : 'text-slate-200'}`}>Student / Internship</span>
+              <span className={`font-semibold mb-1 ${selected === 'student' ? 'text-emerald-400' : 'text-slate-200'}`}>Student / Internship</span>
               <span className="text-xs text-slate-400 text-center">Still studying, applying for internships</span>
             </button>
 
             {/* Fresher Button */}
             <button
-              onClick={() => setUserType('fresher')}
+              onClick={() => pickType('fresher')}
               className={`flex flex-col items-center justify-center p-5 rounded-xl border-2 transition-all cursor-pointer ${
-                userType === 'fresher'
+                selected === 'fresher'
                   ? 'border-emerald-500 bg-emerald-500/10 shadow-emerald-glow'
                   : 'border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800/50'
               }`}
             >
               <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 ${
-                userType === 'fresher' ? 'bg-emerald-500/20' : 'bg-slate-800'
+                selected === 'fresher' ? 'bg-emerald-500/20' : 'bg-slate-800'
               }`}>
-                <User className={`w-6 h-6 ${userType === 'fresher' ? 'text-emerald-400' : 'text-slate-400'}`} />
+                <User className={`w-6 h-6 ${selected === 'fresher' ? 'text-emerald-400' : 'text-slate-400'}`} />
               </div>
-              <span className={`font-semibold mb-1 ${userType === 'fresher' ? 'text-emerald-400' : 'text-slate-200'}`}>Fresher</span>
+              <span className={`font-semibold mb-1 ${selected === 'fresher' ? 'text-emerald-400' : 'text-slate-200'}`}>Fresher</span>
               <span className="text-xs text-slate-400 text-center">Recent graduate</span>
             </button>
 
             {/* Experienced Button */}
             <button
-              onClick={() => setUserType('experienced')}
+              onClick={() => pickType('experienced')}
               className={`flex flex-col items-center justify-center p-5 rounded-xl border-2 transition-all cursor-pointer ${
-                userType === 'experienced'
+                selected === 'experienced'
                   ? 'border-emerald-500 bg-emerald-500/10 shadow-emerald-glow'
                   : 'border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800/50'
               }`}
             >
               <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 ${
-                userType === 'experienced' ? 'bg-emerald-500/20' : 'bg-slate-800'
+                selected === 'experienced' ? 'bg-emerald-500/20' : 'bg-slate-800'
               }`}>
-                <Briefcase className={`w-6 h-6 ${userType === 'experienced' ? 'text-emerald-400' : 'text-slate-400'}`} />
+                <Briefcase className={`w-6 h-6 ${selected === 'experienced' ? 'text-emerald-400' : 'text-slate-400'}`} />
               </div>
-              <span className={`font-semibold mb-1 ${userType === 'experienced' ? 'text-emerald-400' : 'text-slate-200'}`}>Experienced</span>
+              <span className={`font-semibold mb-1 ${selected === 'experienced' ? 'text-emerald-400' : 'text-slate-200'}`}>Experienced</span>
               <span className="text-xs text-slate-400 text-center">1+ years experience</span>
             </button>
           </div>
@@ -243,7 +253,7 @@ export const InputWizard: React.FC<InputWizardProps> = ({
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-400">•</span>
-                <span><strong className="text-slate-300">Fresher:</strong> Emphasizes Skills and Projects before Education</span>
+                <span><strong className="text-slate-300">Fresher:</strong> Education and Skills first, then Internships and Projects</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-400">•</span>
@@ -253,7 +263,7 @@ export const InputWizard: React.FC<InputWizardProps> = ({
           </div>
         </div>
       ),
-      isValid: true
+      isValid: typePicked
     },
     {
       id: 'optimize',
