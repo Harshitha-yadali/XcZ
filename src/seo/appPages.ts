@@ -73,20 +73,6 @@ export const APP_PAGES: Record<string, AppPageSeo> = {
     intro: 'Upload your LinkedIn profile PDF to get a free score, the fixes that matter and a sample headline. The full rewrite uses 1 Quick credit.',
     links: TOOLS,
   },
-  '/about': {
-    title: 'About Us',
-    description: 'Learn about PrimoBoost AI — the AI-powered resume optimization platform used by 30,000+ job seekers in India to prepare stronger applications.',
-    h1: 'About PrimoBoost AI',
-    intro: 'PrimoBoost AI helps job seekers in India, mostly freshers, get shortlisted: ATS resume checks, resumes tailored to each job, daily job listings and Auto Apply.',
-    links: TOOLS,
-  },
-  '/contact': {
-    title: 'Contact Us',
-    description: "Get in touch with the PrimoBoost AI team. We're here to help with resume optimization, ATS scoring, and career growth.",
-    h1: 'Contact PrimoBoost AI',
-    intro: 'Questions about your resume, a payment or Auto Apply? Write to the PrimoBoost AI team and we will get back to you.',
-    links: TOOLS,
-  },
   '/careers': {
     title: 'Careers - Company-Wise Job Openings & Practice',
     description: 'Explore company-wise career opportunities and practice for specific company interviews. Browse jobs from top companies with domain-specific preparation resources.',
