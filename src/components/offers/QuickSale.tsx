@@ -3,10 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { BadgePercent } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_NAME, saleEndsAt, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
+import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_NAME, saleEndsAt, saleUsualPrice } from '../../../supabase/functions/_shared/paymentCatalog';
 
 export { SALE_NAME };
 const ROTATING_OFFERS = [
+  { id: 'jd_optimization_smart_1_sale', name: 'Smart Optimize' },
+  { id: 'jd_optimization_deep_1_sale', name: 'Deep Optimize' },
   { id: 'jd_optimization_quick_5_sale', name: 'Quick Scans' },
   { id: 'jd_optimization_smart_10_sale', name: 'Smart Optimizes' },
   { id: 'jd_optimization_deep_10_sale', name: 'Deep Optimizes' },
@@ -127,7 +129,7 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
   const live = ROTATING_OFFERS.filter((o) => QUICK_SALE_ADDON_IDS.includes(o.id));
   const offer = live[slot % Math.max(1, live.length)];
   const pack = findPaymentAddOn(offer?.id);
-  const usual = (pack?.quantity ?? 0) * (TIER_LIST_PRICE[pack?.optimizationTier ?? 'quick'] ?? 0);
+  const usual = saleUsualPrice(pack);
   const sale = pack?.price ?? 0;
   if (!t || !offer || !usual || !sale) return null;
   const off = Math.round(((usual - sale) / usual) * 100);

@@ -328,6 +328,9 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   { id: 'jd_optimization_smart_10_sale', name: 'Smart 10 (sale)', price: 249, type: 'optimization', quantity: 10, optimizationTier: 'smart' },
   { id: 'jd_optimization_deep_5_sale', name: 'Deep 5 (sale)', price: 249, type: 'optimization', quantity: 5, optimizationTier: 'deep' },
   { id: 'jd_optimization_deep_10_sale', name: 'Deep 10 (sale)', price: 449, type: 'optimization', quantity: 10, optimizationTier: 'deep' },
+  // Single-resume Claude Sale (expiring Anthropic credits pay the AI cost); price set by the live offer.
+  { id: 'jd_optimization_smart_1_sale', name: 'Smart Optimize (sale)', price: 19, type: 'optimization', quantity: 1, optimizationTier: 'smart' },
+  { id: 'jd_optimization_deep_1_sale', name: 'Deep Optimize (sale)', price: 49, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
   { id: 'jd_optimization_smart_5', name: 'Smart 5', price: 239, type: 'optimization', quantity: 5, optimizationTier: 'smart' },
   { id: 'jd_optimization_smart_10', name: 'Smart 10', price: 469, type: 'optimization', quantity: 10, optimizationTier: 'smart' },
   { id: 'jd_optimization_smart_25', name: 'Smart 25', price: 999, type: 'optimization', quantity: 25, optimizationTier: 'smart' },
@@ -374,7 +377,17 @@ export const ALL_SALE_ADDON_IDS = [
   'jd_optimization_smart_10_sale',
   'jd_optimization_deep_5_sale',
   'jd_optimization_deep_10_sale',
+  'jd_optimization_smart_1_sale',
+  'jd_optimization_deep_1_sale',
 ];
+
+/** What a sale item usually costs: the real single price for one resume, else list price × size. */
+export const saleUsualPrice = (addOn?: PaymentAddOnConfig): number => {
+  if (!addOn) return 0;
+  const tier = addOn.optimizationTier ?? 'quick';
+  if (addOn.quantity === 1) return findPaymentAddOn(`jd_optimization_${tier}`)?.price ?? 0;
+  return addOn.quantity * (TIER_LIST_PRICE[tier] ?? 0);
+};
 
 export interface LiveOffer { name: string; ends_at: string; prices: Record<string, number> }
 
@@ -383,14 +396,15 @@ export const QUICK_SALE_ENDS_ISO = '2026-12-11T23:59:59+05:30';
 const DEFAULT_SALE: LiveOffer = {
   name: 'Placement Season Sale',
   ends_at: QUICK_SALE_ENDS_ISO,
-  prices: Object.fromEntries(ALL_SALE_ADDON_IDS.map((id) => [id, findPaymentAddOn(id)!.price])),
+  // Packs only: single-resume sale items appear only when a live offer prices them.
+  prices: Object.fromEntries(ALL_SALE_ADDON_IDS.filter((id) => !id.endsWith('_1_sale')).map((id) => [id, findPaymentAddOn(id)!.price])),
 };
 
 // Live bindings: importers always read the current offer.
 export let SALE_NAME = DEFAULT_SALE.name;
 export let SALE_END_LABEL = '11 Dec';
 export let SALE_PRICES_UP_LABEL = '12 Dec';
-export let QUICK_SALE_ADDON_IDS = [...ALL_SALE_ADDON_IDS];
+export let QUICK_SALE_ADDON_IDS = Object.keys(DEFAULT_SALE.prices);
 let saleEndsMs = Date.parse(QUICK_SALE_ENDS_ISO);
 export const saleEndsAt = () => saleEndsMs;
 export const isQuickSaleOn = (now: Date = new Date()) => now.getTime() <= saleEndsMs;
