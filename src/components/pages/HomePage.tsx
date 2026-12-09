@@ -45,6 +45,7 @@ import {
 import { authService } from '../../services/authService';
 import { Seo } from '../../seo/Seo';
 import { trackOnce } from '../../services/funnel';
+import { FREE_CHECK_LINE } from '../../constants/pricingCopy';
 
 interface HomePageProps {
   isAuthenticated: boolean;
@@ -892,24 +893,27 @@ export const HomePage: React.FC<HomePageProps> = ({
             <motion.div variants={reveal} transition={{ duration: 0.55 }} className="mt-8 flex flex-col gap-3 sm:flex-row">
               <motion.button
                 type="button"
-                onClick={() => navigate('/jobs')}
+                onClick={() => navigate('/score-checker')}
                 whileHover={{ y: -2, scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 className="group inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-[0_16px_45px_rgba(52,211,153,0.22)] transition hover:brightness-110 sm:text-base"
               >
-                <Zap className="h-4 w-4" />
-                Find Jobs &amp; Auto Apply
+                <Gauge className="h-4 w-4" />
+                Check my resume
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </motion.button>
               <button
                 type="button"
-                onClick={() => navigate('/score-checker')}
+                onClick={() => navigate('/jobs')}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-6 py-3.5 text-sm font-semibold text-slate-200 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/[0.07] sm:text-base"
               >
-                <Gauge className="h-4 w-4 text-emerald-300" />
-                Check my resume score free
+                <Zap className="h-4 w-4 text-emerald-300" />
+                Browse jobs
               </button>
             </motion.div>
+            <motion.p variants={reveal} transition={{ duration: 0.55 }} className="mt-3 text-sm text-slate-400">
+              {FREE_CHECK_LINE}
+            </motion.p>
 
             <motion.div variants={reveal} transition={{ duration: 0.55 }} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
               {['New jobs added daily', 'Resume tailored to every job', 'Apply in one click'].map((item) => (
@@ -1111,7 +1115,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               onClick={() => navigate('/score-checker')}
               className="group inline-flex items-center gap-2 text-sm font-semibold text-emerald-200 transition hover:text-white"
             >
-              Check my resume score free <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              Check my resume <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </button>
           </div>
         </div>
@@ -1195,7 +1199,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               {
                 name: 'ATS Check',
                 price: 'Free',
-                note: 'First check free, then ₹9 per check',
+                note: FREE_CHECK_LINE,
                 features: ['Resume-to-JD score', 'ATS issue summary', 'Missing keyword signals', 'Clear next steps'],
                 cta: 'Check My Resume',
                 action: () => navigate('/score-checker'),

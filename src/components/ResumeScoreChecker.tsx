@@ -24,6 +24,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Seo } from '../seo/Seo';
 import { track, trackOnce } from '../services/funnel';
+import { FREE_CHECK_LINE } from '../constants/pricingCopy';
 import type { PremiumScoreResult } from '../services/premiumScoreEngine';
 import { PremiumResultsDashboard } from './score/PremiumResultsDashboard';
 
@@ -1005,7 +1006,7 @@ if (hasScoreCheckCredits) {
                   <p className="mt-2 text-center text-xs text-slate-500">
                     {isAuthenticated && missingInputs.length > 0
                       ? `Add ${missingInputs.join(', ')} to continue.`
-                      : 'Your first check is free. After that, ₹9 per check.'}
+                      : FREE_CHECK_LINE}
                   </p>
                 </div>
               </motion.section>
