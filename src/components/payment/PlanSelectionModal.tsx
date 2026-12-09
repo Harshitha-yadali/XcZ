@@ -1,6 +1,6 @@
 // src/components/payment/PlanSelectionModal.tsx
 import React, { useState } from 'react';
-import { isQuickSaleOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_PRICES_UP_LABEL, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
+import { isQuickSaleOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_PRICES_UP_LABEL, saleUsualPrice } from '../../../supabase/functions/_shared/paymentCatalog';
 import { ResumeScanDemo, SALE_NAME, SaleTimer } from '../offers/QuickSale';
 import { motion, useReducedMotion } from 'framer-motion';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
@@ -138,7 +138,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const packs = isOffers ? allPacks.filter(p => p.optimizationTier === shownTier) : allPacks;
   const TIER_TAB = { quick: { name: 'Quick', note: 'Fast keyword match · aims 80+' }, smart: { name: 'Smart', note: 'AI rewrite · aims 85+' }, deep: { name: 'Deep', note: 'Best AI, deepest rewrite · aims 90+' } } as const;
   // Sale rows show the tier's list price per resume struck through, so the total saving is visible.
-  const regularPrice = (id: string) => { const a = paymentService.getAddOnById(id); return ((a?.quantity ?? 0) * (TIER_LIST_PRICE[a?.optimizationTier ?? 'quick'] ?? 0)) || undefined; };
+  const regularPrice = (id: string) => saleUsualPrice(paymentService.getAddOnById(id)) || undefined;
   const offPercent = (was: number, now: number) => Math.round(((was - now) / was) * 100);
   const bestOff = Math.max(0, ...QUICK_SALE_ADDON_IDS.map((id) => {
     const was = regularPrice(id);

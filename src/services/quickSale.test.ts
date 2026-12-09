@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS } from '../../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS, saleUsualPrice } from '../../supabase/functions/_shared/paymentCatalog';
 
 // Lowest sale price per resume we accept: above the AI cost once the Anthropic credits run out.
 const FLOOR_PER_RESUME: Record<string, number> = { quick: 5, smart: 20, deep: 40 };
@@ -38,5 +38,22 @@ describe('Placement Season Sale', () => {
 
   it('no longer sells the removed first-time Smart offer', () => {
     expect(findPaymentAddOn('jd_optimization_smart_first')).toBeUndefined();
+  });
+});
+
+describe('Claude Sale (single resume)', () => {
+  it('is off unless a live offer prices it', () => {
+    expect(QUICK_SALE_ADDON_IDS).not.toContain('jd_optimization_smart_1_sale');
+  });
+
+  it('replaces the bulk packs and strikes the real single price', () => {
+    applyLiveOffer({ name: 'Claude Sale', ends_at: '2026-12-10T23:59:59+05:30', prices: { jd_optimization_smart_1_sale: 19, jd_optimization_deep_1_sale: 9 } });
+    expect(QUICK_SALE_ADDON_IDS).toEqual(['jd_optimization_smart_1_sale', 'jd_optimization_deep_1_sale']);
+    expect(findPaymentAddOn('jd_optimization_deep_1_sale')!.price).toBe(9);
+    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_1_sale'))).toBe(49);
+    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_deep_1_sale'))).toBe(99);
+    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_10_sale'))).toBe(990);
+    expect(isQuickSaleOn(new Date('2026-12-11T00:00:00+05:30'))).toBe(false);
+    applyLiveOffer(null);
   });
 });
