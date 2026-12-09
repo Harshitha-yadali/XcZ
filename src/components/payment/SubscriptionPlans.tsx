@@ -20,6 +20,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { paymentService } from '../../services/paymentService';
+import { FREE_CHECK_LINE } from '../../constants/pricingCopy';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
 import type { OptimizationCreditTier } from '../../types/payment';
@@ -347,6 +348,7 @@ export const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
             Choose Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Success Plan</span>
           </h1>
           <p className="text-slate-400 text-sm">Select a category, then pick the plan that fits your needs</p>
+          <p className="mt-1 text-emerald-300/90 text-sm">{FREE_CHECK_LINE}</p>
         </div>
 
         {/* Category Selector - Horizontal scroll on mobile, grid on desktop */}

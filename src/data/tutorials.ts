@@ -24,7 +24,7 @@ export const TUTORIALS: Tutorial[] = [
     minutes: 3,
     forWho: 'Anyone who wants to know if their resume will pass a company\'s ATS software for a specific job.',
     steps: [
-      { title: 'Open the Resume Score Checker', text: 'Use the home page button "Check my resume score free", or open Score Checker from the menu. Sign in so your free check is saved to your account.' },
+      { title: 'Open the Resume Score Checker', text: 'Use the home page button "Check my resume", or open Score Checker from the menu. Sign in so your free check is saved to your account.' },
       { title: 'Upload your resume', text: 'Upload a PDF or Word (DOCX) file. A text-based PDF works best. A scanned photo of a resume is hard for ATS software to read, so it will score low with real companies too.' },
       { title: 'Paste the job description', text: 'Copy the full job post: responsibilities, requirements and skills, not just the title. The score shows how well your resume matches this job. Your experience level is detected from the job description; change it if it is wrong.' },
       { title: 'Run the check', text: 'Your first check is free, once per account. After that, each check costs ₹9. It takes under a minute.' },

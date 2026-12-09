@@ -35,7 +35,7 @@ export const APP_PAGES: Record<string, AppPageSeo> = {
     title: 'ATS Resume Score Checker - Resume Analysis & ATS Compatibility Test',
     description: 'Check your resume ATS score against 30 deterministic, evidence-backed checks. Get detailed keyword analysis, formatting validation, and actionable improvement suggestions.',
     h1: 'Check your resume ATS score against a job',
-    intro: 'Upload your resume and a job description. You get an ATS score, the missing keywords, formatting problems and what to fix first. Your first check is free, then ₹9 per check.',
+    intro: 'Upload your resume and a job description. You get an ATS score, the missing keywords, formatting problems and what to fix first. Your first resume check is free. After that, ₹9 per check.',
     links: TOOLS,
   },
   '/jobs': {
@@ -47,9 +47,9 @@ export const APP_PAGES: Record<string, AppPageSeo> = {
   },
   '/pricing': {
     title: 'Pricing - ATS Score Check, Resume Optimizer & Auto Apply',
-    description: 'Resume score check ₹9, JD resume optimization from ₹19, Auto Apply ₹29 per job. Pay per use or buy packs for a lower price per use.',
+    description: 'First resume check free, then ₹9 per check. JD resume optimization from ₹19, Auto Apply ₹29 per job. Pay per use or buy packs for a lower price per use.',
     h1: 'PrimoBoost AI pricing',
-    intro: 'Your first resume score check is free, then ₹9 per check. JD resume optimization: Quick ₹19, Smart ₹49, Deep ₹99 per job. Auto Apply: ₹29 for 1 job, ₹129 for 5, ₹239 for 10, ₹549 for 25. Smart Apply uses one Quick credit. Mock interviews are free.',
+    intro: 'Your first resume check is free. After that, ₹9 per check. JD resume optimization: Quick ₹19, Smart ₹49, Deep ₹99 per job. Auto Apply: ₹29 for 1 job, ₹129 for 5, ₹239 for 10, ₹549 for 25. Smart Apply uses one Quick credit. Mock interviews are free.',
     links: TOOLS,
   },
   '/blog': {
