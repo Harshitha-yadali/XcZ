@@ -328,9 +328,6 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   { id: 'jd_optimization_smart_10_sale', name: 'Smart 10 (sale)', price: 249, type: 'optimization', quantity: 10, optimizationTier: 'smart' },
   { id: 'jd_optimization_deep_5_sale', name: 'Deep 5 (sale)', price: 249, type: 'optimization', quantity: 5, optimizationTier: 'deep' },
   { id: 'jd_optimization_deep_10_sale', name: 'Deep 10 (sale)', price: 449, type: 'optimization', quantity: 10, optimizationTier: 'deep' },
-  // Single-resume Claude Sale (expiring Anthropic credits pay the AI cost); price set by the live offer.
-  { id: 'jd_optimization_smart_1_sale', name: 'Smart Optimize (sale)', price: 19, type: 'optimization', quantity: 1, optimizationTier: 'smart' },
-  { id: 'jd_optimization_deep_1_sale', name: 'Deep Optimize (sale)', price: 49, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
   { id: 'jd_optimization_smart_5', name: 'Smart 5', price: 239, type: 'optimization', quantity: 5, optimizationTier: 'smart' },
   { id: 'jd_optimization_smart_10', name: 'Smart 10', price: 469, type: 'optimization', quantity: 10, optimizationTier: 'smart' },
   { id: 'jd_optimization_smart_25', name: 'Smart 25', price: 999, type: 'optimization', quantity: 25, optimizationTier: 'smart' },
@@ -352,6 +349,10 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   { id: 'auto_apply_5', name: 'Auto Apply 5', price: 129, type: 'auto_apply', quantity: 5 },
   { id: 'auto_apply_10', name: 'Auto Apply 10', price: 239, type: 'auto_apply', quantity: 10 },
   { id: 'auto_apply_25', name: 'Auto Apply 25', price: 549, type: 'auto_apply', quantity: 25 },
+  // Single-resume Claude Sale (expiring Anthropic credits pay the AI cost); price set by the live offer.
+  // Last, so price-based lookups (checkout reminder) find the regular product first.
+  { id: 'jd_optimization_smart_1_sale', name: 'Smart Optimize (sale)', price: 19, type: 'optimization', quantity: 1, optimizationTier: 'smart' },
+  { id: 'jd_optimization_deep_1_sale', name: 'Deep Optimize (sale)', price: 49, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
 ];
 
 export const findSubscriptionPlan = (planId?: string | null): PaymentPlanConfig | undefined =>
