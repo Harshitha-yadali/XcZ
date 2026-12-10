@@ -100,6 +100,25 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // Single-resume sale items are a first-purchase offer: one per account that has never paid.
+    // ponytail: two checkouts opened side by side can both be paid; add a unique index if that is abused.
+    const firstOnly = Object.entries(selectedAddOns || {}).filter(([id]) => ALL_SALE_ADDON_IDS.includes(id) && id.endsWith('_1_sale'));
+    if (firstOnly.length > 0) {
+      const { count: paidCount, error: paidError } = await supabase
+        .from('payment_transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('status', 'success')
+        .gt('final_amount', 0);
+      if (paidError) throw new Error('Could not check this offer. Please try again.');
+      if ((paidCount ?? 0) > 0 || firstOnly.reduce((n, [, qty]) => n + Number(qty), 0) > 1) {
+        return new Response(
+          JSON.stringify({ error: 'This offer is for your first resume only. Refresh the page to see the regular price.' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 },
+        );
+      }
+    }
+
     const resolvedAddOnsTotal = calculateSelectedAddOnsTotal(selectedAddOns);
 
     let originalPrice = 0;

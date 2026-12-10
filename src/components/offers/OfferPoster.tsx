@@ -1,9 +1,9 @@
 // Animated one-day-offer poster shown when someone opens the site. Only appears while a live
-// offer prices both single-resume items; prices open the pay popup, the main button the optimizer.
+// offer prices a single-resume item; prices open the pay popup, the main button the optimizer.
 import React, { useEffect, useRef } from 'react';
 import { ArrowRight, ClipboardList, FileCheck2, FileUp, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { singleSaleAddOn, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
+import { saleUsualPrice, singleSaleAddOn } from '../../../supabase/functions/_shared/paymentCatalog';
 import { useSaleCountdown } from './QuickSale';
 import photo from '../../assets/offer-poster.webp';
 
@@ -14,10 +14,13 @@ const STEPS = [
 ];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** The two poster prices from the live offer, or null when either is not on sale. */
+/** The single-resume prices in the live offer, struck against the real single price; null when there are none. */
 export function posterPrices() {
-  const prices = (['smart', 'deep'] as const).map((tier) => ({ tier, was: TIER_LIST_PRICE[tier], now: singleSaleAddOn(tier)?.price ?? 0 }));
-  return prices.every((p) => p.now > 0) ? prices : null;
+  const prices = (['smart', 'deep'] as const).flatMap((tier) => {
+    const item = singleSaleAddOn(tier);
+    return item ? [{ tier, was: saleUsualPrice(item), now: item.price }] : [];
+  });
+  return prices.length ? prices : null;
 }
 
 export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' | 'deep') => void; onStart: () => void }> = ({ onClose, onBuy, onStart }) => {
@@ -124,14 +127,14 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
             ))}
           </ol>
 
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <div className={`mt-3 grid ${prices.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5`}>
             {prices.map(({ tier, was, now }, i) => (
               <motion.button
                 key={tier}
                 type="button"
                 onClick={() => onBuy(tier)}
                 {...rise(1.1 + i * 0.12)}
-                aria-label={`${tier === 'smart' ? 'Smart' : 'Deep'}, one resume: ₹${now}, list price ₹${was}`}
+                aria-label={`${tier === 'smart' ? 'Smart' : 'Deep'}, one resume: ₹${now}, usual price ₹${was}`}
                 className="rounded-2xl border border-amber-400/60 bg-slate-900 px-2 py-2.5 text-center hover:bg-slate-800"
               >
                 <span className="block text-sm font-bold uppercase tracking-wide">{tier}</span>
@@ -153,7 +156,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
                 >
                   ₹{now}
                 </motion.span>
-                <span className="mt-1 block text-[11px] text-slate-300">for 1 resume</span>
+                <span className="mt-1 block text-[11px] text-slate-300">{prices.length === 1 ? 'for your first resume' : 'for 1 resume'}</span>
               </motion.button>
             ))}
           </div>
@@ -164,7 +167,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
             {...rise(1.35)}
             className="relative mt-3 flex min-h-[50px] w-full items-center justify-center overflow-hidden rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 hover:bg-amber-300"
           >
-            Optimize my resume
+            {prices.length === 1 ? `Optimize my first resume · ₹${prices[0].now}` : 'Optimize my resume'}
             {!still && (
               <motion.span
                 aria-hidden="true"
