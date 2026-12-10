@@ -453,6 +453,13 @@ class JobsService {
   // Get a single job listing by ID
   async getJobListingById(jobId: string): Promise<JobListing | null> {
     try {
+      // Started by the inline script in index.html (vite.config.ts, earlyPageLoad). Used once; later calls refetch.
+      const w = window as unknown as { pbEarlyJob?: { id: string; job: Promise<JobListing | null> } };
+      const early = w.pbEarlyJob;
+      w.pbEarlyJob = undefined;
+      const earlyJob = early?.id === jobId ? await early.job : null;
+      if (earlyJob) return earlyJob;
+
       const { data: job, error } = await supabase
         .from('job_listings')
         .select('*')

@@ -4,16 +4,13 @@ import {
   aiProjectSuggestionService,
   ProjectSuggestion,
 } from './aiProjectSuggestionService';
-import { optimizeResume } from './geminiService';
 import { GEMINI_3_5_FLASH_LITE_MODEL } from './openrouterModelConfig';
-import { runOptimizationLoop } from './optimizationLoopController';
 import { paymentService } from './paymentService';
 import { JD_OPTIMIZATION_TIERS } from '../config/jdOptimizationTiers';
 
 // Auto Apply tailors with the Quick Scan plan: its model for the rewrite, then
 // its scored refinement pass, which also gives the real match score.
 const QUICK_TIER = JD_OPTIMIZATION_TIERS.find((tier) => tier.id === 'quick')!;
-import { exportToPDFBlob } from '../utils/exportUtils';
 import { findUnsupportedClaims } from '../utils/resumeFactCheck';
 import { SUPABASE_ANON_KEY, fetchWithSupabaseFallback, getSupabaseEdgeFunctionUrl } from '../config/env';
 import { applicantFrom } from '../../supabase/functions/_shared/applicant';
@@ -239,6 +236,13 @@ class AutoApplyOrchestratorService {
     let reservationId: string | null = null;
     let charged = false;
     try {
+      // Heavy code the jobs page must not download up front. Loaded before the
+      // credit is reserved, so a failed download never touches it.
+      const [{ optimizeResume }, { runOptimizationLoop }, { exportToPDFBlob }] = await Promise.all([
+        import('./geminiService'),
+        import('./optimizationLoopController'),
+        import('../utils/exportUtils'),
+      ]);
       const applicant = await this.getApplicant(userId);
       const runId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `auto-apply-${jobId}-${Date.now()}`;
       const auto = await this.isAutoApplyJob(jobId);
