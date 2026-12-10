@@ -257,6 +257,9 @@ export const AdminJobUpdatesManager: React.FC = () => {
             <option value="platform_update">Platform Update</option>
             <option value="salary_insights">Salary Insights</option>
             <option value="skill_demand">Skill Demand</option>
+            <option value="assessment">Assessment</option>
+            <option value="career_tips">Career Tips</option>
+            <option value="discussion">Discussion</option>
           </select>
         </div>
 
@@ -564,6 +567,9 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ update, onClose, onSuccess }) =
                 <option value="platform_update">Platform Update</option>
                 <option value="salary_insights">Salary Insights</option>
                 <option value="skill_demand">Skill Demand</option>
+                <option value="assessment">Assessment</option>
+                <option value="career_tips">Career Tips</option>
+                <option value="discussion">Discussion</option>
               </select>
             </div>
 

@@ -60,6 +60,7 @@ const PracticeInterview = lazy(() => import('./components/interview/PracticeInte
 const ResumeBasedInterviewPage = lazy(() => import('./components/pages/ResumeBasedInterviewPage').then(m => ({ default: m.ResumeBasedInterviewPage })));
 const SmartInterviewPage = lazy(() => import('./components/pages/SmartInterviewPage').then(m => ({ default: m.SmartInterviewPage })));
 const EnhancedBlogPage = lazy(() => import('./components/pages/EnhancedBlogPage').then(m => ({ default: m.EnhancedBlogPage })));
+const CareerFeedPage = lazy(() => import('./components/pages/CareerFeedPage').then(m => ({ default: m.CareerFeedPage })));
 const BlogPostPage = lazy(() => import('./components/pages/BlogPostPage').then(m => ({ default: m.BlogPostPage })));
 const AdminBlogPostsList = lazy(() => import('./components/admin/AdminBlogPostsList').then(m => ({ default: m.AdminBlogPostsList })));
 const AdminBlogPostForm = lazy(() => import('./components/admin/AdminBlogPostForm').then(m => ({ default: m.AdminBlogPostForm })));
@@ -508,7 +509,7 @@ const handleDiwaliCTAClick = useCallback(() => {
         : 'bg-gradient-to-b from-teal-dark-900 via-surface-sunken to-surface-deepest'
     } text-slate-100`}>
       {/* Global Christmas Effects */}
-      {isChristmasSeason && !isInterviewMode && (
+      {isChristmasSeason && !isInterviewMode && location.pathname !== '/career-feed' && (
         <div aria-hidden="true">
           <SnowEffect intensity="light" />
           <SantaSleigh />
@@ -754,6 +755,7 @@ const handleDiwaliCTAClick = useCallback(() => {
           <Route path="/jd-resume-optimizer" element={<SeoLandingPage slug="jd-resume-optimizer" />} />
           <Route path="/interview-questions" element={<SeoLandingPage slug="interview-questions" />} />
           <Route path="/blog" element={<EnhancedBlogPage isAuthenticated={isAuthenticated} onShowAuth={() => setShowAuthModal(true)} />} />
+          <Route path="/career-feed" element={<CareerFeedPage />} />
           <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/webinars" element={<WebinarsPage onShowAuth={handleShowAuth} />} />
           <Route path="/webinar/:slug" element={<WebinarLandingPage onShowAuth={handleShowAuth} />} />
@@ -860,6 +862,7 @@ const handleDiwaliCTAClick = useCallback(() => {
                   <nav className="flex flex-col space-y-1">
                     {[
                       { id: '/about', label: 'About Us', icon: <Info className="w-5 h-5" /> },
+                      { id: '/career-feed', label: 'Career Feed', icon: <Sparkles className="w-5 h-5" /> },
                       { id: '/blog', label: 'Blog', icon: <BookOpen className="w-5 h-5" /> },
                       { id: '/webinars', label: 'Webinars', icon: <Sparkles className="w-5 h-5" /> },
                       ...(isAuthenticated ? [{ id: '/my-webinars', label: 'My Webinars', icon: <Sparkles className="w-5 h-5" /> }] : []),
