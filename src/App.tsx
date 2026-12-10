@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy, useLayoutEffect } from 'react';
 import { Menu, X, Info, BookOpen, Phone, FileText, LogIn, LogOut, User, Wallet, Briefcase, Crown, Sparkles, Gamepad2, Mail, Brain, Calendar, Video, Users, MessageCircle, TicketPercent, Package, TrendingUp } from 'lucide-react';
 import { useAuth } from './contexts/AuthContext';
 import { Header } from './components/Header';
@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
-import { applyLiveOffer, isQuickSaleOn } from '../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
 import { supabase } from './lib/supabaseClient';
 import { SaleFloatingBadge } from './components/offers/QuickSale';
 import { OfferPoster, posterPrices } from './components/offers/OfferPoster';
@@ -74,6 +74,9 @@ const MyWebinarsPage = lazy(() => import('./components/pages/MyWebinarsPage').th
 const GamingAptitudePage = lazy(() => import('./components/pages/GamingAptitudePage').then(m => ({ default: m.GamingAptitudePage })));
 const CompanyGamePage = lazy(() => import('./components/pages/CompanyGamePage').then(m => ({ default: m.CompanyGamePage })));
 const AccenturePathFinderPage = lazy(() => import('./components/pages/AccenturePathFinderPage').then(m => ({ default: m.AccenturePathFinderPage })));
+const SlidingBlockGame = lazy(() => import('./components/games/assessment/SlidingBlockGame').then(m => ({ default: m.SlidingBlockGame })));
+const ShapeDeductionGame = lazy(() => import('./components/games/assessment/ShapeDeductionGame').then(m => ({ default: m.ShapeDeductionGame })));
+const NumericalReasoningGame = lazy(() => import('./components/games/assessment/NumericalReasoningGame').then(m => ({ default: m.NumericalReasoningGame })));
 const CognitivePathFinderPage = lazy(() => import('./components/pages/CognitivePathFinderPage').then(m => ({ default: m.CognitivePathFinderPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const NotFoundPage = lazy(() => import('./components/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
@@ -470,7 +473,9 @@ const handleDiwaliCTAClick = useCallback(() => {
 
   // Check if we're in interview mode OR reset password mode
   // Only hide sidebar during active interview session (when ?session=active is in URL)
-  const isInterviewMode = location.pathname.includes('/mock-interview') && location.search.includes('session=active');
+  // The timed assessment games are full screen too: no site header, snow or sale popups over the board.
+  const isAssessmentGame = /^\/gaming\/(sliding-blocks|shape-deduction|numerical-reasoning)\/?$/.test(location.pathname);
+  const isInterviewMode = isAssessmentGame || (location.pathname.includes('/mock-interview') && location.search.includes('session=active'));
   const isResetPasswordMode = location.pathname === '/reset-password';
 
   // Check if it's Christmas season
@@ -480,8 +485,11 @@ const handleDiwaliCTAClick = useCallback(() => {
   const [offerReady, setOfferReady] = useState(false);
   const [showOfferPoster, setShowOfferPoster] = useState(false);
   const [offerTier, setOfferTier] = useState<'smart' | 'deep'>('smart');
+  // Leaving a full-screen page must not open the poster a second time.
+  const offerShown = useRef(false);
   const closeOfferPoster = useCallback(() => setShowOfferPoster(false), []);
   useEffect(() => {
+    if (!OFFERS_ON) return;
     supabase.rpc('active_offer').then(({ data }) => {
       if (data) applyLiveOffer(data);
       setOfferReady(true);
@@ -490,8 +498,9 @@ const handleDiwaliCTAClick = useCallback(() => {
 
   // While the sale runs, open the poster (single-resume offer) or the offers popup on every page load.
   useEffect(() => {
-    if (!offerReady || !isQuickSaleOn() || isInterviewMode || isResetPasswordMode) return;
+    if (offerShown.current || !offerReady || !isQuickSaleOn() || isInterviewMode || isResetPasswordMode) return;
     const timer = setTimeout(() => {
+      offerShown.current = true;
       if (posterPrices()) setShowOfferPoster(true);
       else handleShowPlanSelection('offers', true);
     }, 1500);
@@ -637,6 +646,9 @@ const handleDiwaliCTAClick = useCallback(() => {
 
           <Route path="/my-webinars" element={<MyWebinarsPage />} />
           <Route path="/gaming" element={<GamingAptitudePage isAuthenticated={isAuthenticated} onShowAuth={handleShowAuth} />} />
+          <Route path="/gaming/sliding-blocks" element={<SlidingBlockGame />} />
+          <Route path="/gaming/shape-deduction" element={<ShapeDeductionGame />} />
+          <Route path="/gaming/numerical-reasoning" element={<NumericalReasoningGame />} />
           {/* Game pages turn on the dark theme the rest of the site forces, so their dark: styles apply. */}
           <Route path="/gaming/:companyId" element={<div className="dark"><CompanyGamePage onShowAuth={handleShowAuth} /></div>} />
           <Route path="/pathfinder" element={<div className="dark"><AccenturePathFinderPage onShowAuth={handleShowAuth} /></div>} />

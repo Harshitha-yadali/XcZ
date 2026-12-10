@@ -8,6 +8,7 @@ import {
   ALL_SALE_ADDON_IDS,
   applyLiveOffer,
   isQuickSaleOn,
+  OFFERS_ON,
   QUICK_SALE_ADDON_IDS,
   type PaymentPlanConfig,
 } from "../_shared/paymentCatalog.ts";
@@ -89,7 +90,7 @@ Deno.serve(async (req: Request) => {
 
     // Sale prices come from the CEO crew's live offer (default sale when none).
     const { data: liveOffer } = await supabase.rpc('active_offer');
-    applyLiveOffer(liveOffer ?? null);
+    applyLiveOffer(OFFERS_ON ? liveOffer ?? null : null);
 
     // Sale packs are sold only while the sale runs, whatever an open page still shows.
     if (Object.keys(selectedAddOns || {}).some((id) => ALL_SALE_ADDON_IDS.includes(id) && (!isQuickSaleOn() || !QUICK_SALE_ADDON_IDS.includes(id)))) {
