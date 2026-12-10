@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin, type Rollup } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
@@ -74,7 +74,7 @@ function adsTxt() {
 // Without this the browser only learns which page file and which job it needs after
 // all the app's JavaScript has run, so the main content shows up late.
 // Adds a small inline script that starts those downloads along with the HTML.
-function earlyPageLoad() {
+function earlyPageLoad(): Plugin {
   let env: Record<string, string> = {};
   const pages: [pattern: string, file: string][] = [
     ['^/$', 'pages/HomePage.tsx'],
@@ -91,24 +91,24 @@ function earlyPageLoad() {
   return {
     name: 'early-page-load',
     apply: 'build' as const,
-    configResolved(config: any) {
+    configResolved(config) {
       env = config.env;
     },
     transformIndexHtml: {
       order: 'post' as const,
-      handler(_html: string, ctx: any) {
-        const chunks: any[] = Object.values(ctx.bundle || {}).filter((c: any) => c.type === 'chunk');
+      handler(_html, ctx) {
+        const chunks = Object.values(ctx.bundle || {}).filter((c): c is Rollup.OutputChunk => c.type === 'chunk');
         const byName = new Map(chunks.map((c) => [c.fileName, c]));
         const withImports = (name: string, seen = new Set<string>()): Set<string> => {
           if (seen.has(name)) return seen;
           seen.add(name);
-          byName.get(name)?.imports.forEach((i: string) => withImports(i, seen));
+          byName.get(name)?.imports.forEach((i) => withImports(i, seen));
           return seen;
         };
         // Already in index.html: the entry and everything it imports.
-        const entry = withImports(chunks.find((c) => c.isEntry)?.fileName);
+        const entry = withImports(chunks.find((c) => c.isEntry)?.fileName ?? '');
         const routes = pages.map(([pattern, file]) => {
-          const chunk = chunks.find((c) => c.facadeModuleId?.endsWith(`/components/${file}`));
+          const chunk = chunks.find((c) => c.moduleIds.some((id) => id.endsWith(`/components/${file}`)));
           return [pattern, chunk ? [...withImports(chunk.fileName)].filter((f) => !entry.has(f)) : []];
         });
         // Same public URL and anon key the app bundle carries; the app still fetches normally if either is missing.
