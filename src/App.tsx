@@ -488,12 +488,10 @@ const handleDiwaliCTAClick = useCallback(() => {
     });
   }, []);
 
-  // While the sale runs, open the poster (single-resume offer) or the offers popup once per visit.
+  // While the sale runs, open the poster (single-resume offer) or the offers popup on every page load.
   useEffect(() => {
     if (!offerReady || !isQuickSaleOn() || isInterviewMode || isResetPasswordMode) return;
-    try { if (sessionStorage.getItem('pb_offers_shown')) return; } catch { return; }
     const timer = setTimeout(() => {
-      try { sessionStorage.setItem('pb_offers_shown', '1'); } catch { /* private window: show anyway */ }
       if (posterPrices()) setShowOfferPoster(true);
       else handleShowPlanSelection('offers', true);
     }, 1500);
