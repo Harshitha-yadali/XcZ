@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
-import { applyLiveOffer, FIRST_RESUME_OFFER, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, CHRISTMAS_OFFER, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
 import { supabase } from './lib/supabaseClient';
 import { SaleFloatingBadge } from './components/offers/QuickSale';
 import { OfferPoster, posterPrices } from './components/offers/OfferPoster';
@@ -486,8 +486,7 @@ const handleDiwaliCTAClick = useCallback(() => {
   // The poster is there from the first paint; the server check below closes it when it should not be.
   const [showOfferPoster, setShowOfferPoster] = useState(() => {
     if (!OFFERS_ON || isInterviewMode || isResetPasswordMode) return false;
-    try { if (localStorage.getItem('pb-has-paid')) return false; } catch { /* storage blocked: show it */ }
-    applyLiveOffer(FIRST_RESUME_OFFER);
+    applyLiveOffer(CHRISTMAS_OFFER);
     return true;
   });
   const [offerTier, setOfferTier] = useState<'smart' | 'deep'>('smart');
@@ -500,24 +499,12 @@ const handleDiwaliCTAClick = useCallback(() => {
     (async () => {
       const { data, error } = await supabase.rpc('active_offer');
       if (error) return; // keep what is already shown; create-order still decides the price
-      let paid = 0;
-      // First-resume offer: hidden from accounts that have paid before (create-order refuses them too).
-      if (data && user?.id) {
-        const { count } = await supabase
-          .from('payment_transactions')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id)
-          .eq('status', 'success')
-          .gt('final_amount', 0);
-        paid = count ?? 0;
-        try { if (paid > 0) localStorage.setItem('pb-has-paid', '1'); } catch { /* storage blocked */ }
-      }
       if (stale) return;
-      applyLiveOffer(data && paid === 0 ? data : null);
+      applyLiveOffer(data ?? null);
       setOfferReady(true);
     })();
     return () => { stale = true; };
-  }, [user?.id]);
+  }, []);
 
   // While the sale runs, open the poster (single-resume offer) or the offers popup on every page load.
   useEffect(() => {

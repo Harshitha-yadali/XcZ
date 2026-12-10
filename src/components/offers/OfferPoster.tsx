@@ -103,7 +103,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
 
         <div className="relative z-10 -mt-9 px-4 pb-4 text-center">
           <motion.h2 id="offer-poster-title" {...rise(0.05)} className="text-[clamp(1.6rem,7.6vw,2.1rem)] font-extrabold leading-tight tracking-tight">
-            {single ? <>Your first resume<br /><span className="text-amber-300">at Christmas price</span></> : <>Match your resume <span className="text-amber-300">to the job</span></>}
+            {single ? <>Your job-ready resume<br /><span className="text-amber-300">at Christmas price</span></> : <>Match your resume <span className="text-amber-300">to the job</span></>}
           </motion.h2>
 
           {single ? (
@@ -175,7 +175,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
             )}
           </motion.button>
           <p className="mt-2 text-xs text-slate-300">
-            {single ? 'Rewritten for one job by our best AI. First order only.' : 'One-time payment.'}
+            {single ? `₹${single.now} per job. Buy as many as you want today.` : 'One-time payment.'}
           </p>
         </div>
       </motion.div>
