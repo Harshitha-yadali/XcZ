@@ -71,6 +71,9 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
 
   if (!isOpen) return null;
 
+  // While single Smart and Deep are on sale, show just those two (plus any plan already paid for).
+  const saleOn = Boolean(singleSaleAddOn('smart') && singleSaleAddOn('deep'));
+  const tiers = JD_OPTIMIZATION_TIERS.filter((t) => !saleOn || singleSaleAddOn(t.id) || creditsFor(t.id) >= t.creditCost);
   const tier = JD_OPTIMIZATION_TIERS.find((t) => t.id === selected) ?? JD_OPTIMIZATION_TIERS[1];
   const pack = tier.packages.find((p) => p.size === 1) ?? tier.packages[0];
   const payPrice = singleSaleAddOn(tier.id)?.price ?? pack.offerPrice;
@@ -91,7 +94,7 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
         <div className="flex items-start gap-2">
           <div className="flex-1">
             <h2 id="optimization-quality-title" className="text-lg font-bold text-white sm:text-xl">Pick your plan</h2>
-            <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">All 3 rewrite your resume for this job. Higher plans aim for a higher score.</p>
+            <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{tiers.length === 2 ? 'Both' : 'All 3'} rewrite your resume for this job. Higher plans aim for a higher score.</p>
           </div>
           <button
             type="button"
@@ -108,8 +111,8 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
           <div role="alert" className="mt-3 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200">{error}</div>
         )}
 
-        <div role="radiogroup" aria-label="Plan" className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-          {JD_OPTIMIZATION_TIERS.map((t) => {
+        <div role="radiogroup" aria-label="Plan" className={`mt-5 grid ${tiers.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-2 sm:gap-3`}>
+          {tiers.map((t) => {
             const on = t.id === selected;
             const regular = (t.packages.find((p) => p.size === 1) ?? t.packages[0]).offerPrice;
             const price = singleSaleAddOn(t.id)?.price ?? regular;
