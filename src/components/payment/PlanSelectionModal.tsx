@@ -258,7 +258,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 >
                   {bestOff}% OFF
                 </motion.span>
-                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">{allPacks.length === 1 && allPacks[0].quantity === 1 ? 'your first resume' : 'on resume packs'}</span>
+                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">{allPacks.length === 1 && allPacks[0].quantity === 1 ? 'on Deep resumes today' : 'on resume packs'}</span>
               </h1>
               <p className="mt-2 text-sm text-slate-400">A tailored resume for every company you apply to this placement season.</p>
               <ResumeScanDemo />
