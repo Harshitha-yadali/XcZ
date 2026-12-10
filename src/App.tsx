@@ -14,6 +14,7 @@ import { isIndependenceWindow } from './config/independenceOffer';
 import { applyLiveOffer, isQuickSaleOn } from '../supabase/functions/_shared/paymentCatalog';
 import { supabase } from './lib/supabaseClient';
 import { SaleFloatingBadge } from './components/offers/QuickSale';
+import { OfferPoster, posterPrices } from './components/offers/OfferPoster';
 import { TricolorConfetti } from './components/ui/IndependenceTheme';
 import { SnowEffect, SantaSleigh } from './components/ui/ChristmasTheme';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -476,23 +477,28 @@ const handleDiwaliCTAClick = useCallback(() => {
   const isChristmasSeason = new Date().getMonth() === 11 || new Date().getMonth() === 0;
 
   // The CEO crew's live offer (prices, end date) replaces the default sale once loaded.
-  const [offerVersion, setOfferVersion] = useState(0);
+  const [offerReady, setOfferReady] = useState(false);
+  const [showOfferPoster, setShowOfferPoster] = useState(false);
+  const [offerTier, setOfferTier] = useState<'smart' | 'deep'>('smart');
+  const closeOfferPoster = useCallback(() => setShowOfferPoster(false), []);
   useEffect(() => {
     supabase.rpc('active_offer').then(({ data }) => {
-      if (data) { applyLiveOffer(data); setOfferVersion((v) => v + 1); }
+      if (data) applyLiveOffer(data);
+      setOfferReady(true);
     });
   }, []);
 
-  // While the sale runs, open the offers popup once per visit, a few seconds in.
+  // While the sale runs, open the poster (single-resume offer) or the offers popup once per visit.
   useEffect(() => {
-    if (!isQuickSaleOn() || isInterviewMode || isResetPasswordMode) return;
+    if (!offerReady || !isQuickSaleOn() || isInterviewMode || isResetPasswordMode) return;
     try { if (sessionStorage.getItem('pb_offers_shown')) return; } catch { return; }
     const timer = setTimeout(() => {
       try { sessionStorage.setItem('pb_offers_shown', '1'); } catch { /* private window: show anyway */ }
-      handleShowPlanSelection('offers', true);
+      if (posterPrices()) setShowOfferPoster(true);
+      else handleShowPlanSelection('offers', true);
     }, 1500);
     return () => clearTimeout(timer);
-  }, [isInterviewMode, isResetPasswordMode, handleShowPlanSelection, offerVersion]);
+  }, [isInterviewMode, isResetPasswordMode, handleShowPlanSelection, offerReady]);
 
   const showIndependenceBanner =
     isIndependenceWindow() && !independenceBannerDismissed && !isInterviewMode && !isResetPasswordMode;
@@ -948,6 +954,13 @@ const handleDiwaliCTAClick = useCallback(() => {
           }}
         />
 
+        {showOfferPoster && !showAuthModal && !showPlanSelectionModal && !isInterviewMode && !isResetPasswordMode && (
+          <OfferPoster
+            onClose={closeOfferPoster}
+            onBuy={(tier) => { setOfferTier(tier); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
+          />
+        )}
+
         <Suspense fallback={null}>
           {showPlanSelectionModal && (
             <PlanSelectionModal
@@ -957,6 +970,7 @@ const handleDiwaliCTAClick = useCallback(() => {
               onSubscriptionSuccess={handleSubscriptionSuccess}
               onShowAlert={handleShowAlert}
               triggeredByFeatureId={planSelectionFeatureId}
+              initialOfferTier={offerTier}
               onAddonPurchaseSuccess={handleAddonPurchaseSuccess}
               onRequireSignIn={() => {
                 const featureId = planSelectionFeatureId;

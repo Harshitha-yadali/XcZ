@@ -1,3 +1,4 @@
+import { posterPrices } from '../components/offers/OfferPoster';
 import { describe, expect, it } from 'vitest';
 import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS, saleUsualPrice } from '../../supabase/functions/_shared/paymentCatalog';
 
@@ -54,6 +55,10 @@ describe('Claude Sale (single resume)', () => {
     expect(saleUsualPrice(findPaymentAddOn('jd_optimization_deep_1_sale'))).toBe(99);
     expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_10_sale'))).toBe(990);
     expect(isQuickSaleOn(new Date('2026-12-11T00:00:00+05:30'))).toBe(false);
+    expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 99, 19], ['deep', 199, 9]]);
+    applyLiveOffer({ name: 'Half', ends_at: '2026-12-10T23:59:59+05:30', prices: { jd_optimization_smart_1_sale: 19 } });
+    expect(posterPrices()).toBeNull();
     applyLiveOffer(null);
+    expect(posterPrices()).toBeNull();
   });
 });
