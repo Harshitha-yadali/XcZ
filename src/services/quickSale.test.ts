@@ -1,6 +1,6 @@
 import { posterPrices } from '../components/offers/OfferPoster';
 import { describe, expect, it } from 'vitest';
-import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, OFFERS_ON, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, offersAllowed, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
 
 // Lowest sale price per resume we accept: above the AI cost once the Anthropic credits run out.
 const FLOOR_PER_RESUME: Record<string, number> = { quick: 5, smart: 20, deep: 40 };
@@ -32,8 +32,9 @@ describe('Placement Season Sale', () => {
     }
   });
 
-  it('is stopped: ended 10 Dec 2026 23:59:59 IST, offers switched off', () => {
-    expect(OFFERS_ON).toBe(false);
+  it('ended 10 Dec 2026 23:59:59 IST; offers switch off after 11 Dec', () => {
+    expect(offersAllowed(new Date('2026-12-11T23:59:59+05:30'))).toBe(true);
+    expect(offersAllowed(new Date('2026-12-12T00:00:00+05:30'))).toBe(false);
     expect(isQuickSaleOn(new Date('2026-12-10T23:59:59+05:30'))).toBe(true);
     expect(isQuickSaleOn(new Date('2026-12-11T00:00:00+05:30'))).toBe(false);
   });
@@ -60,9 +61,9 @@ describe('Claude Sale (single resume)', () => {
     expect(singleSaleAddOn('smart')?.price).toBe(19);
     expect(singleSaleAddOn('quick')).toBeNull();
     expect(singleSaleAddOn('smart', new Date('2099-01-02'))).toBeNull();
-    expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 99, 19], ['deep', 199, 9]]);
-    applyLiveOffer({ name: 'Half', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_smart_1_sale: 19 } });
-    expect(posterPrices()).toBeNull();
+    expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 49, 19], ['deep', 99, 9]]);
+    applyLiveOffer({ name: 'Half', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_deep_1_sale: 29 } });
+    expect(posterPrices()).toEqual([{ tier: 'deep', was: 99, now: 29 }]);
     applyLiveOffer(null);
     expect(posterPrices()).toBeNull();
   });

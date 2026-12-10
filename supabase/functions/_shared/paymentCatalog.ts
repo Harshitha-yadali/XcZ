@@ -392,9 +392,11 @@ export const saleUsualPrice = (addOn?: PaymentAddOnConfig): number => {
 
 export interface LiveOffer { name: string; ends_at: string; prices: Record<string, number> }
 
-// Master switch: false = no offers anywhere (Karthik, 2026-12-11). The site and create-order
-// then ignore the offers table.
-export const OFFERS_ON: boolean = false;
+// Master switch: no offers anywhere (Karthik, 2026-12-11) except his one-day single-resume offer
+// on 11 Dec 2026. After this time the site and create-order ignore the offers table again.
+export const OFFERS_UNTIL_ISO = '2026-12-11T23:59:59+05:30';
+export const offersAllowed = (now: Date = new Date()): boolean => now.getTime() <= Date.parse(OFFERS_UNTIL_ISO);
+export const OFFERS_ON: boolean = offersAllowed();
 
 // Default sale, used when no CEO-crew offer is live: Placement Season Sale, stopped a day early.
 export const QUICK_SALE_ENDS_ISO = '2026-12-10T23:59:59+05:30';

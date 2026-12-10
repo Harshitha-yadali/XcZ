@@ -490,11 +490,26 @@ const handleDiwaliCTAClick = useCallback(() => {
   const closeOfferPoster = useCallback(() => setShowOfferPoster(false), []);
   useEffect(() => {
     if (!OFFERS_ON) return;
-    supabase.rpc('active_offer').then(({ data }) => {
-      if (data) applyLiveOffer(data);
+    let stale = false;
+    (async () => {
+      const { data } = await supabase.rpc('active_offer');
+      let paid = 0;
+      // First-resume offer: hidden from accounts that have paid before (create-order refuses them too).
+      if (data && user?.id) {
+        const { count } = await supabase
+          .from('payment_transactions')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id)
+          .eq('status', 'success')
+          .gt('final_amount', 0);
+        paid = count ?? 0;
+      }
+      if (stale) return;
+      applyLiveOffer(data && paid === 0 ? data : null);
       setOfferReady(true);
-    });
-  }, []);
+    })();
+    return () => { stale = true; };
+  }, [user?.id]);
 
   // While the sale runs, open the poster (single-resume offer) or the offers popup on every page load.
   useEffect(() => {
