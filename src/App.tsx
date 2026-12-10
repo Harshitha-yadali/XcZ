@@ -518,7 +518,7 @@ const handleDiwaliCTAClick = useCallback(() => {
       offerShown.current = true;
       if (posterPrices()) setShowOfferPoster(true);
       else handleShowPlanSelection('offers', true);
-    }, 1500);
+    }, 300);
     return () => clearTimeout(timer);
   }, [isInterviewMode, isResetPasswordMode, handleShowPlanSelection, offerReady]);
 
@@ -983,7 +983,7 @@ const handleDiwaliCTAClick = useCallback(() => {
           <OfferPoster
             onClose={closeOfferPoster}
             onBuy={(tier) => { setOfferTier(tier); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
-            onStart={() => { closeOfferPoster(); handleShowPlanSelection('offers', true); }}
+            onStart={() => { setOfferTier('deep'); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
           />
         )}
 

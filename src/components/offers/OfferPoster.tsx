@@ -1,17 +1,12 @@
-// Animated one-day-offer poster shown when someone opens the site. Only appears while a live
+// Animated Christmas one-day-offer poster shown when someone opens the site. Only appears while a live
 // offer prices a single-resume item; prices open the pay popup, the main button the optimizer.
 import React, { useEffect, useRef } from 'react';
-import { ArrowRight, ClipboardList, FileCheck2, FileUp, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { saleUsualPrice, singleSaleAddOn } from '../../../supabase/functions/_shared/paymentCatalog';
 import { useSaleCountdown } from './QuickSale';
-import photo from '../../assets/offer-poster.webp';
+import photo from '../../assets/offer-christmas.webp';
 
-const STEPS = [
-  { icon: FileUp, label: 'Upload resume' },
-  { icon: ClipboardList, label: 'Paste job description' },
-  { icon: FileCheck2, label: 'Get optimized resume' },
-];
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The single-resume prices in the live offer, struck against the real single price; null when there are none. */
@@ -29,6 +24,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
   const prices = posterPrices();
   const card = useRef<HTMLDivElement>(null);
   const ended = !t || !prices;
+  const single = prices?.length === 1 ? prices[0] : null;
 
   useEffect(() => { if (ended) onClose(); }, [ended, onClose]);
 
@@ -76,7 +72,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
         aria-modal="true"
         aria-labelledby="offer-poster-title"
         tabIndex={-1}
-        className="relative max-h-[96dvh] w-full max-w-[400px] overflow-y-auto overflow-x-hidden rounded-3xl border border-amber-300/30 bg-[#070d14] text-white shadow-2xl shadow-amber-500/20 outline-none"
+        className="relative max-h-[96dvh] w-full max-w-[400px] overflow-y-auto overflow-x-hidden rounded-3xl border border-red-400/40 bg-[#1a060a] text-white shadow-2xl shadow-red-600/30 outline-none"
         initial={still ? false : { opacity: 0, scale: 0.86, y: 40 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 220, damping: 22 }}
@@ -90,96 +86,96 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <div className="relative z-10 px-5 pt-6 text-center">
-          <motion.p {...rise(0.2)} className="px-8 text-base font-semibold sm:text-lg">Same resume for every job?</motion.p>
-          <motion.h2 id="offer-poster-title" {...rise(0.35)} className="mt-1 text-[clamp(1.75rem,8.6vw,2.25rem)] font-extrabold leading-tight tracking-tight text-amber-400">
-            Match it to the job.
-          </motion.h2>
-        </div>
-
-        {/* The photo drifts slowly; the bottom melts into the card. */}
-        <div className="relative -mt-3 h-[min(34dvh,290px)] min-h-[130px] overflow-hidden">
+        {/* Photo drifts slowly; its bottom melts into the card. */}
+        <div className="relative h-[min(38dvh,320px)] min-h-[150px] overflow-hidden">
           <motion.img
             src={photo}
             alt=""
-            className="h-full w-full object-cover object-[50%_20%]"
-            animate={still ? undefined : { scale: [1, 1.08, 1] }}
+            className="h-full w-full object-cover object-[50%_22%]"
+            animate={still ? undefined : { scale: [1, 1.07, 1] }}
             transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
           />
-          <div className="absolute inset-0 bg-[linear-gradient(#070d14,transparent_22%,transparent_62%,#070d14)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(26,6,10,.35),transparent_30%,transparent_50%,#1a060a)]" />
+          <motion.p {...rise(0)} className="absolute left-3 top-3 rounded-full bg-red-600 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white shadow-lg">
+            <span aria-hidden="true">🎄 </span>Christmas offer
+          </motion.p>
         </div>
 
-        <div className="relative z-10 -mt-7 px-4 pb-4">
-          <ol className="grid grid-cols-3 gap-2">
-            {STEPS.map(({ icon: Icon, label }, i) => (
-              <motion.li key={label} {...rise(0.55 + i * 0.18)} className="relative list-none">
-                {/* Each step lights up in turn: 1, 2, 3, repeat. */}
-                <motion.div
-                  className="flex h-full flex-col items-center gap-1.5 rounded-2xl border border-slate-600 bg-slate-900/95 px-1.5 py-2.5 text-center"
-                  animate={still ? undefined : { borderColor: ['#475569', '#fbbf24', '#475569', '#475569'], y: [0, -4, 0, 0] }}
-                  transition={{ duration: 3.6, times: [0, 0.14, 0.33, 1], delay: 1.4 + i * 1.2, repeat: Infinity }}
-                >
-                  <Icon className="h-6 w-6 text-amber-400" aria-hidden="true" />
-                  <span className="text-xs font-semibold leading-tight">{label}</span>
-                </motion.div>
-                {i < 2 && <ArrowRight className="absolute -right-[11px] top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-amber-400" aria-hidden="true" />}
-              </motion.li>
-            ))}
-          </ol>
+        <div className="relative z-10 -mt-9 px-4 pb-4 text-center">
+          <motion.h2 id="offer-poster-title" {...rise(0.05)} className="text-[clamp(1.6rem,7.6vw,2.1rem)] font-extrabold leading-tight tracking-tight">
+            {single ? <>Your first resume<br /><span className="text-amber-300">at Christmas price</span></> : <>Match your resume <span className="text-amber-300">to the job</span></>}
+          </motion.h2>
 
-          <div className={`mt-3 grid ${prices.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5`}>
-            {prices.map(({ tier, was, now }, i) => (
-              <motion.button
-                key={tier}
-                type="button"
-                onClick={() => onBuy(tier)}
-                {...rise(1.1 + i * 0.12)}
-                aria-label={`${tier === 'smart' ? 'Smart' : 'Deep'}, one resume: ₹${now}, usual price ₹${was}`}
-                className="rounded-2xl border border-amber-400/60 bg-slate-900 px-2 py-2.5 text-center hover:bg-slate-800"
-              >
-                <span className="block text-sm font-bold uppercase tracking-wide">{tier}</span>
-                <span className="relative inline-block text-base font-semibold text-slate-300">
-                  ₹{was}
-                  <motion.span
-                    className="absolute -left-1.5 -right-1.5 top-1/2 h-0.5 bg-rose-500"
-                    style={{ rotate: -18, originX: 0.5 }}
-                    initial={still ? false : { scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ delay: 1.6 + i * 0.15, duration: 0.35 }}
-                  />
-                </span>
+          {single ? (
+            <motion.p {...rise(0.1)} className="mt-2 flex items-center justify-center gap-3">
+              <span className="relative text-2xl font-bold text-slate-300">
+                <s className="no-underline">₹{single.was}</s>
                 <motion.span
-                  className="block text-4xl font-extrabold leading-none text-amber-400"
-                  initial={still ? false : { scale: 0.3, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: 1.9 + i * 0.15, type: 'spring', stiffness: 320, damping: 13 }}
-                >
-                  ₹{now}
-                </motion.span>
-                <span className="mt-1 block text-[11px] text-slate-300">{prices.length === 1 ? 'for your first resume' : 'for 1 resume'}</span>
-              </motion.button>
-            ))}
-          </div>
+                  aria-hidden="true"
+                  className="absolute -left-1 -right-1 top-1/2 h-1 rounded bg-red-500"
+                  style={{ rotate: -14, originX: 0.5 }}
+                  initial={still ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ delay: 0.3, duration: 0.3 }}
+                />
+              </span>
+              <motion.span
+                className="text-6xl font-black leading-none text-amber-300"
+                initial={still ? false : { scale: 0.3, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 0.35, type: 'spring', stiffness: 320, damping: 12 }}
+              >
+                ₹{single.now}
+              </motion.span>
+              <span className="rounded-lg bg-red-600 px-2 py-1 text-sm font-extrabold">{Math.round((1 - single.now / single.was) * 100)}% OFF</span>
+            </motion.p>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              {prices.map(({ tier, was, now }) => (
+                <button key={tier} type="button" onClick={() => onBuy(tier)} className="rounded-2xl border border-amber-300/60 bg-black/30 px-2 py-2.5 hover:bg-black/50">
+                  <span className="block text-sm font-bold uppercase">{tier}</span>
+                  <s className="text-slate-300">₹{was}</s>
+                  <span className="block text-4xl font-extrabold leading-none text-amber-300">₹{now}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* The real end of the offer: saleEndsAt(). */}
+          <motion.div {...rise(0.15)} role="timer" aria-label={`Offer ends in ${t.d} days ${t.h} hours ${t.m} minutes`} className="mt-3 rounded-2xl border border-red-500/50 bg-red-950/60 px-3 py-2.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-red-200">{t.d === 0 ? 'Ends in' : `Ends in ${t.d}d`}</p>
+            <div className="mt-1 flex items-center justify-center gap-1.5" aria-hidden="true">
+              {([['hrs', t.h], ['min', t.m], ['sec', t.s]] as const).map(([unit, value], i) => (
+                <React.Fragment key={unit}>
+                  {i > 0 && <span className="pb-3 text-2xl font-bold text-red-300">:</span>}
+                  <span className="flex min-w-[62px] flex-col items-center rounded-xl bg-black/50 px-2 py-1">
+                    <span className={`font-mono text-3xl font-black tabular-nums ${unit === 'sec' ? 'text-red-400' : 'text-white'}`}>{pad(value)}</span>
+                    <span className="text-[10px] uppercase tracking-wider text-slate-300">{unit}</span>
+                  </span>
+                </React.Fragment>
+              ))}
+            </div>
+            {single && <p className="mt-1.5 text-sm font-semibold text-white">After that, you pay <span className="text-red-300">₹{single.was}</span> again.</p>}
+          </motion.div>
 
           <motion.button
             type="button"
             onClick={onStart}
-            {...rise(1.35)}
-            className="relative mt-3 flex min-h-[50px] w-full items-center justify-center overflow-hidden rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 hover:bg-amber-300"
+            {...rise(0.2)}
+            className="relative mt-3 flex min-h-[54px] w-full items-center justify-center overflow-hidden rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 shadow-lg shadow-amber-500/30 hover:bg-amber-300"
           >
-            {prices.length === 1 ? `Optimize my first resume · ₹${prices[0].now}` : 'Optimize my resume'}
+            {single ? `Get my resume for ₹${single.now}` : 'Optimize my resume'}
             {!still && (
               <motion.span
                 aria-hidden="true"
                 className="absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent"
                 animate={{ x: ['-130%', '430%'] }}
-                transition={{ duration: 1.1, delay: 2.4, repeat: Infinity, repeatDelay: 2.4, ease: 'easeInOut' }}
+                transition={{ duration: 1.1, delay: 1.6, repeat: Infinity, repeatDelay: 2, ease: 'easeInOut' }}
               />
             )}
           </motion.button>
-          <p className="mt-2 text-center text-xs text-slate-300">
-            {t.d === 0 ? 'Today only. Ends in ' : 'Ends in '}
-            <span className="font-mono font-bold tabular-nums text-amber-300">{t.d > 0 ? `${t.d}d ` : ''}{pad(t.h)}:{pad(t.m)}:{pad(t.s)}</span>
+          <p className="mt-2 text-xs text-slate-300">
+            {single ? 'Rewritten for one job by our best AI. First order only.' : 'One-time payment.'}
           </p>
         </div>
       </motion.div>
