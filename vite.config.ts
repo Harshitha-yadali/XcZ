@@ -80,6 +80,13 @@ function earlyPageLoad() {
     ['^/$', 'pages/HomePage.tsx'],
     ['^/jobs/?$', 'pages/JobsPage.tsx'],
     ['^/(jobs|careers)/[0-9a-f-]{36}/?$', 'pages/JobDetailsPageNew.tsx'],
+    ['^/score-checker/?$', 'ResumeScoreChecker.tsx'],
+    ['^/optimizer/?$', 'ResumeOptimizer.tsx'],
+    ['^/guided-builder/?$', 'GuidedResumeBuilder.tsx'],
+    ['^/pricing/?$', 'payment/SubscriptionPlans.tsx'],
+    ['^/blog/?$', 'pages/EnhancedBlogPage.tsx'],
+    ['^/blog/[^/]+/?$', 'pages/BlogPostPage.tsx'],
+    ['^/gaming/?$', 'pages/GamingAptitudePage.tsx'],
   ];
   return {
     name: 'early-page-load',
