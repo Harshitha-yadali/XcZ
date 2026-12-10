@@ -1,14 +1,21 @@
 import type { JobUpdate, JobUpdateCategory } from '../types/jobs';
 
 /**
- * Launch posts for /career-feed. Admins add new ones with the New post button on
- * that page (job_updates table); they show above these. Every news post names its source.
+ * Launch posts for /career-feed. Admins add, edit and delete posts on that page
+ * (job_updates table). New ones show above these; editing one of these saves a row
+ * that replaces it, found by `metadata.replaces`. Every news post names its source.
  */
-export type FeedKind = 'news' | 'assessment' | 'tips' | 'discussion' | 'job';
+export type FeedKind = 'news' | 'skills' | 'assessment' | 'tips' | 'discussion' | 'job';
 
 export interface FeedPost {
   id: string;
   kind: FeedKind;
+  /** An admin's own category. Without one, the kind's usual name is shown. */
+  label?: string;
+  /** job_updates row, for posts an admin wrote or edited. */
+  rowId?: string;
+  /** An admin removed this launch post. */
+  hidden?: boolean;
   /** Swipeable cards; the first one is the headline. Words in **stars** are coloured. */
   slides: string[];
   caption: string;
@@ -53,6 +60,14 @@ export const FEED_POSTS: FeedPost[] = [
     cta: { label: 'See latest jobs', href: '/jobs' },
   },
   {
+    id: 'skill-github-projects',
+    kind: 'skills',
+    slides: ['3 free GitHub repos for your **next project**', '**project-based-learning**: step-by-step projects, sorted by language', '**build-your-own-x**: make your own Git, database or game', '**developer-roadmap**: what to learn, in what order'],
+    caption: 'Pick one project and finish it. One project you can explain beats five you copied. All three names work in GitHub search.',
+    tags: ['GitHub', 'Projects'],
+    source: { label: 'Open project-based-learning', url: 'https://github.com/practical-tutorials/project-based-learning' },
+  },
+  {
     id: 'quiz-train',
     kind: 'assessment',
     slides: ['A **120 m** train runs at **54 km/h**. How long does it take to cross a **180 m** platform?'],
@@ -68,6 +83,14 @@ export const FEED_POSTS: FeedPost[] = [
     caption: 'Use your own real numbers. If you have none, name the feature you built and the problem it solved.',
     tags: ['ResumeTips', 'Freshers'],
     cta: { label: 'Check my resume score', href: '/score-checker' },
+  },
+  {
+    id: 'skill-claude-skills',
+    kind: 'skills',
+    slides: ['What is a **Claude skill**?', 'A folder with one file, **SKILL.md**, that teaches AI how you want a job done', 'Write the steps once. The AI follows them every time', 'Skills are an **open standard**, so other AI tools can use them too'],
+    caption: 'Start with Anthropic’s own examples: PDF, Word, Excel, PowerPoint and web testing skills. Read what a skill does before you install one from a stranger.',
+    tags: ['ClaudeSkills', 'AITools'],
+    source: { label: 'Open anthropics/skills on GitHub', url: 'https://github.com/anthropics/skills' },
   },
   {
     id: 'one-resume-or-many',
@@ -88,6 +111,15 @@ export const FEED_POSTS: FeedPost[] = [
     source: FPJ,
   },
   {
+    id: 'skill-genai-course',
+    kind: 'skills',
+    stat: '21',
+    slides: ['free lessons to start building with **Generative AI**', 'Made by **Microsoft**, with Python and TypeScript code', 'Start at any lesson you like'],
+    caption: 'Companies keep asking for AI skills. Build one small app from this course and put it on your resume.',
+    tags: ['GenerativeAI', 'FreeCourse'],
+    source: { label: 'Open the course on GitHub', url: 'https://github.com/microsoft/generative-ai-for-beginners' },
+  },
+  {
     id: 'oa-two-weeks',
     kind: 'assessment',
     slides: ['Online assessment in **2 weeks**? Do this', 'Week 1: aptitude and reasoning, 1 hour a day, with a timer', 'Week 2: one full mock test a day, then fix the mistakes', 'Day before: check webcam, internet and ID card'],
@@ -103,6 +135,14 @@ export const FEED_POSTS: FeedPost[] = [
     caption: 'Python lists catch many people out. Pick your answer.',
     tags: ['Python', 'Quiz'],
     quiz: { options: ['2', '3', 'Error', 'None'], answer: 1, explain: 'b = a does not copy the list. Both names point to the same list, so it now has 3 items.' },
+  },
+  {
+    id: 'skill-first-contribution',
+    kind: 'skills',
+    slides: ['Make your **first open source contribution** today', '1. Fork the **first-contributions** repo', '2. Add your name to the list', '3. Open a pull request'],
+    caption: 'This teaches you Git the way teams use it. It is practice, so put real fixes on your resume, not this one.',
+    tags: ['OpenSource', 'Git'],
+    source: { label: 'Open first-contributions on GitHub', url: 'https://github.com/firstcontributions/first-contributions' },
   },
   {
     id: 'tip-about-yourself',
@@ -123,6 +163,14 @@ export const FEED_POSTS: FeedPost[] = [
     cta: { label: 'See latest jobs', href: '/jobs' },
   },
   {
+    id: 'skill-make-your-own',
+    kind: 'skills',
+    slides: ['Make your own **Claude skill** in 3 steps', '1. Create the folder **.claude/skills/review-my-code**', '2. Add **SKILL.md** and write your steps in plain English', '3. In Claude Code, type **/review-my-code**'],
+    caption: 'Good first idea: a skill that checks your project for bugs and explains each one. Then you can answer interview questions about it.',
+    tags: ['ClaudeCode', 'AITools'],
+    source: { label: 'Read the official guide', url: 'https://code.claude.com/docs/en/skills' },
+  },
+  {
     id: 'service-or-wait',
     kind: 'discussion',
     slides: ['A service company offer **now**, or **wait** for a product company?'],
@@ -136,6 +184,22 @@ export const FEED_POSTS: FeedPost[] = [
     slides: ['5 signs a job offer is **fake**', '1. They ask for a fee or a laptop deposit', '2. The mail comes from a Gmail address', '3. No interview, instant offer', '4. They ask for your OTP or bank password', '5. The job is not on the company’s own site'],
     caption: 'Lost money? Call 1930 or report at cybercrime.gov.in as soon as you can.',
     tags: ['JobScam', 'StaySafe'],
+  },
+  {
+    id: 'skill-student-pack',
+    kind: 'skills',
+    slides: ['Student? Get paid developer tools through **GitHub**', 'It is called the **Student Developer Pack**', 'Sign up with your **college proof**'],
+    caption: 'Offers change, so check the page for what is included today. Apply while you are still a student.',
+    tags: ['GitHub', 'Students'],
+    source: { label: 'Open GitHub Education', url: 'https://education.github.com/pack' },
+  },
+  {
+    id: 'skill-interview-plan',
+    kind: 'skills',
+    slides: ['The free study plan for **software interviews**', '**coding-interview-university** covers data structures, algorithms and system design', 'It is long. Freshers: start with **arrays, strings, hash maps, trees**'],
+    caption: 'Do two topics a week and solve five problems on each.',
+    tags: ['DSA', 'InterviewPrep'],
+    source: { label: 'Open the plan on GitHub', url: 'https://github.com/jwasham/coding-interview-university' },
   },
   {
     id: 'quiz-series',
@@ -178,6 +242,7 @@ export function postTitle(p: FeedPost): string {
 export const KIND_TO_CATEGORY: Record<FeedKind, JobUpdateCategory> = {
   news: 'hiring_news',
   job: 'hiring_news',
+  skills: 'skill_demand',
   assessment: 'assessment',
   tips: 'career_tips',
   discussion: 'discussion',
@@ -186,19 +251,62 @@ export const KIND_TO_CATEGORY: Record<FeedKind, JobUpdateCategory> = {
 /** Only web links are used: admin text must never become a javascript: link. */
 const webUrl = (url: unknown) => (typeof url === 'string' && /^https?:\/\//i.test(url) ? url : undefined);
 
-/** A post an admin wrote. */
-export function fromUpdate(u: JobUpdate): FeedPost {
-  const kind: FeedKind =
-    u.category === 'assessment' ? 'assessment' : u.category === 'career_tips' ? 'tips' : u.category === 'discussion' ? 'discussion' : 'news';
-  const url = webUrl(u.external_link);
-  const stored: unknown[] = Array.isArray(u.metadata?.images) && u.metadata.images.length ? u.metadata.images : [u.image_url];
+const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()) : []);
+
+/** The post exactly as the editor saved it, kept to safe values. */
+function savedPost(raw: Record<string, unknown>, u: JobUpdate): Omit<FeedPost, 'id'> {
+  const source = raw.source as Record<string, unknown> | undefined;
+  const cta = raw.cta as Record<string, unknown> | undefined;
+  const quiz = raw.quiz as Record<string, unknown> | undefined;
+  const sourceUrl = webUrl(source?.url);
+  // Our own page (/jobs), or a web link. Not //other-site.com.
+  const href = text(cta?.href);
+  const ctaHref = href && /^\/(?!\/)/.test(href) ? href : webUrl(href);
+  const options = texts(quiz?.options);
+  const slides = texts(raw.slides);
   return {
-    id: `u-${u.id}`,
+    kind: typeof raw.kind === 'string' && raw.kind in KIND_TO_CATEGORY ? (raw.kind as FeedKind) : 'news',
+    label: text(raw.label),
+    slides: slides.length ? slides : [u.title],
+    caption: text(raw.caption) || u.description,
+    tags: texts(raw.tags),
+    stat: text(raw.stat),
+    code: raw.code === true,
+    images: texts(raw.images).filter(webUrl),
+    source: sourceUrl ? { label: text(source?.label) || 'Open link', url: sourceUrl } : undefined,
+    cta: ctaHref ? { label: text(cta?.label) || 'Open', href: ctaHref } : undefined,
+    quiz: options.length > 1
+      ? { options, answer: typeof quiz?.answer === 'number' ? quiz.answer : undefined, explain: text(quiz?.explain) || '' }
+      : undefined,
+    expires: text(raw.expires),
+  };
+}
+
+/** A post an admin wrote, or their version of a launch post. */
+export function fromUpdate(u: JobUpdate): FeedPost {
+  const id = text(u.metadata?.replaces) || `u-${u.id}`;
+  if (u.metadata?.post && typeof u.metadata.post === 'object') {
+    return { ...savedPost(u.metadata.post, u), id, rowId: u.id, hidden: u.metadata.hidden === true };
+  }
+  // Rows made on the older Job Updates admin page.
+  const kind = (Object.keys(KIND_TO_CATEGORY) as FeedKind[]).find((k) => KIND_TO_CATEGORY[k] === u.category) || 'news';
+  const url = webUrl(u.external_link);
+  return {
+    id,
+    rowId: u.id,
     kind,
     slides: [u.title],
     caption: u.content && u.content !== u.description ? `${u.description}\n\n${u.content}` : u.description,
-    tags: Array.isArray(u.metadata?.tags) ? u.metadata.tags : undefined,
-    images: stored.map(webUrl).filter((x): x is string => !!x),
+    tags: texts(u.metadata?.tags),
+    images: [webUrl(u.image_url)].filter((x): x is string => !!x),
     source: url ? { label: u.source_platform ? `Source: ${u.source_platform}` : 'Open link', url } : undefined,
   };
+}
+
+/** Admin posts first, then launch posts with any admin edits in their place. */
+export function mergePosts(admin: FeedPost[], launch: FeedPost[] = FEED_POSTS): FeedPost[] {
+  const launchIds = new Set(launch.map((p) => p.id));
+  const edits = new Map(admin.filter((p) => launchIds.has(p.id)).map((p) => [p.id, p]));
+  return [...admin.filter((p) => !launchIds.has(p.id)), ...launch.map((p) => edits.get(p.id) || p)].filter((p) => !p.hidden);
 }

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Link2, MessageCircle, Send } from 'lucide-react';
+import { ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Link2, MessageCircle, Pencil, Send, Trash2 } from 'lucide-react';
 import { postTitle, type FeedPost } from '../../data/careerFeed';
 import { FEED_LOGO, KINDS } from './feedStyle';
 
@@ -10,13 +10,14 @@ function Marked({ text, mark }: { text: string; mark: string }) {
 }
 
 // div, not p, for all card text: the site's global p style would override the card's colour and size.
-const Slide: React.FC<{ post: FeedPost; index: number }> = ({ post, index }) => {
-  const { label, card, mark } = KINDS[post.kind];
+export const FeedSlide: React.FC<{ post: FeedPost; index: number; /** Small card on the homepage. */ compact?: boolean }> = ({ post, index, compact }) => {
+  const { card, mark } = KINDS[post.kind];
+  const label = post.label || KINDS[post.kind].label;
   const text = post.slides[index];
   const total = post.slides.length;
   const first = index === 0;
   return (
-    <div className={`relative flex aspect-[4/5] w-full shrink-0 snap-center flex-col overflow-hidden p-7 sm:p-9 ${card}`}>
+    <div className={`relative flex aspect-[4/5] w-full shrink-0 snap-center flex-col overflow-hidden ${compact ? 'p-6' : 'p-7 sm:p-9'} ${card}`}>
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full border-[28px] border-current opacity-[0.07]" />
       <div className="relative flex items-center justify-between text-sm font-semibold">
         <span className={mark}>{label}</span>
@@ -32,11 +33,11 @@ const Slide: React.FC<{ post: FeedPost; index: number }> = ({ post, index }) => 
         ) : (
           <>
             {first && post.stat && (
-              <div className={`mb-2 text-[4.5rem] font-extrabold leading-none tracking-tight sm:text-[5.5rem] ${mark}`}>{post.stat}</div>
+              <div className={`mb-2 text-[4.5rem] font-extrabold leading-none tracking-tight ${compact ? '' : 'sm:text-[5.5rem]'} ${mark}`}>{post.stat}</div>
             )}
             <div
               className={`break-words font-extrabold leading-[1.15] tracking-tight ${
-                post.stat && first ? 'text-2xl sm:text-3xl' : first && text.length < 90 ? 'text-4xl sm:text-[2.75rem]' : 'text-[1.7rem] sm:text-4xl'
+                compact ? (post.stat ? 'text-xl' : 'text-[1.7rem]') : post.stat && first ? 'text-2xl sm:text-3xl' : first && text.length < 90 ? 'text-4xl sm:text-[2.75rem]' : 'text-[1.7rem] sm:text-4xl'
               }`}
             >
               <Marked text={text} mark={mark} />
@@ -56,7 +57,8 @@ const Slide: React.FC<{ post: FeedPost; index: number }> = ({ post, index }) => 
   );
 };
 
-export const FeedPostCard: React.FC<{ post: FeedPost; saved: boolean; onSave: () => void }> = ({ post, saved, onSave }) => {
+/** `admin`: Edit and Delete buttons, for people who may change the post. */
+export const FeedPostCard: React.FC<{ post: FeedPost; saved: boolean; onSave: () => void; admin?: { onEdit: () => void; onDelete: () => void } }> = ({ post, saved, onSave, admin }) => {
   const [slide, setSlide] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
@@ -91,6 +93,7 @@ export const FeedPostCard: React.FC<{ post: FeedPost; saved: boolean; onSave: ()
 
   const icon =
     'inline-flex h-11 w-11 items-center justify-center rounded-full text-white hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400';
+  const ctaStyle = 'block rounded-lg bg-emerald-500 px-4 py-3 text-center text-sm font-bold text-slate-950 hover:bg-emerald-400';
   const arrow = 'absolute top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow md:flex';
 
   return (
@@ -99,8 +102,14 @@ export const FeedPostCard: React.FC<{ post: FeedPost; saved: boolean; onSave: ()
         <img src={FEED_LOGO} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-emerald-500 ring-offset-2 ring-offset-surface-deepest" />
         <div className="leading-tight">
           <div className="text-sm font-semibold text-white">primoboostai</div>
-          <div className="text-xs text-slate-400">{KINDS[post.kind].label}</div>
+          <div className="text-xs text-slate-400">{post.label || KINDS[post.kind].label}</div>
         </div>
+        {admin && (
+          <div className="ml-auto flex">
+            <button type="button" className={icon} onClick={admin.onEdit} aria-label="Edit post"><Pencil className="h-5 w-5" /></button>
+            <button type="button" className={icon} onClick={admin.onDelete} aria-label="Delete post"><Trash2 className="h-5 w-5" /></button>
+          </div>
+        )}
       </header>
 
       <div className="relative overflow-hidden sm:rounded-md">
@@ -122,7 +131,7 @@ export const FeedPostCard: React.FC<{ post: FeedPost; saved: boolean; onSave: ()
                   className="aspect-[4/5] w-full shrink-0 snap-center bg-black object-contain"
                 />
               ))
-            : post.slides.map((_, i) => <Slide key={i} post={post} index={i} />)}
+            : post.slides.map((_, i) => <FeedSlide key={i} post={post} index={i} />)}
         </div>
         {slide > 0 && (
           <button type="button" aria-label="Previous card" onClick={() => go(-1)} className={`${arrow} left-2`}><ChevronLeft className="h-5 w-5" /></button>
@@ -200,11 +209,9 @@ export const FeedPostCard: React.FC<{ post: FeedPost; saved: boolean; onSave: ()
             {post.source.label} <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}
-        {post.cta && (
-          <Link to={post.cta.href} className="block rounded-lg bg-emerald-500 px-4 py-3 text-center text-sm font-bold text-slate-950 hover:bg-emerald-400">
-            {post.cta.label}
-          </Link>
-        )}
+        {post.cta && (post.cta.href.startsWith('/')
+          ? <Link to={post.cta.href} className={ctaStyle}>{post.cta.label}</Link>
+          : <a href={post.cta.href} target="_blank" rel="noopener noreferrer" className={ctaStyle}>{post.cta.label}</a>)}
       </div>
     </article>
   );

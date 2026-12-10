@@ -3,12 +3,12 @@ import { Plus } from 'lucide-react';
 import { Seo } from '../../seo/Seo';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
-import { jobUpdatesService } from '../../services/jobUpdatesService';
-import { FEED_POSTS, fromUpdate, livePosts, mixJobs, type FeedKind, type FeedPost } from '../../data/careerFeed';
+import { livePosts, mergePosts, mixJobs, postTitle, type FeedPost } from '../../data/careerFeed';
 import { FeedPostCard } from '../feed/FeedPostCard';
 import { KINDS } from '../feed/feedStyle';
+import { deletePost, loadAdminPosts } from '../feed/feedStore';
 
-const NewFeedPost = lazy(() => import('../feed/NewFeedPost').then((m) => ({ default: m.NewFeedPost })));
+const FeedPostEditor = lazy(() => import('../feed/FeedPostEditor').then((m) => ({ default: m.FeedPostEditor })));
 
 const SAVED_KEY = 'career-feed-saved';
 
@@ -43,7 +43,7 @@ async function loadJobs(): Promise<FeedPost[]> {
     }));
 }
 
-type Filter = 'all' | 'saved' | FeedKind;
+const categoryOf = (p: FeedPost) => p.label || KINDS[p.kind].label;
 
 export const CareerFeedPage: React.FC = () => {
   const { user } = useAuth();
@@ -53,12 +53,13 @@ export const CareerFeedPage: React.FC = () => {
   const [updates, setUpdates] = useState<FeedPost[]>([]);
   const [jobs, setJobs] = useState<FeedPost[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState('All');
   const [saved, setSaved] = useState<string[]>(readSaved);
 
-  const [writing, setWriting] = useState(false);
+  /** 'new', or the post being edited. */
+  const [editing, setEditing] = useState<'new' | FeedPost | null>(null);
 
-  const loadUpdates = useCallback(async () => setUpdates((await jobUpdatesService.getLatestUpdates(30)).map(fromUpdate)), []);
+  const loadUpdates = useCallback(async () => setUpdates(await loadAdminPosts()), []);
 
   useEffect(() => {
     // Either can fail on its own; the built-in posts always show.
@@ -68,7 +69,7 @@ export const CareerFeedPage: React.FC = () => {
     });
   }, [loadUpdates]);
 
-  const posts = useMemo(() => mixJobs([...updates, ...livePosts(FEED_POSTS)], jobs), [updates, jobs]);
+  const posts = useMemo(() => mixJobs(livePosts(mergePosts(updates)), jobs), [updates, jobs]);
 
   // Shared links point at one post: jump to it once everything is on the page.
   useEffect(() => {
@@ -87,12 +88,24 @@ export const CareerFeedPage: React.FC = () => {
     }
   };
 
-  const shown = posts.filter((p) => filter === 'all' || (filter === 'saved' ? saved.includes(p.id) : p.kind === filter));
-  const filters: [Filter, string][] = [
-    ['all', 'All'],
-    ...(Object.keys(KINDS) as FeedKind[]).map((k): [Filter, string] => [k, KINDS[k].label]),
-    ['saved', 'Saved'],
-  ];
+  const reload = () => loadUpdates().catch((e) => console.error('Career feed reload failed:', e));
+
+  const remove = async (p: FeedPost) => {
+    if (!window.confirm(`Delete this post?\n\n${postTitle(p)}`)) return;
+    try {
+      await deletePost(p);
+      await reload();
+    } catch (e) {
+      console.error('Career feed delete failed:', e);
+      window.alert('Could not delete the post. Please try again.');
+    }
+  };
+
+  // The usual categories, then any an admin has added.
+  const usual = Object.values(KINDS).map((k) => k.label);
+  const own = [...new Set(posts.map(categoryOf))].filter((c) => !usual.includes(c));
+  const filters = ['All', ...usual, ...own, 'Saved'];
+  const shown = posts.filter((p) => filter === 'All' || (filter === 'Saved' ? saved.includes(p.id) : categoryOf(p) === filter));
 
   return (
     <>
@@ -106,14 +119,14 @@ export const CareerFeedPage: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-2xl font-bold text-white">Career Feed</h1>
             {isAdmin && (
-              <button type="button" onClick={() => setWriting(true)} className="inline-flex min-h-touch items-center gap-1.5 rounded-lg bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400">
+              <button type="button" onClick={() => setEditing('new')} className="inline-flex min-h-touch items-center gap-1.5 rounded-lg bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400">
                 <Plus className="h-5 w-5" /> New post
               </button>
             )}
           </div>
 
           <div className="-mx-3 mb-3 mt-4 flex gap-2 overflow-x-auto px-3 pb-1 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {filters.map(([id, label]) => (
+            {filters.map((id) => (
               <button
                 key={id}
                 type="button"
@@ -123,33 +136,37 @@ export const CareerFeedPage: React.FC = () => {
                   filter === id ? 'border-white bg-white text-slate-950' : 'border-slate-600 text-slate-200 hover:border-slate-400'
                 }`}
               >
-                {label}
+                {id}
               </button>
             ))}
           </div>
 
           <div className="space-y-3">
             {shown.map((p) => (
-              <FeedPostCard key={p.id} post={p} saved={saved.includes(p.id)} onSave={() => toggleSave(p.id)} />
+              <FeedPostCard key={p.id} post={p} saved={saved.includes(p.id)} onSave={() => toggleSave(p.id)} admin={isAdmin && p.kind !== 'job' ? { onEdit: () => setEditing(p), onDelete: () => remove(p) } : undefined} />
             ))}
             {shown.length === 0 && (
               <div className="py-12 text-center text-slate-300">
-                {filter === 'saved' ? 'Nothing saved yet. Tap the bookmark on a post to keep it here.' : loaded ? 'No posts here yet.' : 'Loading…'}
+                {filter === 'Saved' ? 'Nothing saved yet. Tap the bookmark on a post to keep it here.' : loaded ? 'No posts here yet.' : 'Loading…'}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {isAdmin && writing && (
+      {isAdmin && editing && (
         <Suspense fallback={null}>
-          <NewFeedPost
-            onClose={() => setWriting(false)}
+          <FeedPostEditor
+            post={editing === 'new' ? undefined : editing}
+            ownCategories={own}
+            onClose={() => setEditing(null)}
             onPosted={() => {
-              setWriting(false);
-              setFilter('all');
-              window.scrollTo(0, 0);
-              loadUpdates().catch((e) => console.error('Career feed reload failed:', e));
+              if (editing === 'new') {
+                setFilter('All');
+                window.scrollTo(0, 0);
+              }
+              setEditing(null);
+              reload();
             }}
           />
         </Suspense>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FEED_POSTS, fromUpdate, livePosts, mixJobs, type FeedPost } from './careerFeed';
+import { FEED_POSTS, fromUpdate, livePosts, mergePosts, mixJobs, type FeedPost } from './careerFeed';
 
 describe('career feed', () => {
   it('has unique ids, valid quiz answers and a source on every news post', () => {
@@ -18,11 +18,29 @@ describe('career feed', () => {
   });
 
   it('reads an admin post, and drops links that are not web links', () => {
-    const base = { id: '1', title: 'T', description: 'D', content: 'D', category: 'career_tips', metadata: { images: ['https://x/a.png', 'javascript:alert(1)'] } };
+    const base = { id: '1', title: 'T', description: 'D', content: 'D', category: 'career_tips', metadata: {}, image_url: 'javascript:alert(1)' };
     const p = fromUpdate({ ...base, external_link: 'javascript:alert(1)' } as never);
-    expect(p).toMatchObject({ id: 'u-1', kind: 'tips', caption: 'D', images: ['https://x/a.png'] });
+    expect(p).toMatchObject({ id: 'u-1', kind: 'tips', caption: 'D', images: [] });
     expect(p.source).toBeUndefined();
-    expect(fromUpdate({ ...base, metadata: null, image_url: null } as never).images).toEqual([]);
+    expect(fromUpdate({ ...base, metadata: null } as never).slides).toEqual(['T']);
+  });
+
+  it('reads an edited post and keeps only safe links', () => {
+    const p = fromUpdate({
+      id: '1', title: 'T', description: 'D', category: 'x',
+      metadata: {
+        replaces: 'quiz-train',
+        post: { kind: 'tips', label: 'Walk-ins', slides: ['A', '', 'B'], caption: 'C', images: ['https://x/a.png', 'javascript:1'], cta: { label: 'Go', href: '//evil.com' }, quiz: { options: ['a', 'b'], answer: 1, explain: 'e' } },
+      },
+    } as never);
+    expect(p).toMatchObject({ id: 'quiz-train', rowId: '1', label: 'Walk-ins', slides: ['A', 'B'], caption: 'C', images: ['https://x/a.png'], quiz: { answer: 1 } });
+    expect(p.cta).toBeUndefined();
+  });
+
+  it('puts edits in place, drops removed launch posts and keeps new posts on top', () => {
+    const mk = (id: string, extra = {}) => ({ id, kind: 'news', slides: [id], caption: '', ...extra }) as FeedPost;
+    const out = mergePosts([mk('b', { hidden: true }), mk('u-9'), mk('a', { caption: 'new' })], [mk('a'), mk('b'), mk('c')]);
+    expect(out.map((p) => p.id + p.caption)).toEqual(['u-9', 'anew', 'c']);
   });
 
   it('mixes jobs in without losing any', () => {
