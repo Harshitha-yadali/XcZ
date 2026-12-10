@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
-import { applyLiveOffer, isQuickSaleOn } from '../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
 import { supabase } from './lib/supabaseClient';
 import { SaleFloatingBadge } from './components/offers/QuickSale';
 import { OfferPoster, posterPrices } from './components/offers/OfferPoster';
@@ -489,6 +489,7 @@ const handleDiwaliCTAClick = useCallback(() => {
   const offerShown = useRef(false);
   const closeOfferPoster = useCallback(() => setShowOfferPoster(false), []);
   useEffect(() => {
+    if (!OFFERS_ON) return;
     supabase.rpc('active_offer').then(({ data }) => {
       if (data) applyLiveOffer(data);
       setOfferReady(true);

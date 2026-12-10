@@ -1,6 +1,6 @@
 import { posterPrices } from '../components/offers/OfferPoster';
 import { describe, expect, it } from 'vitest';
-import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, OFFERS_ON, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
 
 // Lowest sale price per resume we accept: above the AI cost once the Anthropic credits run out.
 const FLOOR_PER_RESUME: Record<string, number> = { quick: 5, smart: 20, deep: 40 };
@@ -32,9 +32,10 @@ describe('Placement Season Sale', () => {
     }
   });
 
-  it('runs until 11 Dec 2026 23:59:59 IST and not a second later', () => {
-    expect(isQuickSaleOn(new Date('2026-12-11T23:59:59+05:30'))).toBe(true);
-    expect(isQuickSaleOn(new Date('2026-12-12T00:00:00+05:30'))).toBe(false);
+  it('is stopped: ended 10 Dec 2026 23:59:59 IST, offers switched off', () => {
+    expect(OFFERS_ON).toBe(false);
+    expect(isQuickSaleOn(new Date('2026-12-10T23:59:59+05:30'))).toBe(true);
+    expect(isQuickSaleOn(new Date('2026-12-11T00:00:00+05:30'))).toBe(false);
   });
 
   it('no longer sells the removed first-time Smart offer', () => {
