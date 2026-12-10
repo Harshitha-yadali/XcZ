@@ -48,6 +48,7 @@ const STATIC_ROUTES = [
   { path: '/spatial-reasoning', changefreq: 'monthly', priority: 0.3 },
   { path: '/session', changefreq: 'monthly', priority: 0.5 },
   { path: '/referrals', changefreq: 'weekly', priority: 0.6 },
+  { path: '/career-feed', changefreq: 'daily', priority: 0.7 },
   { path: '/blog', changefreq: 'daily', priority: 0.8 },
   { path: '/webinars', changefreq: 'weekly', priority: 0.5 },
   { path: '/resume-for', changefreq: 'weekly', priority: 0.7 },

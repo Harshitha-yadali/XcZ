@@ -65,6 +65,7 @@ const pagesSection: SidebarSection = {
     { id: 'referrals', label: 'Referrals', icon: <Users className="w-5 h-5" />, path: '/referrals' },
     { id: 'jobs', label: 'Latest Jobs', icon: <Briefcase className="w-5 h-5" />, path: '/jobs' },
     { id: 'pricing', label: 'Pricing', icon: <CreditCard className="w-5 h-5" />, path: '/pricing' },
+    { id: 'career-feed', label: 'Career Feed', icon: <TrendingUp className="w-5 h-5" />, path: '/career-feed' },
     { id: 'blog', label: 'Blog', icon: <FileText className="w-5 h-5" />, path: '/blog' },
     { id: 'webinars', label: 'Webinars', icon: <Sparkles className="w-5 h-5" />, path: '/webinars' },
     { id: 'tutorials', label: 'Tutorials', icon: <BookOpen className="w-5 h-5" />, path: '/tutorials' },

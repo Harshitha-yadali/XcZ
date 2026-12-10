@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   AnimatePresence,
   animate,
@@ -45,6 +45,8 @@ import {
 import { authService } from '../../services/authService';
 import { Seo } from '../../seo/Seo';
 import { trackOnce } from '../../services/funnel';
+
+const HomeFeedSection = lazy(() => import('../feed/HomeFeedSection').then((m) => ({ default: m.HomeFeedSection })));
 
 interface HomePageProps {
   isAuthenticated: boolean;
@@ -986,6 +988,10 @@ export const HomePage: React.FC<HomePageProps> = ({
           Usage counters describe activity on the platform. They do not represent interview or hiring guarantees.
         </p>
       </section>
+
+      <Suspense fallback={<div className="min-h-[540px]" />}>
+        <HomeFeedSection />
+      </Suspense>
 
       <section id="services" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div className="mx-auto max-w-7xl">

@@ -255,7 +255,10 @@ export type JobUpdateCategory =
   | 'industry_update'
   | 'platform_update'
   | 'salary_insights'
-  | 'skill_demand';
+  | 'skill_demand'
+  | 'assessment'
+  | 'career_tips'
+  | 'discussion';
 
 export interface JobUpdateMetadata {
   tags?: string[];

@@ -20,6 +20,7 @@ import { TermsAndConditionsPage } from './components/pages/TermsAndConditionsPag
 /** Static-content pages rendered in full so crawlers (AdSense review) see the real text. */
 export const CONTENT_PAGES = ['/about', '/contact', '/privacy-policy', '/terms-and-conditions'];
 import { Seo } from './seo/Seo';
+import { FEED_POSTS, livePosts, postTitle } from './data/careerFeed';
 import { APP_PAGES, type AppPageSeo } from './seo/appPages';
 import type { BlogPostWithRelations } from './types/blog';
 
@@ -48,6 +49,15 @@ function StaticAppPage({ path, page, blogPosts }: { path: string; page: AppPageS
             ))}
           </ul>
         ) : null}
+        {path === '/career-feed'
+          ? livePosts(FEED_POSTS).map((p) => (
+              <article key={p.id}>
+                <h2>{postTitle(p)}</h2>
+                {p.slides.slice(1).map((s) => <p key={s}>{s.split('**').join('')}</p>)}
+                <p>{p.caption}</p>
+              </article>
+            ))
+          : null}
         <nav aria-label="PrimoBoost AI tools">
           {page.links.filter((l) => l.path !== path).map((l) => (
             <a key={l.path} href={l.path} style={{ marginRight: 16 }}>{l.label}</a>

@@ -59,6 +59,13 @@ export const APP_PAGES: Record<string, AppPageSeo> = {
     intro: 'Guides on writing an ATS-friendly resume, tailoring it to a job description, preparing for interviews and finding your first job in India.',
     links: TOOLS,
   },
+  '/career-feed': {
+    title: 'Career Feed - Hiring News, Assessments & Job Tips',
+    description: 'Fresher hiring news, online assessment dates and quizzes, new jobs and resume tips for job seekers in India, in short swipeable posts.',
+    h1: 'Career feed: hiring news, assessments and tips',
+    intro: 'Short posts for freshers in India: which companies are hiring, assessment dates and practice questions, new jobs, and resume and interview tips.',
+    links: TOOLS,
+  },
   '/mock-interview': {
     title: 'AI Mock Interview - Practice with AI Interviewer',
     description: 'Practice interviews with our AI-powered mock interview system. Get real-time feedback, scoring, and improvement suggestions for technical and behavioral interviews.',

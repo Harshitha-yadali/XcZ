@@ -90,6 +90,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onPageChange }) => {
 
   const dashboardItems = [
     { id: "/about", label: "About Us", icon: <Info className="w-4 h-4" /> },
+    { id: "/career-feed", label: "Career Feed", icon: <TrendingUp className="w-4 h-4" /> },
     { id: "/blog", label: "Blog", icon: <BookOpen className="w-4 h-4" /> },
     { id: "/webinars", label: "Webinars", icon: <Sparkles className="w-4 h-4" /> },
     { id: "/gaming", label: "Gaming", icon: <Gamepad2 className="w-4 h-4" /> },

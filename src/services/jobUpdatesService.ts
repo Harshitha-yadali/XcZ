@@ -378,7 +378,10 @@ export class JobUpdatesService {
       industry_update: 'Industry Update',
       platform_update: 'Platform Update',
       salary_insights: 'Salary Insights',
-      skill_demand: 'Skill Demand'
+      skill_demand: 'Skill Demand',
+      assessment: 'Assessment',
+      career_tips: 'Career Tips',
+      discussion: 'Discussion'
     };
     return labels[category];
   }
@@ -390,7 +393,10 @@ export class JobUpdatesService {
       industry_update: 'bg-purple-100 text-purple-800 border-purple-200',
       platform_update: 'bg-orange-100 text-orange-800 border-orange-200',
       salary_insights: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      skill_demand: 'bg-pink-100 text-pink-800 border-pink-200'
+      skill_demand: 'bg-pink-100 text-pink-800 border-pink-200',
+      assessment: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      career_tips: 'bg-amber-100 text-amber-800 border-amber-200',
+      discussion: 'bg-rose-100 text-rose-800 border-rose-200'
     };
     return colors[category];
   }
@@ -449,7 +455,10 @@ export class JobUpdatesService {
       skill_demand: {
         tags: ['skills', 'demand'],
         stats: {}
-      }
+      },
+      assessment: { tags: ['assessment'] },
+      career_tips: { tags: ['tips'] },
+      discussion: { tags: ['discussion'] }
     };
 
     return defaults[category];
@@ -477,7 +486,10 @@ export class JobUpdatesService {
         industry_update: 0,
         platform_update: 0,
         salary_insights: 0,
-        skill_demand: 0
+        skill_demand: 0,
+        assessment: 0,
+        career_tips: 0,
+        discussion: 0
       } as Record<JobUpdateCategory, number>
     };
 
