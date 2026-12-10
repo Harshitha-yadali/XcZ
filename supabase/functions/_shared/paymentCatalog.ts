@@ -426,6 +426,12 @@ export function applyLiveOffer(offer: LiveOffer | null) {
   SALE_PRICES_UP_LABEL = istDay(saleEndsMs + 1000);
 }
 
+/** The live single-resume sale item for a tier, or null when it is not on sale. */
+export const singleSaleAddOn = (tier: string, now: Date = new Date()): PaymentAddOnConfig | null => {
+  const id = `jd_optimization_${tier}_1_sale`;
+  return isQuickSaleOn(now) && QUICK_SALE_ADDON_IDS.includes(id) ? findPaymentAddOn(id) ?? null : null;
+};
+
 export const getAddOnBundleCount = (
   addOn: PaymentAddOnConfig,
   requestedQuantity: number,

@@ -16,6 +16,8 @@ interface PlanSelectionModalProps {
   onSubscriptionSuccess: () => void;
   onShowAlert: (title: string, message: string, type?: 'info' | 'success' | 'warning' | 'error', actionText?: string, onAction?: () => void) => void;
   triggeredByFeatureId?: string;
+  /** Which tier tab the offers popup opens on. */
+  initialOfferTier?: 'smart' | 'deep';
   // NEW PROP: Callback for successful add-on purchase
   onAddonPurchaseSuccess?: (featureId: string) => void | Promise<void>;
   /** Signed-out buyer: open sign-in, then come back to this popup. */
@@ -29,6 +31,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   onSubscriptionSuccess,
   onShowAlert,
   triggeredByFeatureId,
+  initialOfferTier = 'smart',
   onAddonPurchaseSuccess, // Destructure the new prop
   onRequireSignIn,
 }) => {
@@ -36,7 +39,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [offerTier, setOfferTier] = useState<'quick' | 'smart' | 'deep'>('smart');
+  const [offerTier, setOfferTier] = useState<'quick' | 'smart' | 'deep'>(initialOfferTier);
   const reduceMotion = useReducedMotion();
 
   if (!isOpen) return null;

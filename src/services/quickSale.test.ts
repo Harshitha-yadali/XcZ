@@ -1,5 +1,6 @@
+import { posterPrices } from '../components/offers/OfferPoster';
 import { describe, expect, it } from 'vitest';
-import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS, saleUsualPrice } from '../../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
 
 // Lowest sale price per resume we accept: above the AI cost once the Anthropic credits run out.
 const FLOOR_PER_RESUME: Record<string, number> = { quick: 5, smart: 20, deep: 40 };
@@ -54,6 +55,14 @@ describe('Claude Sale (single resume)', () => {
     expect(saleUsualPrice(findPaymentAddOn('jd_optimization_deep_1_sale'))).toBe(99);
     expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_10_sale'))).toBe(990);
     expect(isQuickSaleOn(new Date('2026-12-11T00:00:00+05:30'))).toBe(false);
+    applyLiveOffer({ name: 'Open', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_smart_1_sale: 19, jd_optimization_deep_1_sale: 9 } });
+    expect(singleSaleAddOn('smart')?.price).toBe(19);
+    expect(singleSaleAddOn('quick')).toBeNull();
+    expect(singleSaleAddOn('smart', new Date('2099-01-02'))).toBeNull();
+    expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 99, 19], ['deep', 199, 9]]);
+    applyLiveOffer({ name: 'Half', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_smart_1_sale: 19 } });
+    expect(posterPrices()).toBeNull();
     applyLiveOffer(null);
+    expect(posterPrices()).toBeNull();
   });
 });
