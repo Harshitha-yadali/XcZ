@@ -7,7 +7,7 @@ import {
   type JdOptimizationTier,
   type JdOptimizationTierId,
 } from '../../config/jdOptimizationTiers';
-import { findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS } from '../../../supabase/functions/_shared/paymentCatalog';
+import { findPaymentAddOn, isQuickSaleOn, QUICK_SALE_ADDON_IDS, singleSaleAddOn } from '../../../supabase/functions/_shared/paymentCatalog';
 
 interface OptimizationQualityModalProps {
   isOpen: boolean;
@@ -26,7 +26,7 @@ const salePack = (tierId: JdOptimizationTierId) => {
   if (!isQuickSaleOn()) return null;
   const id = QUICK_SALE_ADDON_IDS.find((x) => x.startsWith(`jd_optimization_${tierId}_`));
   const addOn = id ? findPaymentAddOn(id) : null;
-  return addOn ? { qty: addOn.quantity, price: addOn.price } : null;
+  return addOn && addOn.quantity > 1 ? { qty: addOn.quantity, price: addOn.price } : null;
 };
 
 // Users found the old 10-row comparison table unclear (most rows were the same
@@ -73,6 +73,7 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
 
   const tier = JD_OPTIMIZATION_TIERS.find((t) => t.id === selected) ?? JD_OPTIMIZATION_TIERS[1];
   const pack = tier.packages.find((p) => p.size === 1) ?? tier.packages[0];
+  const payPrice = singleSaleAddOn(tier.id)?.price ?? pack.offerPrice;
   const hasCredit = creditsFor(tier.id) >= tier.creditCost;
 
   return (
@@ -110,7 +111,9 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
         <div role="radiogroup" aria-label="Plan" className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
           {JD_OPTIMIZATION_TIERS.map((t) => {
             const on = t.id === selected;
-            const price = (t.packages.find((p) => p.size === 1) ?? t.packages[0]).offerPrice;
+            const regular = (t.packages.find((p) => p.size === 1) ?? t.packages[0]).offerPrice;
+            const price = singleSaleAddOn(t.id)?.price ?? regular;
+            const struck = price < regular && creditsFor(t.id) < t.creditCost;
             const sale = onShowOffers && creditsFor(t.id) < t.creditCost ? salePack(t.id) : null;
             return (
               <div key={t.id} className="flex flex-col gap-1">
@@ -131,6 +134,7 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
                 )}
                 <span className="text-xs font-semibold text-white sm:text-base">{t.name}</span>
                 <span className="mt-1 text-lg font-bold text-white sm:text-2xl">
+                  {struck && <s className="mr-1 text-xs font-medium text-slate-400 sm:text-sm">₹{regular}</s>}
                   {creditsFor(t.id) >= t.creditCost ? '1 credit' : `₹${price}`}
                 </span>
                 <span className={`mt-1 text-[10px] font-semibold sm:text-xs ${on ? 'text-emerald-300' : 'text-slate-300'}`}>{targetText(t)}</span>
@@ -166,7 +170,7 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
           className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 font-semibold text-slate-950 hover:from-emerald-500 hover:to-cyan-500 disabled:opacity-60"
         >
           {processingTier ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-          {processingTier ? 'Processing…' : hasCredit ? `Continue with ${tier.name} · 1 credit` : `Continue with ${tier.name} · ₹${pack.offerPrice}`}
+          {processingTier ? 'Processing…' : hasCredit ? `Continue with ${tier.name} · 1 credit` : `Continue with ${tier.name} · ₹${payPrice}`}
         </button>
       </div>
     </div>

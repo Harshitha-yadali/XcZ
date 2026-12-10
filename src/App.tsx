@@ -222,7 +222,6 @@ function App() {
     }, 5000);
 
     await fetchSubscription();
-    setWalletRefreshKey((prev) => prev + 1);
 
     if (toolProcessTrigger) {
       console.log('App.tsx: Running toolProcessTrigger after subscription success');
@@ -958,6 +957,7 @@ const handleDiwaliCTAClick = useCallback(() => {
           <OfferPoster
             onClose={closeOfferPoster}
             onBuy={(tier) => { setOfferTier(tier); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
+            onStart={() => { closeOfferPoster(); navigate('/optimizer'); window.scrollTo(0, 0); }}
           />
         )}
 

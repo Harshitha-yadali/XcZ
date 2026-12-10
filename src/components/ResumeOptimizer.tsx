@@ -49,6 +49,7 @@ import MissingProfilePrompt from './MissingProfilePrompt';
 import ResumeEditor from './editor/ResumeEditor';
 import ExportResumeModal from './ExportResumeModal';
 import OptimizationQualityModal from './optimizer/OptimizationQualityModal';
+import { singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
 import BoostQuestionsModal from './optimizer/BoostQuestionsModal';
 import { applyCandidateBoost, type CandidateBoost } from '../services/candidateBoost';
 import { buildSkillGapPlan } from '../services/scorePrediction';
@@ -1047,7 +1048,9 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
         return;
       }
 
-      const buy = optimizationPackage;
+      // One resume costs the sale price while a live offer runs (same price the picker shows).
+      const sale = packageSize === 1 ? singleSaleAddOn(tierId) : null;
+      const buy = sale ? { addOnId: sale.id, offerPrice: sale.price, credits: sale.quantity } : optimizationPackage;
 
       const addOn = paymentService.getAddOnById(buy.addOnId);
       if (

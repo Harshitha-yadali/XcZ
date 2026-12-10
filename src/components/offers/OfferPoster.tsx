@@ -1,9 +1,9 @@
 // Animated one-day-offer poster shown when someone opens the site. Only appears while a live
-// offer prices both single-resume items; its buttons open the normal offers popup to pay.
+// offer prices both single-resume items; prices open the pay popup, the main button the optimizer.
 import React, { useEffect, useRef } from 'react';
 import { ArrowRight, ClipboardList, FileCheck2, FileUp, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
+import { singleSaleAddOn, TIER_LIST_PRICE } from '../../../supabase/functions/_shared/paymentCatalog';
 import { useSaleCountdown } from './QuickSale';
 import photo from '../../assets/offer-poster.webp';
 
@@ -16,14 +16,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The two poster prices from the live offer, or null when either is not on sale. */
 export function posterPrices() {
-  const prices = (['smart', 'deep'] as const).map((tier) => {
-    const id = `jd_optimization_${tier}_1_sale`;
-    return { tier, was: TIER_LIST_PRICE[tier], now: QUICK_SALE_ADDON_IDS.includes(id) ? findPaymentAddOn(id)?.price ?? 0 : 0 };
-  });
+  const prices = (['smart', 'deep'] as const).map((tier) => ({ tier, was: TIER_LIST_PRICE[tier], now: singleSaleAddOn(tier)?.price ?? 0 }));
   return prices.every((p) => p.now > 0) ? prices : null;
 }
 
-export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' | 'deep') => void }> = ({ onClose, onBuy }) => {
+export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' | 'deep') => void; onStart: () => void }> = ({ onClose, onBuy, onStart }) => {
   const still = useReducedMotion();
   const t = useSaleCountdown();
   const prices = posterPrices();
@@ -163,7 +160,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
 
           <motion.button
             type="button"
-            onClick={() => onBuy('smart')}
+            onClick={onStart}
             {...rise(1.35)}
             className="relative mt-3 flex min-h-[50px] w-full items-center justify-center overflow-hidden rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 hover:bg-amber-300"
           >
