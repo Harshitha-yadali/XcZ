@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
-import { applyLiveOffer, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, FIRST_RESUME_OFFER, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
 import { supabase } from './lib/supabaseClient';
 import { SaleFloatingBadge } from './components/offers/QuickSale';
 import { OfferPoster, posterPrices } from './components/offers/OfferPoster';
@@ -483,16 +483,23 @@ const handleDiwaliCTAClick = useCallback(() => {
 
   // The CEO crew's live offer (prices, end date) replaces the default sale once loaded.
   const [offerReady, setOfferReady] = useState(false);
-  const [showOfferPoster, setShowOfferPoster] = useState(false);
+  // The poster is there from the first paint; the server check below closes it when it should not be.
+  const [showOfferPoster, setShowOfferPoster] = useState(() => {
+    if (!OFFERS_ON || isInterviewMode || isResetPasswordMode) return false;
+    try { if (localStorage.getItem('pb-has-paid')) return false; } catch { /* storage blocked: show it */ }
+    applyLiveOffer(FIRST_RESUME_OFFER);
+    return true;
+  });
   const [offerTier, setOfferTier] = useState<'smart' | 'deep'>('smart');
   // Leaving a full-screen page must not open the poster a second time.
-  const offerShown = useRef(false);
+  const offerShown = useRef(showOfferPoster);
   const closeOfferPoster = useCallback(() => setShowOfferPoster(false), []);
   useEffect(() => {
     if (!OFFERS_ON) return;
     let stale = false;
     (async () => {
-      const { data } = await supabase.rpc('active_offer');
+      const { data, error } = await supabase.rpc('active_offer');
+      if (error) return; // keep what is already shown; create-order still decides the price
       let paid = 0;
       // First-resume offer: hidden from accounts that have paid before (create-order refuses them too).
       if (data && user?.id) {
@@ -503,6 +510,7 @@ const handleDiwaliCTAClick = useCallback(() => {
           .eq('status', 'success')
           .gt('final_amount', 0);
         paid = count ?? 0;
+        try { if (paid > 0) localStorage.setItem('pb-has-paid', '1'); } catch { /* storage blocked */ }
       }
       if (stale) return;
       applyLiveOffer(data && paid === 0 ? data : null);
@@ -518,7 +526,7 @@ const handleDiwaliCTAClick = useCallback(() => {
       offerShown.current = true;
       if (posterPrices()) setShowOfferPoster(true);
       else handleShowPlanSelection('offers', true);
-    }, 300);
+    }, 0);
     return () => clearTimeout(timer);
   }, [isInterviewMode, isResetPasswordMode, handleShowPlanSelection, offerReady]);
 

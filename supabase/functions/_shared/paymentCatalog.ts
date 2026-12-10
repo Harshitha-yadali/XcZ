@@ -398,6 +398,9 @@ export const OFFERS_UNTIL_ISO = '2026-12-11T23:59:59+05:30';
 export const offersAllowed = (now: Date = new Date()): boolean => now.getTime() <= Date.parse(OFFERS_UNTIL_ISO);
 export const OFFERS_ON: boolean = offersAllowed();
 
+// The same offer as the live row in the offers table, so the site can show it at once, before asking.
+export const FIRST_RESUME_OFFER: LiveOffer = { name: 'Christmas Offer', ends_at: OFFERS_UNTIL_ISO, prices: { jd_optimization_deep_1_sale: 29 } };
+
 // Default sale, used when no CEO-crew offer is live: Placement Season Sale, stopped a day early.
 export const QUICK_SALE_ENDS_ISO = '2026-12-10T23:59:59+05:30';
 const DEFAULT_SALE: LiveOffer = {
