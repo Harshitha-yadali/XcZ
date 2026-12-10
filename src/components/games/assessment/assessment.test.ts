@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canPlace, isSolved, parsePuzzle, solve } from './slidingEngine';
 import { SLIDING_LEVELS } from './slidingLevels';
-import { isDirect, makePuzzle, makeSession, possibleAnswers, PRACTICE, SESSION_PLAN } from './shapeEngine';
+import { EASY, isDirect, makePuzzle, makeSession, possibleAnswers, PRACTICE, SESSION_PLAN } from './shapeEngine';
 import { QUESTIONS } from './numericalQuestions';
 import { SHARES, TABS } from './numericalData';
 
@@ -49,7 +49,8 @@ describe('shape deduction', () => {
     }
   });
 
-  it('the practice example has one answer', () => {
+  it('the tutorial examples have one answer', () => {
+    expect([...possibleAnswers(3, EASY.given, EASY.target)]).toEqual([EASY.answer]);
     expect([...possibleAnswers(3, PRACTICE.given, PRACTICE.target)]).toEqual([PRACTICE.answer]);
     expect(makePuzzle(3, 5).given).toHaveLength(9);
   });

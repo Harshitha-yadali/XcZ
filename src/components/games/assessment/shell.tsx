@@ -1,7 +1,7 @@
 /** Shared look of the three assessment games: blue header, white page, modal, results. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, Home, RotateCcw, X } from 'lucide-react';
+import { Clock, HelpCircle, Home, RotateCcw, X } from 'lucide-react';
 import { Seo } from '../../../seo/Seo';
 import { clock } from './hooks';
 import { primaryBtn, secondaryBtn } from './styles';
@@ -69,13 +69,15 @@ interface FrameProps {
   seconds: number | null;
   /** Sits in the middle of the header during play, e.g. the level or question number. */
   status?: ReactNode;
+  /** Shown by the ? button. */
+  help: ReactNode;
   onRestart: () => void;
   children: ReactNode;
 }
 
-export function GameFrame({ title, description, path, seconds, status, onRestart, children }: FrameProps) {
+export function GameFrame({ title, description, path, seconds, status, help, onRestart, children }: FrameProps) {
   const navigate = useNavigate();
-  const [ask, setAsk] = useState<'home' | 'restart' | null>(null);
+  const [ask, setAsk] = useState<'home' | 'restart' | 'help' | null>(null);
   const playing = seconds !== null;
   // A question left open when time runs out must not wipe the results.
   useEffect(() => {
@@ -104,7 +106,10 @@ export function GameFrame({ title, description, path, seconds, status, onRestart
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 {clock(seconds)}
               </div>
-              <button type="button" aria-label="Restart" className={iconBtn} onClick={() => setAsk('restart')}>
+              <button type="button" aria-label="How to play" className={iconBtn} onClick={() => setAsk('help')}>
+                <HelpCircle className="h-5 w-5" />
+              </button>
+              <button type="button" aria-label="Restart" className={`${iconBtn} !hidden sm:!inline-flex`} onClick={() => setAsk('restart')}>
                 <RotateCcw className="h-5 w-5" />
               </button>
             </>
@@ -112,11 +117,75 @@ export function GameFrame({ title, description, path, seconds, status, onRestart
         </div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
+      {ask === 'help' && (
+        <Modal title="How to play" onClose={() => setAsk(null)}>
+          {help}
+          <p className="mt-4 text-sm text-slate-600">The clock keeps running while this is open.</p>
+          <div className="mt-4 flex flex-col gap-3">
+            <button type="button" className={primaryBtn} onClick={() => setAsk(null)}>
+              Continue playing
+            </button>
+            <button type="button" className={secondaryBtn} onClick={() => setAsk('restart')}>
+              Start again
+            </button>
+          </div>
+        </Modal>
+      )}
       {ask === 'home' && (
         <Confirm title="Leave this game?" body="Your progress is saved, but the timer keeps running." action="Leave" onConfirm={goHome} onClose={() => setAsk(null)} />
       )}
       {ask === 'restart' && (
         <Confirm title="Start again?" body="This clears your progress and takes you back to the start." action="Start again" onConfirm={onRestart} onClose={() => setAsk(null)} />
+      )}
+    </div>
+  );
+}
+
+export function Rules({ lines }: { lines: string[] }) {
+  return (
+    <ol className="space-y-3 text-base text-slate-700">
+      {lines.map((l, i) => (
+        <li key={l} className="flex gap-3">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white">{i + 1}</span>
+          <span className="pt-0.5">{l}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+interface LessonProps {
+  step: number;
+  steps: number;
+  /** What to do now. */
+  text: string;
+  /** Shown once the step is done. */
+  feedback?: ReactNode;
+  children: ReactNode;
+}
+
+/** One hands-on tutorial step: what to do on top, the thing to try below. */
+export function Lesson({ step, steps, text, feedback, children }: LessonProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = Boolean(feedback);
+  // On a phone the answer can land below the screen, taking its button with it.
+  useEffect(() => {
+    if (shown) ref.current?.scrollIntoView({ block: 'nearest' });
+    else window.scrollTo(0, 0);
+  }, [shown]);
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center gap-4 px-4 py-5">
+      <div className="w-full rounded-2xl bg-blue-50 p-4 text-center" aria-live="polite">
+        <div className="text-sm font-semibold text-blue-800">
+          Step {Math.min(step + 1, steps)} of {steps}. No timer, no score.
+        </div>
+        <p className="mt-1 text-lg font-semibold leading-snug text-slate-900">{text}</p>
+      </div>
+      {children}
+      {feedback && (
+        <div ref={ref} role="status" className="w-full scroll-mb-4 rounded-2xl bg-slate-100 p-4 text-center">
+          {feedback}
+        </div>
       )}
     </div>
   );
@@ -129,11 +198,9 @@ export function Intro({ heading, lines, demo, children }: { heading: string; lin
       <div className="order-2 rounded-3xl bg-slate-100 p-5 sm:p-8 md:order-1">{demo}</div>
       <div className="order-1 md:order-2">
         <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">{heading}</h2>
-        <ul className="mt-4 list-disc space-y-2 pl-5 text-base text-slate-700 marker:text-blue-700">
-          {lines.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
+        <div className="mt-4">
+          <Rules lines={lines} />
+        </div>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">{children}</div>
       </div>
     </div>

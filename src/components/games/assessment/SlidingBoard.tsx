@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { canPlace, type Board, type Cell, type Piece } from './slidingEngine';
+import { canPlace, type Board, type Cell, type Move, type Piece } from './slidingEngine';
 
 const COLOURS = ['#0ea5a4', '#f59e0b', '#8b5cf6', '#22a55b', '#ec4899', '#3b82f6', '#f97316', '#6366f1', '#84a616', '#14b8d4', '#c084fc'];
 
@@ -33,11 +33,13 @@ interface Props {
   pieces: Piece[];
   /** Left out for the demo board, which cannot be touched. */
   onMove?: (id: string, x: number, y: number) => void;
+  /** Pulses this piece and the place it should go. */
+  hint?: Move | null;
   /** The ball is dropping into the hole. */
   sinking?: boolean;
 }
 
-export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
+export function SlidingBoard({ board, pieces, onMove, hint, sinking }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const [ghost, setGhost] = useState<(Cell & { id: string }) | null>(null);
@@ -111,6 +113,8 @@ export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
     height: `${(h / board.rows) * 100}%`,
   });
 
+  const hinted = hint && pieces.find((p) => p.id === hint.id);
+
   return (
     <div className="rounded-2xl bg-slate-300 p-1.5 shadow-inner">
       <div ref={boardRef} className="relative w-full select-none" style={{ aspectRatio: `${board.cols} / ${board.rows}`, touchAction: 'none' }}>
@@ -122,6 +126,9 @@ export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
         <div className="absolute" style={box(board.hole.x, board.hole.y, 1, 1)} role="img" aria-label="Black hole">
           <div className="absolute inset-[12%] rounded-full bg-black shadow-[0_0_0_3px_#94a3b8]" />
         </div>
+        {hint && hinted && (
+          <div data-hint className="pointer-events-none absolute z-[15] animate-pulse rounded-xl border-4 border-dashed border-blue-700" style={box(hint.x, hint.y, hinted.w, hinted.h)} />
+        )}
         {pieces.map((p) => {
           const held = ghost?.id === p.id;
           const pos = held ? ghost : p;
@@ -167,7 +174,7 @@ export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
               type="button"
               aria-label={`${label}, column ${p.x + 1}, row ${p.y + 1}. Use arrow keys to move.`}
               data-piece={p.id}
-              className={`absolute rounded-xl ${held ? 'cursor-grabbing' : 'cursor-grab'}`}
+              className={`absolute rounded-xl ${hint?.id === p.id && !held ? 'animate-pulse ring-4 ring-blue-700' : ''} ${held ? 'cursor-grabbing' : 'cursor-grab'}`}
               style={style}
               onPointerDown={(e) => down(e, p)}
               onPointerMove={(e) => move(e, p)}

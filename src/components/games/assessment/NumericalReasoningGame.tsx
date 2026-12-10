@@ -4,15 +4,15 @@ import { DataPanel } from './DataPanel';
 import { useCountdown, usePersisted } from './hooks';
 import { TABS } from './numericalData';
 import { ANSWERS, QUESTIONS, type Answer } from './numericalQuestions';
-import { Confirm, GameFrame, Intro, Results } from './shell';
-import { primaryBtn } from './styles';
+import { Confirm, GameFrame, Intro, Lesson, Results, Rules } from './shell';
+import { primaryBtn, secondaryBtn } from './styles';
 
 const SECONDS = 6 * 60;
 const TOTAL = QUESTIONS.length;
 const tabLabel = (id: string) => TABS.find((t) => t.id === id)?.label;
 
 interface Session {
-  phase: 'intro' | 'play' | 'done';
+  phase: 'intro' | 'learn' | 'play' | 'done';
   endsAt: number | null;
   index: number;
   answers: (Answer | null)[];
@@ -21,34 +21,101 @@ interface Session {
 
 const IDLE: Session = { phase: 'intro', endsAt: null, index: 0, answers: QUESTIONS.map(() => null), timedOut: false };
 
-const EXAMPLES: [string, string][] = [
-  ['True', 'The data proves the statement right.'],
-  ['False', 'The data proves the statement wrong.'],
-  ['Cannot say', 'The data does not tell you enough.'],
+const RULES = [
+  'Read the statement. Find the numbers in the data tabs.',
+  'Choose True, False, or Cannot say if the data is not enough.',
+  `Answer ${TOTAL} questions in 6 minutes. You can change answers before you submit.`,
 ];
+
+const LESSONS: { statement: string; answer: Answer; why: string }[] = [
+  { statement: 'Company A sold more phones in June than in May.', answer: 'True', why: 'June is 50 and May is 40. The table proves it right.' },
+  { statement: 'Company A sold 100 phones in the two months.', answer: 'False', why: '40 + 50 = 90, not 100. The table proves it wrong.' },
+  { statement: 'Company A will sell more phones in July.', answer: 'Cannot say', why: 'The table stops at June. It may or may not happen, so do not guess.' },
+];
+
+const SampleTable = () => (
+  <table className="w-full overflow-hidden rounded-xl bg-white text-right text-base tabular-nums text-slate-800">
+    <thead className="bg-blue-100 text-slate-900">
+      <tr>
+        <th className="px-4 py-2.5 text-left">Phones sold</th>
+        <th className="px-4 py-2.5">May</th>
+        <th className="px-4 py-2.5">June</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr className="border border-t-0 border-slate-200">
+        <th className="px-4 py-2.5 text-left font-medium text-slate-900">Company A</th>
+        <td className="px-4 py-2.5">40</td>
+        <td className="px-4 py-2.5">50</td>
+      </tr>
+    </tbody>
+  </table>
+);
 
 const Demo = () => (
   <div>
-    <div className="rounded-2xl bg-white p-4">
-      <div className="text-base font-semibold text-slate-900">Company A sold 40 phones in May and 50 in June.</div>
-    </div>
+    <SampleTable />
     <dl className="mt-4 space-y-3">
-      {[
-        ['“Company A sold more phones in June than in May.”', EXAMPLES[0]],
-        ['“Company A sold 100 phones in total.”', EXAMPLES[1]],
-        ['“Company A will sell more in July.”', EXAMPLES[2]],
-      ].map(([statement, [answer, why]]) => (
+      {LESSONS.map(({ statement, answer }) => (
         <div key={answer}>
           <dt className="text-base text-slate-800">{statement}</dt>
-          <dd className="mt-1 text-sm text-slate-700">
-            <span className="mr-2 rounded-md bg-blue-700 px-2 py-0.5 font-semibold text-white">{answer}</span>
-            {why}
+          <dd className="mt-1">
+            <span className="rounded-md bg-blue-700 px-2 py-0.5 text-sm font-semibold text-white">{answer}</span>
           </dd>
         </div>
       ))}
     </dl>
   </div>
 );
+
+/** One question for each kind of answer, with no timer. */
+function Learn({ onStart }: { onStart: () => void }) {
+  const [step, setStep] = useState(0);
+  const [picked, setPicked] = useState<Answer | null>(null);
+  const { statement, answer, why } = LESSONS[step];
+  const right = picked === answer;
+  const last = step === LESSONS.length - 1;
+  return (
+    <Lesson
+      step={step}
+      steps={LESSONS.length}
+      text="Look at the table. Is the statement true, false, or can you not say?"
+      feedback={
+        picked !== null && (
+          <>
+            <p className="text-base text-slate-800">
+              <strong className={right ? 'text-green-800' : 'text-red-800'}>{right ? 'Correct.' : `Not quite. The answer is ${answer}.`}</strong> {why}
+            </p>
+            <button
+              type="button"
+              className={`${primaryBtn} mt-4`}
+              onClick={() => {
+                if (last) return onStart();
+                setStep(step + 1);
+                setPicked(null);
+              }}
+            >
+              {last ? 'Start test' : 'Next step'}
+            </button>
+          </>
+        )
+      }
+    >
+      <SampleTable />
+      <p className="w-full text-lg font-semibold text-slate-900">{statement}</p>
+      <div className="grid w-full grid-cols-3 gap-2" role="group" aria-label="Your answer">
+        {ANSWERS.map((a) => (
+          <button key={a} type="button" aria-pressed={picked === a} disabled={picked !== null} onClick={() => setPicked(a)} className={answerClass(picked === a)}>
+            {a}
+          </button>
+        ))}
+      </div>
+    </Lesson>
+  );
+}
+
+const answerClass = (on: boolean) =>
+  `whitespace-nowrap rounded-xl border-2 border-blue-700 px-1 py-2.5 text-base font-semibold transition-colors [@media(max-width:350px)]:text-sm ${on ? 'bg-blue-700 text-white' : 'bg-white text-blue-700 enabled:hover:bg-blue-50'}`;
 
 export function NumericalReasoningGame() {
   const [s, setS] = usePersisted<Session>('pb-game-numerical-v1', IDLE);
@@ -64,7 +131,7 @@ export function NumericalReasoningGame() {
 
   const answered = s.answers.filter(Boolean).length;
   const correct = s.answers.filter((a, i) => a === QUESTIONS[i].answer).length;
-  const arrow = 'inline-flex shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/15 disabled:opacity-40';
+  const arrow = 'inline-flex !min-w-9 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/15 disabled:opacity-40';
 
   return (
     <GameFrame
@@ -72,6 +139,12 @@ export function NumericalReasoningGame() {
       description="Free numerical reasoning test practice. Read tables and charts, then choose True, False or Cannot say."
       path="/gaming/numerical-reasoning"
       seconds={playing ? seconds : null}
+      help={
+        <>
+          <Rules lines={RULES} />
+          <p className="mt-4 text-base text-slate-700">Use only the data shown, not what you know or guess. The arrows at the top move between questions.</p>
+        </>
+      }
       status={
         playing && (
           <div className="flex items-center">
@@ -93,20 +166,19 @@ export function NumericalReasoningGame() {
       {s.phase === 'intro' && (
         <Intro
           heading="Read the data, judge the statement"
-          lines={[
-            `${TOTAL} statements, 6 minutes for all of them.`,
-            'Six data tabs hold the tables and charts you need.',
-            'Use only the data shown, not what you know or guess.',
-            'You can move around and change answers until you submit.',
-            'When time runs out, your answers are sent in for you.',
-          ]}
+          lines={RULES}
           demo={<Demo />}
         >
-          <button type="button" className={primaryBtn} onClick={start}>
+          <button type="button" className={primaryBtn} onClick={() => setS({ ...IDLE, phase: 'learn' })}>
+            Learn to play
+          </button>
+          <button type="button" className={secondaryBtn} onClick={start}>
             Start test
           </button>
         </Intro>
       )}
+
+      {s.phase === 'learn' && <Learn onStart={start} />}
 
       {playing && (
         <div className="mx-auto grid w-full max-w-7xl gap-x-6 gap-y-4 px-3 pb-8 sm:px-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:py-6">
@@ -124,7 +196,7 @@ export function NumericalReasoningGame() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => setS((p) => ({ ...p, answers: p.answers.map((v, i) => (i === p.index ? a : v)) }))}
-                    className={`whitespace-nowrap rounded-xl border-2 px-1 py-2.5 text-base font-semibold [@media(max-width:350px)]:text-sm transition-colors ${on ? 'border-blue-700 bg-blue-700 text-white' : 'border-blue-700 bg-white text-blue-700 hover:bg-blue-50'}`}
+                    className={answerClass(on)}
                   >
                     {a}
                   </button>

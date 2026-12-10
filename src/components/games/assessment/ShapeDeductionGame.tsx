@@ -1,9 +1,9 @@
 import { useEffect, useId, useState } from 'react';
 import { Check, Undo2, X } from 'lucide-react';
 import { useCountdown, usePersisted } from './hooks';
-import { GameFrame, Intro, Results } from './shell';
+import { GameFrame, Intro, Lesson, Results, Rules } from './shell';
 import { primaryBtn, secondaryBtn } from './styles';
-import { isDirect, makeSession, PRACTICE, SESSION_PLAN, SHAPE_NAMES, type Cells, type Shape, type ShapePuzzle } from './shapeEngine';
+import { EASY, isDirect, makeSession, PRACTICE, SESSION_PLAN, SHAPE_NAMES, type Cells, type Shape, type ShapePuzzle } from './shapeEngine';
 
 const SECONDS = 5 * 60;
 const TOTAL = SESSION_PLAN.length;
@@ -192,7 +192,7 @@ function Demo() {
 }
 
 interface Session {
-  phase: 'intro' | 'practice' | 'play' | 'done';
+  phase: 'intro' | 'learn' | 'play' | 'done';
   endsAt: number | null;
   puzzles: ShapePuzzle[];
   answers: Shape[];
@@ -202,11 +202,72 @@ interface Session {
 
 const IDLE: Session = { phase: 'intro', endsAt: null, puzzles: [], answers: [], history: [] };
 
+const RULES = [
+  'Every row and every column has each shape once.',
+  'Find the shape that goes in the ? cell and tap it in the blue strip.',
+  `Answer ${TOTAL} questions in 5 minutes.`,
+];
+
+const LESSONS = [
+  {
+    puzzle: EASY,
+    text: 'Look at the top row. Which shape is missing? Tap it in the blue strip.',
+    why: 'The top row already has a plus and a circle, so the ? is a triangle.',
+  },
+  {
+    puzzle: PRACTICE,
+    text: 'Harder: tap the empty cell above the ? and guess a triangle. Then tap the ? and pick your answer.',
+    why: 'The cell above the ? cannot be a plus (already in its row) or a circle (already in its column), so it is a triangle. That leaves a plus for the ?.',
+  },
+];
+
+/** Two worked questions with no timer. */
+function Learn({ onStart }: { onStart: () => void }) {
+  const [step, setStep] = useState(0);
+  const [history, setHistory] = useState<Cells[]>([]);
+  const [picked, setPicked] = useState<Shape | null>(null);
+  const [tries, setTries] = useState(0);
+  const { puzzle, text, why } = LESSONS[step];
+  const right = picked === puzzle.answer;
+  const last = step === LESSONS.length - 1;
+  const open = (next: number) => {
+    setStep(next);
+    setHistory([]);
+    setPicked(null);
+    setTries(tries + 1);
+  };
+  return (
+    <Lesson
+      step={step}
+      steps={LESSONS.length}
+      text={text}
+      feedback={
+        picked !== null && (
+          <>
+            <p className="text-base text-slate-800">
+              <strong className={right ? 'text-green-800' : 'text-red-800'}>{right ? 'Correct.' : 'Not quite.'}</strong> {why}
+            </p>
+            <div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
+              <button type="button" className={right ? secondaryBtn : primaryBtn} onClick={() => open(step)}>
+                Try again
+              </button>
+              <button type="button" className={right ? primaryBtn : secondaryBtn} onClick={last ? onStart : () => open(step + 1)}>
+                {last ? 'Start test' : 'Next step'}
+              </button>
+            </div>
+          </>
+        )
+      }
+    >
+      <PlayArea key={tries} puzzle={puzzle} history={history} picked={picked} onHistory={setHistory} onAnswer={setPicked} />
+    </Lesson>
+  );
+}
+
 export function ShapeDeductionGame() {
-  const [s, setS] = usePersisted<Session>('pb-game-shapes-v1', IDLE);
+  const [s, setS] = usePersisted<Session>('pb-game-shapes-v2', IDLE);
   /** True for a moment after each answer, while the tick or cross shows. */
   const [judging, setJudging] = useState(false);
-  const [practicePick, setPracticePick] = useState<Shape | null>(null);
   const playing = s.phase === 'play';
   const seconds = useCountdown(playing ? s.endsAt : null, () => setS((p) => ({ ...p, phase: 'done' })));
   const index = Math.min(judging ? s.answers.length - 1 : s.answers.length, TOTAL - 1);
@@ -223,12 +284,10 @@ export function ShapeDeductionGame() {
   }, [finished, setS]);
 
   const reset = (next: Session) => {
-    setPracticePick(null);
     setJudging(false);
     setS(next);
   };
   const start = () => reset({ ...IDLE, phase: 'play', puzzles: makeSession(), endsAt: Date.now() + SECONDS * 1000 });
-  const practise = () => reset({ ...IDLE, phase: 'practice' });
   const setHistory = (history: Cells[]) => setS((p) => ({ ...p, history }));
 
   const correct = s.answers.filter((a, i) => a === s.puzzles[i].answer).length;
@@ -239,10 +298,17 @@ export function ShapeDeductionGame() {
       description="Free shape grid logic game for placement test practice. Work out the missing shape from the rows and columns."
       path="/gaming/shape-deduction"
       seconds={playing ? seconds : null}
+      help={
+        <>
+          <Rules lines={RULES} />
+          <p className="mt-4 text-base text-slate-700">Not sure? Tap a blank cell to note a guess. Undo takes it back. Later grids are 4 × 4 with a fourth shape.</p>
+        </>
+      }
       status={
         playing && (
-          <span className="truncate text-base font-semibold">
-            Question {index + 1} of {TOTAL}
+          <span className="whitespace-nowrap text-base font-semibold">
+            <span className="hidden sm:inline">Question </span>
+            {index + 1} / {TOTAL}
           </span>
         )
       }
@@ -251,55 +317,19 @@ export function ShapeDeductionGame() {
       {s.phase === 'intro' && (
         <Intro
           heading="Find the missing shape"
-          lines={[
-            'Every row and every column has each shape exactly once.',
-            'Work out which shape goes in the ? cell.',
-            'Tap a blank cell to note a guess. Undo takes it back.',
-            'Picking a shape for the ? cell sends your answer.',
-            `${TOTAL} questions, 5 minutes. Later grids are 4 × 4 with a fourth shape.`,
-          ]}
+          lines={RULES}
           demo={<Demo />}
         >
-          <button type="button" className={primaryBtn} onClick={practise}>
-            Try an example
+          <button type="button" className={primaryBtn} onClick={() => reset({ ...IDLE, phase: 'learn' })}>
+            Learn to play
           </button>
           <button type="button" className={secondaryBtn} onClick={start}>
-            Skip to the test
+            Start test
           </button>
         </Intro>
       )}
 
-      {s.phase === 'practice' && (
-        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center gap-4 px-4 py-5">
-          <p className="text-center text-base font-medium text-slate-800">Example. No timer, no score.</p>
-          <PlayArea
-            key={practicePick === null ? 'open' : 'answered'}
-            puzzle={PRACTICE}
-            history={s.history}
-            picked={practicePick}
-            onHistory={setHistory}
-            onAnswer={setPracticePick}
-          />
-          {practicePick !== null && (
-            <div role="status" className="w-full rounded-2xl bg-slate-100 p-4 text-center">
-              <p className="text-base text-slate-800">
-                <strong className={practicePick === PRACTICE.answer ? 'text-green-800' : 'text-red-800'}>
-                  {practicePick === PRACTICE.answer ? 'Correct.' : 'Not quite.'}
-                </strong>{' '}
-                The cell above the ? cannot be a plus (already in its row) or a circle (already in its column), so it is a triangle. That leaves a plus for the ?.
-              </p>
-              <div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
-                <button type="button" className={secondaryBtn} onClick={practise}>
-                  Try again
-                </button>
-                <button type="button" className={primaryBtn} onClick={start}>
-                  Start the test
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      {s.phase === 'learn' && <Learn onStart={start} />}
 
       {playing && (
         <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-4 py-4 sm:py-6 [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:py-2">

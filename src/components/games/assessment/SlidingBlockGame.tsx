@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RotateCcw, SkipForward, Unlock } from 'lucide-react';
+import { Lightbulb, RotateCcw, SkipForward, Unlock } from 'lucide-react';
 import { useCountdown, usePersisted } from './hooks';
-import { Confirm, GameFrame, Intro, Results } from './shell';
+import { Confirm, GameFrame, Intro, Lesson, Results, Rules } from './shell';
 import { primaryBtn, secondaryBtn } from './styles';
 import { SlidingBoard } from './SlidingBoard';
-import { isSolved, parsePuzzle, type Piece } from './slidingEngine';
+import { isSolved, parsePuzzle, solve, type Move, type Piece, type PuzzleDef } from './slidingEngine';
 import { SLIDING_LEVELS } from './slidingLevels';
 
 const SECONDS = 6 * 60;
@@ -15,25 +15,29 @@ const BONUS_POINTS = 50;
 interface Solved {
   moves: number;
   min: number;
+  /** A hint was used, so no bonus. */
+  hinted: boolean;
 }
 
 interface Session {
-  phase: 'intro' | 'play' | 'done';
+  phase: 'intro' | 'learn' | 'play' | 'done';
   endsAt: number | null;
   level: number;
   variant: number;
   pieces: Piece[];
   moves: number;
+  /** A hint was used on this puzzle. */
+  hinted: boolean;
   skips: number;
   solved: Solved[];
 }
 
-const IDLE: Session = { phase: 'intro', endsAt: null, level: 0, variant: 0, pieces: [], moves: 0, skips: 0, solved: [] };
+const IDLE: Session = { phase: 'intro', endsAt: null, level: 0, variant: 0, pieces: [], moves: 0, hinted: false, skips: 0, solved: [] };
 
 const defOf = (level: number, variant: number) => SLIDING_LEVELS[level][variant % SLIDING_LEVELS[level].length];
-const load = (level: number, variant: number) => ({ level, variant, moves: 0, pieces: parsePuzzle(defOf(level, variant)).pieces });
+const load = (level: number, variant: number) => ({ level, variant, moves: 0, hinted: false, pieces: parsePuzzle(defOf(level, variant)).pieces });
 const anyVariant = () => Math.floor(Math.random() * 3);
-const pointsFor = (s: Solved) => LEVEL_POINTS + Math.round(BONUS_POINTS * Math.min(1, s.min / s.moves));
+const pointsFor = (s: Solved) => LEVEL_POINTS + (s.hinted ? 0 : Math.round(BONUS_POINTS * Math.min(1, s.min / s.moves)));
 
 const DEMO = parsePuzzle({ map: ['...', '@a.', 'Abb'], hole: [2, 1], min: 2 });
 const DEMO_STEPS: { text: string; at: Record<string, [number, number]>; sink?: boolean }[] = [
@@ -58,9 +62,73 @@ function Demo() {
   );
 }
 
+const RULES = [
+  'Drag the blocks out of the way.',
+  'Drag the red ball into the black hole. Grey blocks with screws never move.',
+  `Finish ${LEVELS} levels in 6 minutes. Stuck? Tap Hint or Skip.`,
+];
+
+const LESSONS: { text: string; def: PuzzleDef }[] = [
+  { text: 'Put your finger or mouse on the red ball. Drag it to the black hole.', def: { map: ['@..'], hole: [2, 0], min: 1 } },
+  { text: 'A block is in the way. Drag the block down first, then drag the ball.', def: { map: ['@a.', 'B.C'], hole: [2, 0], min: 2 } },
+  { text: 'Grey blocks with screws never move. Drag the ball around it: up, right, then down.', def: { map: ['...', '@A.'], hole: [2, 1], min: 1 } },
+];
+
+/** Three tiny boards the player solves with a pulsing guide. */
+function Learn({ onStart }: { onStart: () => void }) {
+  const [step, setStep] = useState(0);
+  const [pieces, setPieces] = useState(() => parsePuzzle(LESSONS[0].def).pieces);
+  const ready = step >= LESSONS.length;
+  const lesson = LESSONS[Math.min(step, LESSONS.length - 1)];
+  const board = useMemo(() => parsePuzzle(lesson.def), [lesson]);
+  const done = isSolved(board, pieces);
+
+  useEffect(() => {
+    if (!done || ready) return;
+    const t = setTimeout(() => {
+      setStep(step + 1);
+      if (step + 1 < LESSONS.length) setPieces(parsePuzzle(LESSONS[step + 1].def).pieces);
+    }, 900);
+    return () => clearTimeout(t);
+  }, [done, ready, step]);
+
+  return (
+    <Lesson
+      step={step}
+      steps={LESSONS.length}
+      text={ready ? 'You know how to play!' : done ? 'Well done!' : lesson.text}
+      feedback={
+        ready && (
+          <>
+            <p className="mb-4 text-base text-slate-800">The real game has {LEVELS} levels and 6 minutes. Tap Hint if you get stuck.</p>
+            <button type="button" className={primaryBtn} onClick={onStart}>
+              Start game
+            </button>
+          </>
+        )
+      }
+    >
+      {!ready && (
+        <div className="w-full max-w-[17rem] [@media(max-height:500px)]:max-w-[11rem]">
+          <SlidingBoard
+            key={step}
+            board={board}
+            pieces={pieces}
+            sinking={done}
+            hint={done ? null : solve({ ...board, pieces })?.[0]}
+            onMove={(id, x, y) => setPieces((ps) => ps.map((p) => (p.id === id ? { ...p, x, y } : p)))}
+          />
+        </div>
+      )}
+    </Lesson>
+  );
+}
+
 export function SlidingBlockGame() {
-  const [s, setS] = usePersisted<Session>('pb-game-sliding-v1', IDLE);
+  const [s, setS] = usePersisted<Session>('pb-game-sliding-v2', IDLE);
   const [askSkip, setAskSkip] = useState(false);
+  /** Good only for the position it was worked out for, so any move clears it. */
+  const [hint, setHint] = useState<{ move: Move; pieces: Piece[] } | null>(null);
   const [unlocked, setUnlocked] = useState(false);
   const playing = s.phase === 'play';
   const board = useMemo(() => parsePuzzle(defOf(s.level, s.variant)), [s.level, s.variant]);
@@ -73,13 +141,20 @@ export function SlidingBlockGame() {
   const start = () => setS({ ...IDLE, ...load(0, anyVariant()), phase: 'play', endsAt: Date.now() + SECONDS * 1000 });
   const restart = () => setS(IDLE);
 
+  const showHint = () => {
+    const move = solve({ ...board, pieces: s.pieces })?.[0];
+    if (!move) return;
+    setHint({ move, pieces: s.pieces });
+    setS((p) => ({ ...p, hinted: true }));
+  };
+
   const onMove = (id: string, x: number, y: number) =>
     setS((p) => {
       const pieces = p.pieces.map((o) => (o.id === id ? { ...o, x, y } : o));
       const def = defOf(p.level, p.variant);
       const moves = p.moves + 1;
       const done = isSolved(parsePuzzle(def), pieces);
-      return { ...p, pieces, moves, solved: done ? [...p.solved, { moves, min: def.min }] : p.solved };
+      return { ...p, pieces, moves, solved: done ? [...p.solved, { moves, min: def.min, hinted: p.hinted }] : p.solved };
     });
 
   // The ball drops, the blue "Level Unlocked" screen shows, then the next level loads.
@@ -105,10 +180,16 @@ export function SlidingBlockGame() {
       description="Free sliding block planning game for placement test practice. Move the blocks and get the red ball into the hole."
       path="/gaming/sliding-blocks"
       seconds={playing ? seconds : null}
+      help={
+        <>
+          <Rules lines={RULES} />
+          <p className="mt-4 text-base text-slate-700">Fewer moves earn a bigger bonus. A hint removes the bonus for that level.</p>
+        </>
+      }
       status={
         playing && (
-          <span className="truncate text-base font-semibold">
-            Level {s.level + 1} of {LEVELS}
+          <span className="whitespace-nowrap text-base font-semibold">
+            Level {s.level + 1} / {LEVELS}
           </span>
         )
       }
@@ -117,31 +198,33 @@ export function SlidingBlockGame() {
       {s.phase === 'intro' && (
         <Intro
           heading="Get the red ball into the black hole"
-          lines={[
-            'Drag blocks and the ball up, down, left or right.',
-            'Grey blocks with screws are fixed.',
-            'The hole can be hidden under a block for a while.',
-            `${LEVELS} levels, 6 minutes in total. The clock does not stop between levels.`,
-            'Fewer moves earn a bigger bonus.',
-          ]}
+          lines={RULES}
           demo={<Demo />}
         >
-          <button type="button" className={primaryBtn} onClick={start}>
+          <button type="button" className={primaryBtn} onClick={() => setS({ ...IDLE, phase: 'learn' })}>
+            Learn to play
+          </button>
+          <button type="button" className={secondaryBtn} onClick={start}>
             Start game
           </button>
         </Intro>
       )}
 
+      {s.phase === 'learn' && <Learn onStart={start} />}
+
       {playing && (
-        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-4 px-4 py-4 [--chrome:180px] sm:py-6 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-8 [@media(max-height:500px)]:py-2 [@media(max-height:500px)]:[--chrome:84px]">
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-4 px-4 py-4 [--chrome:180px] sm:py-6 [@media(max-width:350px)]:[--chrome:235px] [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-8 [@media(max-height:500px)]:py-2 [@media(max-height:500px)]:[--chrome:84px]">
           <div className="w-full" style={{ maxWidth: `min(100%, ${board.cols * 88}px, calc((100dvh - var(--chrome)) * ${board.cols / board.rows}))` }}>
-            <SlidingBoard key={`${s.level}-${s.variant}`} board={board} pieces={s.pieces} onMove={onMove} sinking={won} />
+            <SlidingBoard key={`${s.level}-${s.variant}`} board={board} pieces={s.pieces} onMove={onMove} hint={hint?.pieces === s.pieces ? hint.move : null} sinking={won} />
           </div>
-          <div className="flex w-full max-w-md items-center justify-between gap-2 [@media(max-height:500px)]:w-auto [@media(max-height:500px)]:flex-col [@media(max-height:500px)]:gap-4">
-            <div className="rounded-xl bg-slate-100 px-4 py-2 text-base text-slate-700" aria-live="polite">
+          <div className="flex w-full max-w-md flex-wrap items-center justify-between gap-2 [@media(max-height:500px)]:w-auto [@media(max-height:500px)]:flex-col [@media(max-height:500px)]:gap-4">
+            <div className="whitespace-nowrap rounded-xl bg-slate-100 px-3 py-2 text-base sm:px-4 text-slate-700" aria-live="polite">
               Moves <span className="ml-1 text-lg font-bold tabular-nums text-slate-900">{s.moves}</span>
             </div>
             <div className="flex gap-2">
+              <button type="button" className={`${secondaryBtn} !px-4`} disabled={won} onClick={showHint}>
+                <Lightbulb className="h-5 w-5" /> Hint
+              </button>
               <button
                 type="button"
                 aria-label="Reset this puzzle"
@@ -151,8 +234,8 @@ export function SlidingBlockGame() {
               >
                 <RotateCcw className="h-5 w-5" /> <span className="hidden sm:inline">Reset</span>
               </button>
-              <button type="button" className={primaryBtn} disabled={won} onClick={() => setAskSkip(true)}>
-                Skip <SkipForward className="h-5 w-5" />
+              <button type="button" className={`${primaryBtn} !px-4`} disabled={won} onClick={() => setAskSkip(true)}>
+                Skip <SkipForward className="hidden h-5 w-5 sm:block" />
               </button>
             </div>
           </div>
@@ -206,7 +289,10 @@ export function SlidingBlockGame() {
                     <td className="py-2.5">{i + 1}</td>
                     <td className="py-2.5 text-right">{r.moves}</td>
                     <td className="py-2.5 text-right">{r.min}</td>
-                    <td className="py-2.5 text-right font-semibold">{pointsFor(r)}</td>
+                    <td className="py-2.5 text-right font-semibold">
+                      {pointsFor(r)}
+                      {r.hinted && <span className="block text-sm font-normal text-slate-600">hint used</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>

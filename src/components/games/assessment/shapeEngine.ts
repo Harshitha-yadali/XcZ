@@ -120,7 +120,15 @@ export const SESSION_PLAN: [number, number, boolean][] = [
 
 export const makeSession = (): ShapePuzzle[] => SESSION_PLAN.map(([n, g, hard]) => makePuzzle(n, g, hard));
 
-/** The worked example before the timer starts. */
+/** The first tutorial step: one shape missing from a full grid. */
+export const EASY: ShapePuzzle = {
+  n: 3,
+  given: [0, 1, null, 1, 2, 0, 2, 0, 1],
+  target: 2,
+  answer: 2,
+};
+
+/** The second tutorial step, and the animated demo. */
 export const PRACTICE: ShapePuzzle = {
   n: 3,
   given: [0, null, 1, null, 0, null, null, null, null],
