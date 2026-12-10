@@ -161,11 +161,12 @@ interface LessonProps {
   text: string;
   /** Shown once the step is done. */
   feedback?: ReactNode;
+  onSkip: () => void;
   children: ReactNode;
 }
 
 /** One hands-on tutorial step: what to do on top, the thing to try below. */
-export function Lesson({ step, steps, text, feedback, children }: LessonProps) {
+export function Lesson({ step, steps, text, feedback, onSkip, children }: LessonProps) {
   const ref = useRef<HTMLDivElement>(null);
   const shown = Boolean(feedback);
   // On a phone the answer can land below the screen, taking its button with it.
@@ -187,21 +188,60 @@ export function Lesson({ step, steps, text, feedback, children }: LessonProps) {
           {feedback}
         </div>
       )}
+      <button type="button" className="px-4 text-base font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900" onClick={onSkip}>
+        Skip tutorial and start
+      </button>
     </div>
   );
 }
 
-/** Start page of a game: what it is, the animated demo, and the buttons. */
-export function Intro({ heading, lines, demo, children }: { heading: string; lines: string[]; demo: ReactNode; children: ReactNode }) {
+interface IntroProps {
+  heading: string;
+  lines: string[];
+  demo: ReactNode;
+  /** e.g. "Start game". */
+  startLabel: string;
+  /** Where to remember that this player has been shown the tutorial. */
+  seenKey: string;
+  onLearn: () => void;
+  onStart: () => void;
+}
+
+/** Start page of a game. The first Start ever opens the tutorial, so nobody plays without knowing the rules. */
+export function Intro({ heading, lines, demo, startLabel, seenKey, onLearn, onStart }: IntroProps) {
+  const [seen] = useState(() => {
+    try {
+      return localStorage.getItem(seenKey) !== null;
+    } catch {
+      return false;
+    }
+  });
+  const learn = () => {
+    try {
+      localStorage.setItem(seenKey, '1');
+    } catch {
+      // Storage blocked: they see the tutorial again next time.
+    }
+    onLearn();
+  };
   return (
     <div className="mx-auto grid w-full max-w-5xl flex-1 content-center items-center gap-8 px-4 py-8 md:grid-cols-2 md:gap-12">
       <div className="order-2 rounded-3xl bg-slate-100 p-5 sm:p-8 md:order-1">{demo}</div>
       <div className="order-1 md:order-2">
         <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">{heading}</h2>
-        <div className="mt-4">
-          <Rules lines={lines} />
+        <h3 className="mb-3 mt-4 text-lg font-bold text-blue-800">How to play</h3>
+        <Rules lines={lines} />
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <button type="button" className={primaryBtn} onClick={seen ? onStart : learn}>
+            {startLabel}
+          </button>
+          {seen && (
+            <button type="button" className={secondaryBtn} onClick={learn}>
+              Play tutorial
+            </button>
+          )}
         </div>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">{children}</div>
+        {!seen && <p className="mt-3 text-base text-slate-600">First time? We start with a short practice. No timer, no score.</p>}
       </div>
     </div>
   );

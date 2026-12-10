@@ -240,6 +240,7 @@ function Learn({ onStart }: { onStart: () => void }) {
     <Lesson
       step={step}
       steps={LESSONS.length}
+      onSkip={onStart}
       text={text}
       feedback={
         picked !== null && (
@@ -319,14 +320,11 @@ export function ShapeDeductionGame() {
           heading="Find the missing shape"
           lines={RULES}
           demo={<Demo />}
-        >
-          <button type="button" className={primaryBtn} onClick={() => reset({ ...IDLE, phase: 'learn' })}>
-            Learn to play
-          </button>
-          <button type="button" className={secondaryBtn} onClick={start}>
-            Start test
-          </button>
-        </Intro>
+          startLabel="Start test"
+          seenKey="pb-game-shapes-tutorial"
+          onLearn={() => reset({ ...IDLE, phase: 'learn' })}
+          onStart={start}
+        />
       )}
 
       {s.phase === 'learn' && <Learn onStart={start} />}

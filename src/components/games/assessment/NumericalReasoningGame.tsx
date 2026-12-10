@@ -5,7 +5,7 @@ import { useCountdown, usePersisted } from './hooks';
 import { TABS } from './numericalData';
 import { ANSWERS, QUESTIONS, type Answer } from './numericalQuestions';
 import { Confirm, GameFrame, Intro, Lesson, Results, Rules } from './shell';
-import { primaryBtn, secondaryBtn } from './styles';
+import { primaryBtn } from './styles';
 
 const SECONDS = 6 * 60;
 const TOTAL = QUESTIONS.length;
@@ -79,6 +79,7 @@ function Learn({ onStart }: { onStart: () => void }) {
     <Lesson
       step={step}
       steps={LESSONS.length}
+      onSkip={onStart}
       text="Look at the table. Is the statement true, false, or can you not say?"
       feedback={
         picked !== null && (
@@ -168,14 +169,11 @@ export function NumericalReasoningGame() {
           heading="Read the data, judge the statement"
           lines={RULES}
           demo={<Demo />}
-        >
-          <button type="button" className={primaryBtn} onClick={() => setS({ ...IDLE, phase: 'learn' })}>
-            Learn to play
-          </button>
-          <button type="button" className={secondaryBtn} onClick={start}>
-            Start test
-          </button>
-        </Intro>
+          startLabel="Start test"
+          seenKey="pb-game-numerical-tutorial"
+          onLearn={() => setS({ ...IDLE, phase: 'learn' })}
+          onStart={start}
+        />
       )}
 
       {s.phase === 'learn' && <Learn onStart={start} />}
