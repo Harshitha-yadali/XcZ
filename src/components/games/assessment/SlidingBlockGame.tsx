@@ -96,6 +96,7 @@ function Learn({ onStart }: { onStart: () => void }) {
     <Lesson
       step={step}
       steps={LESSONS.length}
+      onSkip={onStart}
       text={ready ? 'You know how to play!' : done ? 'Well done!' : lesson.text}
       feedback={
         ready && (
@@ -200,14 +201,11 @@ export function SlidingBlockGame() {
           heading="Get the red ball into the black hole"
           lines={RULES}
           demo={<Demo />}
-        >
-          <button type="button" className={primaryBtn} onClick={() => setS({ ...IDLE, phase: 'learn' })}>
-            Learn to play
-          </button>
-          <button type="button" className={secondaryBtn} onClick={start}>
-            Start game
-          </button>
-        </Intro>
+          startLabel="Start game"
+          seenKey="pb-game-sliding-tutorial"
+          onLearn={() => setS({ ...IDLE, phase: 'learn' })}
+          onStart={start}
+        />
       )}
 
       {s.phase === 'learn' && <Learn onStart={start} />}
