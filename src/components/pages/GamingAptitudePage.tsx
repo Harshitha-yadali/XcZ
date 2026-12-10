@@ -12,13 +12,40 @@ import {
   Target,
   Award,
   Brain,
-  Key
+  Key,
+  Puzzle,
+  Shapes,
+  BarChart3
 } from 'lucide-react';
 import { gamingService } from '../../services/gamingService';
 import { CompanyWithProgress } from '../../types/gaming';
 import { useAuth } from '../../contexts/AuthContext';
 import { DarkPageWrapper } from '../ui';
 import { PageSidebar } from '../navigation/PageSidebar';
+
+const ASSESSMENT_GAMES = [
+  {
+    title: 'Sliding Blocks',
+    text: 'Move the blocks out of the way and get the red ball into the black hole. Plan ahead: fewer moves score more.',
+    path: '/gaming/sliding-blocks',
+    tags: ['10 levels', '6 minutes', 'Planning'],
+    Icon: Puzzle,
+  },
+  {
+    title: 'Shape Deduction',
+    text: 'Each row and column has every shape once. Work out which shape is missing.',
+    path: '/gaming/shape-deduction',
+    tags: ['15 questions', '5 minutes', 'Logic'],
+    Icon: Shapes,
+  },
+  {
+    title: 'Numerical Reasoning',
+    text: 'Read tables and charts, then decide: True, False or Cannot say.',
+    path: '/gaming/numerical-reasoning',
+    tags: ['18 questions', '6 minutes', 'Data'],
+    Icon: BarChart3,
+  },
+];
 
 interface GamingAptitudePageProps {
   isAuthenticated: boolean;
@@ -174,6 +201,34 @@ export const GamingAptitudePage: React.FC<GamingAptitudePageProps> = ({
 
         {/* Game Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mb-12">
+          {ASSESSMENT_GAMES.map(({ title, text, path, tags, Icon }, i) => (
+            <motion.div
+              key={path}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.1 + i * 0.1 }}
+            >
+              <div className="bg-slate-900 border border-slate-800 hover:border-blue-400/60 transition-colors rounded-2xl p-6 h-full flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                  <Icon className="w-10 h-10 text-blue-400" />
+                  <span className="bg-blue-600 text-white text-xs font-semibold px-3 py-1 rounded-full">New</span>
+                </div>
+                <h2 className="text-2xl font-bold text-white mb-2">{title}</h2>
+                <p className="text-slate-300 mb-4 text-sm">{text}</p>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {tags.map((tag) => (
+                    <span key={tag} className="bg-white/20 px-3 py-1 rounded-full text-white text-xs">{tag}</span>
+                  ))}
+                </div>
+                <button
+                  onClick={() => navigate(path)}
+                  className="mt-auto w-full px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-500 transition-colors shadow-lg"
+                >
+                  Play {title}
+                </button>
+              </div>
+            </motion.div>
+          ))}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
