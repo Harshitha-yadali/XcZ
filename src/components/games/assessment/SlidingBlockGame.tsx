@@ -133,11 +133,11 @@ export function SlidingBlockGame() {
       )}
 
       {playing && (
-        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-4 px-4 py-4 sm:py-6">
-          <div className="w-full" style={{ maxWidth: `min(100%, ${board.cols * 88}px, calc((100dvh - 180px) * ${board.cols / board.rows}))` }}>
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-4 px-4 py-4 [--chrome:180px] sm:py-6 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-8 [@media(max-height:500px)]:py-2 [@media(max-height:500px)]:[--chrome:84px]">
+          <div className="w-full" style={{ maxWidth: `min(100%, ${board.cols * 88}px, calc((100dvh - var(--chrome)) * ${board.cols / board.rows}))` }}>
             <SlidingBoard key={`${s.level}-${s.variant}`} board={board} pieces={s.pieces} onMove={onMove} sinking={won} />
           </div>
-          <div className="flex w-full max-w-md items-center justify-between gap-2">
+          <div className="flex w-full max-w-md items-center justify-between gap-2 [@media(max-height:500px)]:w-auto [@media(max-height:500px)]:flex-col [@media(max-height:500px)]:gap-4">
             <div className="rounded-xl bg-slate-100 px-4 py-2 text-base text-slate-700" aria-live="polite">
               Moves <span className="ml-1 text-lg font-bold tabular-nums text-slate-900">{s.moves}</span>
             </div>

@@ -1,11 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
+/** True when `saved` has every field of `initial` with the same kind of value, so old or damaged data is dropped. */
+const sameShape = (saved: unknown, initial: object): boolean =>
+  typeof saved === 'object' &&
+  saved !== null &&
+  Object.entries(initial).every(([key, want]) => {
+    const got = (saved as Record<string, unknown>)[key];
+    return want === null ? got !== undefined : typeof got === typeof want && Array.isArray(got) === Array.isArray(want);
+  });
+
 /** useState that survives a refresh. Change the key when the saved shape changes. */
-export function usePersisted<T>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] {
+export function usePersisted<T extends object>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => {
     try {
-      const saved = localStorage.getItem(key);
-      return saved ? (JSON.parse(saved) as T) : initial;
+      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+      return sameShape(saved, initial) ? (saved as T) : initial;
     } catch {
       return initial;
     }

@@ -132,9 +132,11 @@ function PlayArea({ puzzle, history, picked, onHistory, onAnswer }: PlayProps) {
   };
 
   return (
-    <div className="w-full" style={{ maxWidth: 'max(17rem, min(28rem, calc(100dvh - 270px)))' }}>
-      <ShapeGrid puzzle={puzzle} guesses={guesses} selected={picked === null ? selected : null} picked={picked} onSelect={setSelected} />
-      <div className="mt-4 rounded-2xl bg-blue-700 p-3">
+    <div className="w-full max-w-[max(17rem,min(28rem,calc(100dvh-270px)))] [@media(max-height:500px)]:flex [@media(max-height:500px)]:max-w-none [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-4">
+      <div className="[@media(max-height:500px)]:w-[calc(100dvh-90px)] [@media(max-height:500px)]:shrink-0">
+        <ShapeGrid puzzle={puzzle} guesses={guesses} selected={picked === null ? selected : null} picked={picked} onSelect={setSelected} />
+      </div>
+      <div className="mt-4 rounded-2xl [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:flex-1 bg-blue-700 p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="pl-1 text-sm font-medium text-white sm:text-base" aria-live="polite">
             {answering ? 'Pick the shape for the ? cell' : 'Place a guess in the blank cell'}
@@ -300,7 +302,7 @@ export function ShapeDeductionGame() {
       )}
 
       {playing && (
-        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-4 py-4 sm:py-6">
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-4 py-4 sm:py-6 [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:py-2">
           <PlayArea
             key={index}
             puzzle={s.puzzles[index]}

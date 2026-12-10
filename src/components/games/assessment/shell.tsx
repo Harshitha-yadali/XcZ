@@ -77,6 +77,10 @@ export function GameFrame({ title, description, path, seconds, status, onRestart
   const navigate = useNavigate();
   const [ask, setAsk] = useState<'home' | 'restart' | null>(null);
   const playing = seconds !== null;
+  // A question left open when time runs out must not wipe the results.
+  useEffect(() => {
+    if (!playing) setAsk(null);
+  }, [playing]);
   const low = playing && seconds <= 30;
   const goHome = () => navigate('/gaming');
 

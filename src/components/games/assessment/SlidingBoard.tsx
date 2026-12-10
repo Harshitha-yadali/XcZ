@@ -8,8 +8,8 @@ const colourOf = (pieces: Piece[], piece: Piece) =>
 
 const Screws = () => (
   <>
-    {['left-1.5 top-1.5', 'right-1.5 top-1.5', 'bottom-1.5 left-1.5', 'bottom-1.5 right-1.5'].map((pos) => (
-      <svg key={pos} viewBox="0 0 10 10" className={`absolute h-3 w-3 sm:h-3.5 sm:w-3.5 ${pos}`} aria-hidden="true">
+    {['left-1 top-1', 'right-1 top-1', 'bottom-1 left-1', 'bottom-1 right-1'].map((pos) => (
+      <svg key={pos} viewBox="0 0 10 10" className={`absolute aspect-square w-[min(0.8rem,26%)] ${pos}`} aria-hidden="true">
         <circle cx="5" cy="5" r="4.5" fill="#cbd5e1" stroke="#475569" />
         <path d="M2.5 7.5 7.5 2.5" stroke="#475569" strokeWidth="1.4" />
       </svg>
@@ -19,6 +19,8 @@ const Screws = () => (
 
 interface Drag {
   id: string;
+  /** The finger doing the dragging. Any other finger is ignored. */
+  pointerId: number;
   startX: number;
   startY: number;
   cell: number;
@@ -47,6 +49,7 @@ export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
     const from = { x: piece.x, y: piece.y };
     drag.current = {
       id: piece.id,
+      pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       cell: boardRef.current.getBoundingClientRect().width / board.cols,
@@ -56,9 +59,9 @@ export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
     setGhost({ id: piece.id, ...from });
   };
 
-  const end = (commit: boolean) => {
+  const end = (commit: boolean, pointerId: number) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || d.pointerId !== pointerId) return;
     drag.current = null;
     setGhost(null);
     if (commit && (d.at.x !== d.from.x || d.at.y !== d.from.y)) onMove?.(d.id, d.at.x, d.at.y);
@@ -66,7 +69,7 @@ export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
 
   const move = (e: PointerEvent, piece: Piece) => {
     const d = drag.current;
-    if (!d || d.id !== piece.id) return;
+    if (!d || d.pointerId !== e.pointerId) return;
     const wantX = d.from.x + (e.clientX - d.startX) / d.cell;
     const wantY = d.from.y + (e.clientY - d.startY) / d.cell;
     const free = (x: number, y: number) => canPlace(board, pieces, piece, x, y);
@@ -80,7 +83,7 @@ export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
       if (!goX && !goY) break;
       const sideways = goX && (!goY || Math.abs(wantX - d.at.x) >= Math.abs(wantY - d.at.y));
       d.at = sideways ? { x: d.at.x + dx, y: d.at.y } : { x: d.at.x, y: d.at.y + dy };
-      if (piece.kind === 'ball' && d.at.x === board.hole.x && d.at.y === board.hole.y) return end(true);
+      if (piece.kind === 'ball' && d.at.x === board.hole.x && d.at.y === board.hole.y) return end(true, e.pointerId);
     }
 
     // Between cells, follow the pointer smoothly along one axis.
@@ -168,8 +171,8 @@ export function SlidingBoard({ board, pieces, onMove, sinking }: Props) {
               style={style}
               onPointerDown={(e) => down(e, p)}
               onPointerMove={(e) => move(e, p)}
-              onPointerUp={() => end(true)}
-              onPointerCancel={() => end(false)}
+              onPointerUp={(e) => end(true, e.pointerId)}
+              onPointerCancel={(e) => end(false, e.pointerId)}
               onKeyDown={(e) => key(e, p)}
             >
               {inside}

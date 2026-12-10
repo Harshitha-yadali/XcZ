@@ -112,7 +112,7 @@ export function NumericalReasoningGame() {
         <div className="mx-auto grid w-full max-w-7xl gap-x-6 gap-y-4 px-3 pb-8 sm:px-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:py-6">
           <section
             aria-label="Statement"
-            className="sticky top-14 z-20 -mx-3 bg-white px-3 pb-3 pt-3 shadow-md sm:-mx-4 sm:px-4 lg:static lg:col-start-2 lg:mx-0 lg:rounded-2xl lg:bg-slate-100 lg:p-5 lg:shadow-none"
+            className="sticky top-14 z-20 -mx-3 bg-white px-3 pb-3 pt-3 shadow-md sm:-mx-4 sm:px-4 [@media(max-height:500px)]:static [@media(max-height:500px)]:shadow-none lg:static lg:col-start-2 lg:mx-0 lg:rounded-2xl lg:bg-slate-100 lg:p-5 lg:shadow-none"
           >
             <p className="min-h-[3.25rem] text-base font-semibold leading-snug text-slate-900 lg:min-h-[6rem] lg:text-lg">{QUESTIONS[s.index].statement}</p>
             <div className="mt-2 grid grid-cols-3 gap-2 lg:mt-4 lg:grid-cols-1" role="group" aria-label="Your answer">
@@ -124,7 +124,7 @@ export function NumericalReasoningGame() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => setS((p) => ({ ...p, answers: p.answers.map((v, i) => (i === p.index ? a : v)) }))}
-                    className={`whitespace-nowrap rounded-xl border-2 px-1 py-2.5 text-base font-semibold transition-colors ${on ? 'border-blue-700 bg-blue-700 text-white' : 'border-blue-700 bg-white text-blue-700 hover:bg-blue-50'}`}
+                    className={`whitespace-nowrap rounded-xl border-2 px-1 py-2.5 text-base font-semibold [@media(max-width:350px)]:text-sm transition-colors ${on ? 'border-blue-700 bg-blue-700 text-white' : 'border-blue-700 bg-white text-blue-700 hover:bg-blue-50'}`}
                   >
                     {a}
                   </button>
