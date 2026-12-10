@@ -155,7 +155,6 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
                 </React.Fragment>
               ))}
             </div>
-            {single && <p className="mt-1.5 text-sm font-semibold text-white">After that, you pay <span className="text-red-300">₹{single.was}</span> again.</p>}
           </motion.div>
 
           <motion.button
