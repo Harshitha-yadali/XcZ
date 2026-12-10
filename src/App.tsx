@@ -253,7 +253,8 @@ function App() {
           message = 'Auto Apply credits added. Press Auto Apply on the job again to send it.';
           break;
         case 'offers':
-          message = 'Your credits are added. Open the Resume Optimizer to use them.';
+          message = 'Your credits are added. Upload your resume to use them.';
+          navigate('/optimizer');
           break;
       }
       if (suggestionMessage) {
@@ -270,7 +271,7 @@ function App() {
         toolProcessTrigger();
       }
     },
-    [refreshUserSubscription, handleShowAlert, toolProcessTrigger]
+    [refreshUserSubscription, handleShowAlert, toolProcessTrigger, navigate]
   );
 
   const handleShowProfile = useCallback((mode: 'profile' | 'wallet' = 'profile') => {
@@ -957,7 +958,7 @@ const handleDiwaliCTAClick = useCallback(() => {
           <OfferPoster
             onClose={closeOfferPoster}
             onBuy={(tier) => { setOfferTier(tier); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
-            onStart={() => { closeOfferPoster(); navigate('/optimizer'); window.scrollTo(0, 0); }}
+            onStart={() => { closeOfferPoster(); handleShowPlanSelection('offers', true); }}
           />
         )}
 

@@ -138,7 +138,9 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   // Offers: one tier at a time (tabs), so the list stays short; Smart first.
   const offerTiers = (['quick', 'smart', 'deep'] as const).filter(t => allPacks.some(p => p.optimizationTier === t));
   const shownTier = offerTiers.includes(offerTier) ? offerTier : offerTiers[0];
-  const packs = isOffers ? allPacks.filter(p => p.optimizationTier === shownTier) : allPacks;
+  // Only single resumes on sale (one per plan): show every plan together, no tabs.
+  const allPlans = isOffers && offerTiers.length > 1 && allPacks.every(p => p.quantity === 1);
+  const packs = isOffers && !allPlans ? allPacks.filter(p => p.optimizationTier === shownTier) : allPacks;
   const TIER_TAB = { quick: { name: 'Quick', note: 'Fast keyword match · aims 80+' }, smart: { name: 'Smart', note: 'AI rewrite · aims 85+' }, deep: { name: 'Deep', note: 'Best AI, deepest rewrite · aims 90+' } } as const;
   // Sale rows show the tier's list price per resume struck through, so the total saving is visible.
   const regularPrice = (id: string) => saleUsualPrice(paymentService.getAddOnById(id)) || undefined;
@@ -295,7 +297,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             </div>
           )}
 
-          {isOffers && offerTiers.length > 1 && (
+          {isOffers && !allPlans && offerTiers.length > 1 && (
             <div>
               <div role="tablist" aria-label="Choose a plan" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-800/70 p-1">
                 {offerTiers.map(t => (
@@ -320,10 +322,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           {packs.length > 0 && (
             <div className="space-y-2">
               {packs.map((pack, i) => {
-                const best = i === packs.length - 1 && packs.length > 1;
+                const best = !allPlans && i === packs.length - 1 && packs.length > 1;
+                const plan = allPlans ? TIER_TAB[pack.optimizationTier as keyof typeof TIER_TAB] : null;
                 const unit = isOffers ? 'resume' : 'job';
                 const was = isOffers ? regularPrice(pack.id) : undefined;
-                const label = isOffers
+                const label = plan ? `${plan.name} · 1 resume` : isOffers
                   ? `${pack.quantity} ${pack.quantity === 1 ? 'resume' : 'resumes'}`
                   : `${pack.quantity} ${pack.quantity === 1 ? 'credit' : 'credits'}`;
                 // The regular (non-sale) pack price, shown as what it costs again after the sale.
@@ -362,7 +365,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                         )}
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-400">
-                        ₹{Math.round((pack.price / pack.quantity) * 10) / 10} per {unit}
+                        {plan ? plan.note : `₹${Math.round((pack.price / pack.quantity) * 10) / 10} per ${unit}`}
                         {after && after > pack.price && <span className="text-amber-300/90"> · ₹{after} after {SALE_END_LABEL}</span>}
                       </span>
                     </span>
