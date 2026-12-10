@@ -35,7 +35,7 @@ describe('applyLiveOffer', () => {
     applyLiveOffer(null);
     expect(findPaymentAddOn('jd_optimization_smart_10_sale')!.price).toBe(249);
     expect(QUICK_SALE_ADDON_IDS).toHaveLength(8);
-    expect(SALE_END_LABEL).toBe('11 Dec');
+    expect(SALE_END_LABEL).toBe('10 Dec');
   });
 });
 

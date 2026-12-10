@@ -1,5 +1,5 @@
 // src/components/pages/JobsPage.tsx
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Briefcase,
@@ -22,13 +22,11 @@ import { jobsService } from '../../services/jobsService';
 import { JobCard } from '../jobs/JobCard';
 import { AdSlot } from '../ads/AdSlot';
 import { JobFilters as JobFiltersComponent } from '../jobs/JobFilters';
-import { OptimizedResumePreviewModal } from '../modals/OptimizedResumePreviewModal';
 import { ApplicationConfirmationModal } from '../modals/ApplicationConfirmationModal';
 import { AutoApplyStatusModal } from '../modals/AutoApplyStatusModal';
 import { AutoApplyQuestionsModal } from '../modals/AutoApplyQuestionsModal';
 import { AutoApplyLoginModal } from '../modals/AutoApplyLoginModal';
 import { Pagination } from '../common/Pagination';
-import { JobPreferencesOnboardingModal } from '../modals/JobPreferencesOnboardingModal';
 import { ProjectSuggestionModal } from '../modals/ProjectSuggestionModal';
 import { userPreferencesService } from '../../services/userPreferencesService';
 import { aiJobMatchingService } from '../../services/aiJobMatchingService';
@@ -38,6 +36,10 @@ import { track, trackOnce } from '../../services/funnel';
 import { ApplyAgentModal } from '../modals/ApplyAgentModal';
 import { autoApplyOrchestratorService } from '../../services/autoApplyOrchestratorService';
 import { buildSearchParamsFromFilters, readFiltersFromSearchParams } from '../../utils/jobSearchParams';
+
+// Opened rarely, and they pull in the PDF reader and the resume renderer.
+const OptimizedResumePreviewModal = lazy(() => import('../modals/OptimizedResumePreviewModal').then(m => ({ default: m.OptimizedResumePreviewModal })));
+const JobPreferencesOnboardingModal = lazy(() => import('../modals/JobPreferencesOnboardingModal').then(m => ({ default: m.JobPreferencesOnboardingModal })));
 
 interface JobsPageProps {
   isAuthenticated: boolean;
@@ -674,13 +676,24 @@ const stats = [
       </div>
 
       {/* Modals */}
-      <OptimizedResumePreviewModal
-        isOpen={showResumePreview}
-        onClose={() => setShowResumePreview(false)}
-        job={selectedJob}
-        optimizedResume={selectedResume}
-        onConfirm={handleResumePreviewConfirm}
-      />
+      <Suspense fallback={null}>
+        {showResumePreview && (
+          <OptimizedResumePreviewModal
+            isOpen={showResumePreview}
+            onClose={() => setShowResumePreview(false)}
+            job={selectedJob}
+            optimizedResume={selectedResume}
+            onConfirm={handleResumePreviewConfirm}
+          />
+        )}
+        {showOnboarding && (
+          <JobPreferencesOnboardingModal
+            isOpen={showOnboarding}
+            onClose={() => setShowOnboarding(false)}
+            onComplete={handleOnboardingComplete}
+          />
+        )}
+      </Suspense>
 
       <ApplicationConfirmationModal
         isOpen={showApplicationConfirmation}
@@ -752,12 +765,6 @@ const stats = [
           matchScore={projectSuggestions.currentMatchScore || 0}
         />
       )}
-
-      <JobPreferencesOnboardingModal
-        isOpen={showOnboarding}
-        onClose={() => setShowOnboarding(false)}
-        onComplete={handleOnboardingComplete}
-      />
 
       <ApplyAgentModal
         isOpen={agreeingFor !== null}

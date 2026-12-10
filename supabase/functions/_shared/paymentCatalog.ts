@@ -392,8 +392,17 @@ export const saleUsualPrice = (addOn?: PaymentAddOnConfig): number => {
 
 export interface LiveOffer { name: string; ends_at: string; prices: Record<string, number> }
 
-// Default sale, used when no CEO-crew offer is live: Placement Season Sale, 2 to 11 Dec 2026 23:59 IST.
-export const QUICK_SALE_ENDS_ISO = '2026-12-11T23:59:59+05:30';
+// Master switch: no offers anywhere (Karthik, 2026-12-11) except his one-day single-resume offer
+// on 11 Dec 2026. After this time the site and create-order ignore the offers table again.
+export const OFFERS_UNTIL_ISO = '2026-12-11T23:59:59+05:30';
+export const offersAllowed = (now: Date = new Date()): boolean => now.getTime() <= Date.parse(OFFERS_UNTIL_ISO);
+export const OFFERS_ON: boolean = offersAllowed();
+
+// The same offer as the live row in the offers table, so the site can show it at once, before asking.
+export const FIRST_RESUME_OFFER: LiveOffer = { name: 'Christmas Offer', ends_at: OFFERS_UNTIL_ISO, prices: { jd_optimization_deep_1_sale: 29 } };
+
+// Default sale, used when no CEO-crew offer is live: Placement Season Sale, stopped a day early.
+export const QUICK_SALE_ENDS_ISO = '2026-12-10T23:59:59+05:30';
 const DEFAULT_SALE: LiveOffer = {
   name: 'Placement Season Sale',
   ends_at: QUICK_SALE_ENDS_ISO,
@@ -403,8 +412,8 @@ const DEFAULT_SALE: LiveOffer = {
 
 // Live bindings: importers always read the current offer.
 export let SALE_NAME = DEFAULT_SALE.name;
-export let SALE_END_LABEL = '11 Dec';
-export let SALE_PRICES_UP_LABEL = '12 Dec';
+export let SALE_END_LABEL = '10 Dec';
+export let SALE_PRICES_UP_LABEL = '11 Dec';
 export let QUICK_SALE_ADDON_IDS = Object.keys(DEFAULT_SALE.prices);
 let saleEndsMs = Date.parse(QUICK_SALE_ENDS_ISO);
 export const saleEndsAt = () => saleEndsMs;
