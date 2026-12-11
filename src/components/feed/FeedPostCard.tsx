@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Link2, MessageCircle, Pencil, Send, Trash2 } from 'lucide-react';
-import { postTitle, type FeedPost } from '../../data/careerFeed';
+import { postDate, postTitle, type FeedPost } from '../../data/careerFeed';
 import { FEED_LOGO, KINDS } from './feedStyle';
 
 /** Colours the parts written as **like this**. */
@@ -102,7 +102,7 @@ export const FeedPostCard: React.FC<{ post: FeedPost; saved: boolean; onSave: ()
         <img src={FEED_LOGO} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-emerald-500 ring-offset-2 ring-offset-surface-deepest" />
         <div className="leading-tight">
           <div className="text-sm font-semibold text-white">primoboostai</div>
-          <div className="text-xs text-slate-400">{post.label || KINDS[post.kind].label}</div>
+          <div className="text-xs text-slate-400">{[post.label || KINDS[post.kind].label, postDate(post)].filter(Boolean).join(' · ')}</div>
         </div>
         {admin && (
           <div className="ml-auto flex">
