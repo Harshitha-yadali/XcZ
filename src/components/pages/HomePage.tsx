@@ -532,7 +532,7 @@ function HeroProductPreview({ onOptimize }: { onOptimize: () => void }) {
           height={1250}
           className="aspect-[4/5] w-full rounded-[32px] border border-white/10 object-cover object-[50%_20%] lg:aspect-square shadow-[0_30px_100px_rgba(16,185,129,0.14)]"
         />
-        <DepthChip depth={70} delay={1.3} className="-right-6 top-10 z-20">
+        <DepthChip depth={70} delay={1.3} className="-left-6 top-10 z-20">
           <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-400/15">
             <BadgeCheck className="h-3.5 w-3.5 text-sky-300" />
           </div>
