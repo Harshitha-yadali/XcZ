@@ -1155,7 +1155,18 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-blue-400/[0.025] to-transparent px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="order-2 lg:order-1">
-            <JobDiscoveryPreview onExplore={() => navigate('/jobs')} />
+            <img
+              src="/home/job-seeker-laptop.webp"
+              alt="Young graduate looking for jobs on a laptop in the evening"
+              width={1200}
+              height={800}
+              loading="lazy"
+              decoding="async"
+              className="aspect-[16/10] w-full rounded-[28px] border border-white/[0.08] object-cover object-top brightness-90 [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"
+            />
+            <div className="relative -mt-12 px-3 sm:-mt-20 sm:px-8">
+              <JobDiscoveryPreview onExplore={() => navigate('/jobs')} />
+            </div>
           </div>
           <div className="order-1 lg:order-2">
             <SectionHeading
@@ -1385,21 +1396,21 @@ export const HomePage: React.FC<HomePageProps> = ({
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="relative mx-auto max-w-7xl overflow-hidden rounded-[32px] border border-emerald-300/15 bg-gradient-to-br from-emerald-400/[0.16] via-cyan-400/[0.08] to-blue-500/[0.14] px-5 py-12 text-center shadow-[0_30px_100px_rgba(16,185,129,0.12)] sm:px-10 sm:py-16 lg:px-16"
+          className="relative mx-auto max-w-7xl overflow-hidden rounded-[32px] border border-emerald-300/15 bg-gradient-to-br from-emerald-400/[0.16] via-cyan-400/[0.08] to-blue-500/[0.14] text-center shadow-[0_30px_100px_rgba(16,185,129,0.12)] lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:text-left"
         >
           <div className="absolute -left-24 -top-28 h-72 w-72 rounded-full bg-emerald-300/20 blur-[90px]" />
           <div className="absolute -bottom-32 -right-20 h-72 w-72 rounded-full bg-blue-400/20 blur-[100px]" />
-          <div className="relative">
-            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-white/15 bg-white/[0.08] backdrop-blur-xl">
+          <div className="relative px-5 py-12 sm:px-10 sm:py-16 lg:self-center lg:pl-16">
+            <div className="mx-auto grid h-12 w-12 lg:mx-0 place-items-center rounded-2xl border border-white/15 bg-white/[0.08] backdrop-blur-xl">
               <Sparkles className="h-5 w-5 text-emerald-200" />
             </div>
-            <h2 className="mx-auto mt-6 max-w-3xl text-balance text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl lg:text-5xl">
+            <h2 className="mx-auto mt-6 max-w-3xl lg:mx-0 text-balance text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl lg:text-5xl">
               Your resume should open doors, not disappear into a system.
             </h2>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-300">
+            <p className="mx-auto mt-5 max-w-2xl lg:mx-0 text-base leading-7 text-slate-300">
               Browse today's jobs, let AI tailor your resume, and apply in one click. Check your score anytime.
             </p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
               <button
                 type="button"
                 onClick={() => navigate('/jobs')}
@@ -1417,6 +1428,15 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             </div>
           </div>
+          <img
+            src="/home/job-seeker-phone.webp"
+            alt="Young graduate smiling at good news on a phone"
+            width={900}
+            height={941}
+            loading="lazy"
+            decoding="async"
+            className="relative h-72 w-full object-cover object-[50%_25%] [mask-image:linear-gradient(to_bottom,transparent,black_30%)] sm:h-96 lg:h-full lg:min-h-[30rem] lg:[mask-image:linear-gradient(to_right,transparent,black_40%)]"
+          />
         </motion.div>
       </section>
 
