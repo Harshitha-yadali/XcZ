@@ -485,15 +485,20 @@ const handleDiwaliCTAClick = useCallback(() => {
   // The CEO crew's live offer (prices, end date) replaces the default sale once loaded.
   const [offerReady, setOfferReady] = useState(false);
   // The poster is there from the first paint; the server check below closes it when it should not be.
+  // Closing it is remembered until the browser tab is closed.
+  const [posterClosed] = useState(() => { try { return sessionStorage.getItem('offer-poster-closed') === '1'; } catch { return false; } });
   const [showOfferPoster, setShowOfferPoster] = useState(() => {
-    if (!OFFERS_ON || isInterviewMode || isResetPasswordMode) return false;
+    if (!OFFERS_ON || posterClosed || isInterviewMode || isResetPasswordMode) return false;
     applyLiveOffer(CHRISTMAS_OFFER);
     return true;
   });
   const [offerTier, setOfferTier] = useState<'smart' | 'deep'>('smart');
   // Leaving a full-screen page must not open the poster a second time.
-  const offerShown = useRef(showOfferPoster);
-  const closeOfferPoster = useCallback(() => setShowOfferPoster(false), []);
+  const offerShown = useRef(showOfferPoster || posterClosed);
+  const closeOfferPoster = useCallback(() => {
+    setShowOfferPoster(false);
+    try { sessionStorage.setItem('offer-poster-closed', '1'); } catch { /* storage blocked: it opens again next load */ }
+  }, []);
   useEffect(() => {
     if (!OFFERS_ON) return;
     let stale = false;
@@ -507,7 +512,7 @@ const handleDiwaliCTAClick = useCallback(() => {
     return () => { stale = true; };
   }, []);
 
-  // While the sale runs, open the poster (single-resume offer) or the offers popup on every page load.
+  // While the sale runs, open the poster (single-resume offer) or the offers popup, once per visit.
   useEffect(() => {
     if (offerShown.current || !offerReady || !isQuickSaleOn() || isInterviewMode || isResetPasswordMode) return;
     const timer = setTimeout(() => {

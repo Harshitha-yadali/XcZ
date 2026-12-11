@@ -13,6 +13,9 @@ export async function uploadImage(file: File): Promise<string> {
   return bucket.getPublicUrl(path).data.publicUrl;
 }
 
+/** How long to wait for admin posts before showing the built-in ones alone. */
+export const ADMIN_POSTS_WAIT_MS = 5000;
+
 // ponytail: newest 200 rows; add paging when the feed passes that.
 export const loadAdminPosts = async () => (await jobUpdatesService.getLatestUpdates(200)).map(fromUpdate);
 

@@ -7,7 +7,7 @@ import { IMAGE_EXT, savePost, uploadImage } from './feedStore';
 
 const MAX_IMAGES = 10;
 const MAX_BYTES = 5 * 1024 * 1024;
-const KIND_LIST = (Object.keys(KIND_TO_CATEGORY) as FeedKind[]).filter((k) => k !== 'job');
+const KIND_LIST = Object.keys(KIND_TO_CATEGORY) as FeedKind[];
 const NEW = '+new';
 const OWN = 'own:';
 

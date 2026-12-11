@@ -32,6 +32,8 @@ export interface FeedPost {
   quiz?: { options: string[]; answer?: number; explain: string };
   /** Last day (YYYY-MM-DD, India time) the post is shown. */
   expires?: string;
+  /** When it was posted (ISO time). */
+  date?: string;
 }
 
 const FPJ = {
@@ -43,8 +45,8 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: 'tcs-nqt-dec-2026',
     kind: 'assessment',
-    slides: ['TCS iON NQT: next test reported for **25 December**', 'Apply by **14 December**', 'Open to 2022–2028 passouts with under 2 years of experience'],
-    caption: 'PapersAdda reports these dates (checked 1 December). TCS iON lists the eligibility. Confirm the date and fee on the official page before you pay. The test is taken at an exam centre, not at home.',
+    slides: ['TCS iON NQT: what to check before you book'],
+    caption: 'TCS iON NQT is taken at an authorised test centre. Check the next date, eligibility for your test variant, and the fee on the official TCS iON page before registering. This is an independent career update, not a TCS job listing.',
     tags: ['TCSNQT', 'OnlineAssessment'],
     source: { label: 'Source: TCS iON official page', url: 'https://www.tcsion.com/hub/national-qualifier-test/' },
     expires: '2026-12-14',
@@ -221,6 +223,19 @@ export function livePosts(posts: FeedPost[], today = todayIST()): FeedPost[] {
   return posts.filter((p) => !p.expires || p.expires >= today);
 }
 
+/** The day the launch posts went live. */
+const LAUNCH_DATE = '2026-12-11T00:00:00+05:30';
+
+/** "11 Dec 2026", India time; empty when there is no real date. */
+export function postDate(p: FeedPost): string {
+  const at = new Date(p.date ?? '');
+  return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+}
+
+/** A job, or a post whose link or button opens one of our job pages: both belong under Jobs. */
+export const isJobPost = (p: FeedPost) =>
+  p.kind === 'job' || [p.cta?.href, p.source?.url].some((url) => /^(https:\/\/(www\.)?primoboostai\.in)?\/jobs\/[^/?#]/.test(url ?? ''));
+
 /** Puts one job after every `every` posts; leftover jobs go last. */
 export function mixJobs(posts: FeedPost[], jobs: FeedPost[], every = 3): FeedPost[] {
   const out: FeedPost[] = [];
@@ -287,7 +302,7 @@ function savedPost(raw: Record<string, unknown>, u: JobUpdate): Omit<FeedPost, '
 export function fromUpdate(u: JobUpdate): FeedPost {
   const id = text(u.metadata?.replaces) || `u-${u.id}`;
   if (u.metadata?.post && typeof u.metadata.post === 'object') {
-    return { ...savedPost(u.metadata.post, u), id, rowId: u.id, hidden: u.metadata.hidden === true };
+    return { ...savedPost(u.metadata.post, u), id, rowId: u.id, date: u.published_at, hidden: u.metadata.hidden === true };
   }
   // Rows made on the older Job Updates admin page.
   const kind = (Object.keys(KIND_TO_CATEGORY) as FeedKind[]).find((k) => KIND_TO_CATEGORY[k] === u.category) || 'news';
@@ -295,6 +310,7 @@ export function fromUpdate(u: JobUpdate): FeedPost {
   return {
     id,
     rowId: u.id,
+    date: u.published_at,
     kind,
     slides: [u.title],
     caption: u.content && u.content !== u.description ? `${u.description}\n\n${u.content}` : u.description,
@@ -308,5 +324,5 @@ export function fromUpdate(u: JobUpdate): FeedPost {
 export function mergePosts(admin: FeedPost[], launch: FeedPost[] = FEED_POSTS): FeedPost[] {
   const launchIds = new Set(launch.map((p) => p.id));
   const edits = new Map(admin.filter((p) => launchIds.has(p.id)).map((p) => [p.id, p]));
-  return [...admin.filter((p) => !launchIds.has(p.id)), ...launch.map((p) => edits.get(p.id) || p)].filter((p) => !p.hidden);
+  return [...admin.filter((p) => !launchIds.has(p.id)), ...launch.map((p) => edits.get(p.id) || { ...p, date: p.date ?? LAUNCH_DATE })].filter((p) => !p.hidden);
 }
