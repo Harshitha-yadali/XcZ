@@ -36,7 +36,6 @@ import {
   Sparkles,
   Star,
   Target,
-  TrendingUp,
   UploadCloud,
   Users,
   Wand2,
@@ -494,11 +493,6 @@ function DepthChip({
 
 function HeroProductPreview({ onOptimize }: { onOptimize: () => void }) {
   const reduceMotion = useReducedMotion();
-  const issues = [
-    { label: 'Missing role keywords', value: '8 found', color: 'text-amber-300', icon: Search },
-    { label: 'Impact statements', value: 'Needs work', color: 'text-rose-300', icon: TrendingUp },
-    { label: 'ATS formatting', value: '2 issues', color: 'text-sky-300', icon: FileCheck2 },
-  ];
 
   return (
     <motion.div
@@ -531,116 +525,49 @@ function HeroProductPreview({ onOptimize }: { onOptimize: () => void }) {
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <GlassCard className="p-3 sm:p-5">
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-emerald-400/[0.12] to-transparent" />
-          <div className="relative rounded-[22px] border border-white/[0.08] bg-surface-deep/90 p-4 sm:p-6">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
-              <div className="flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-xl border border-emerald-300/20 bg-emerald-300/10">
-                  <FileSearch className="h-5 w-5 text-emerald-300" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white">ATS match report</div>
-                  <div className="mt-0.5 text-xs text-slate-500">Product Designer · Acme</div>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-emerald-300/15 bg-emerald-300/[0.07] px-2.5 py-1 text-[11px] font-medium text-emerald-200">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
-                Analysis ready
-              </div>
-            </div>
-
-            <div className="grid gap-4 py-5 sm:grid-cols-[140px_1fr] sm:items-center">
-              <div className="relative mx-auto grid h-28 w-28 place-items-center rounded-full bg-[conic-gradient(#34d399_0_72%,rgba(255,255,255,0.08)_72%_100%)]">
-                <div className="grid h-[94px] w-[94px] place-items-center rounded-full bg-surface-sunken text-center">
-                  <div>
-                    <div className="text-3xl font-semibold tracking-tight text-white"><CountUp to={72} delay={0.6} /></div>
-                    <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">ATS score</div>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span>Match strength</span>
-                  <span className="font-medium text-amber-200">Good start</span>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: '72%' }}
-                    transition={{ duration: 1.1, delay: 0.6 }}
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300"
-                  />
-                </div>
-                <p className="mt-3 text-xs leading-5 text-slate-500">
-                  Your experience is relevant. Closing three gaps could make the resume more competitive.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {issues.map((issue, index) => (
-                <motion.div
-                  key={issue.label}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.75 + index * 0.12 }}
-                  className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.035] px-3.5 py-3"
-                >
-                  <div className="flex items-center gap-2.5 text-xs font-medium text-slate-300 sm:text-sm">
-                    <issue.icon className={`h-4 w-4 ${issue.color}`} />
-                    {issue.label}
-                  </div>
-                  <span className={`text-[11px] font-medium ${issue.color}`}>{issue.value}</span>
-                </motion.div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={onOptimize}
-              className="group mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 shadow-[0_12px_32px_rgba(52,211,153,0.2)] transition hover:brightness-110"
-            >
-              <Wand2 className="h-4 w-4" />
-              Fix these issues with AI
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </button>
-          </div>
-        </GlassCard>
-        {/* After the card, so they are drawn in front of it. */}
-        <DepthChip depth={70} delay={1.3} className="-right-10 -top-6 z-20">
-          <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-400/15">
-            <TrendingUp className="h-3.5 w-3.5 text-emerald-300" />
-          </div>
-          <div>
-            <div className="text-xs font-semibold text-white">+18 keywords matched</div>
-            <div className="text-[10px] text-slate-500">after optimization</div>
-          </div>
-        </DepthChip>
-        <DepthChip depth={95} delay={1.6} className="-left-16 top-[60%] z-20">
+        <img
+          src="/home/hero-first-job.webp"
+          alt="Young professional walking into an office with a folder"
+          width={1000}
+          height={1250}
+          className="aspect-[4/5] w-full rounded-[32px] border border-white/10 object-cover object-[50%_20%] lg:aspect-square shadow-[0_30px_100px_rgba(16,185,129,0.14)]"
+        />
+        <DepthChip depth={70} delay={1.3} className="-left-6 top-10 z-20">
           <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-400/15">
             <BadgeCheck className="h-3.5 w-3.5 text-sky-300" />
           </div>
           <div>
             <div className="text-xs font-semibold text-white">Application submitted</div>
-            <div className="text-[10px] text-slate-500">Auto Apply · Greenhouse</div>
+            <div className="text-[10px] text-slate-400">Auto Apply · Greenhouse</div>
           </div>
         </DepthChip>
       </TiltDiv>
 
       <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1.1, ...spring }}
-        className="absolute -bottom-5 -left-2 hidden items-center gap-2 rounded-2xl border border-white/10 bg-surface-sunken/90 px-3.5 py-3 shadow-2xl backdrop-blur-xl sm:flex"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.7, ...spring }}
+        className="absolute bottom-4 left-4 z-20 w-60 rounded-2xl border border-white/10 bg-surface-sunken/90 p-4 shadow-2xl backdrop-blur-xl sm:-left-8 sm:bottom-8"
       >
-        <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-400/10">
-          <Zap className="h-4 w-4 text-blue-300" />
+        <div className="flex items-center gap-3.5">
+          <div className="grid h-16 w-16 flex-none place-items-center rounded-full bg-[conic-gradient(#34d399_0_72%,rgba(255,255,255,0.08)_72%_100%)]">
+            <div className="grid h-[52px] w-[52px] place-items-center rounded-full bg-surface-sunken text-xl font-semibold text-white">
+              <CountUp to={72} delay={0.9} />
+            </div>
+          </div>
+          <div>
+            <div className="text-sm font-semibold text-white">ATS score</div>
+            <div className="mt-0.5 text-xs text-slate-400">Sample report: 8 keywords missing</div>
+          </div>
         </div>
-        <div>
-          <div className="text-xs font-semibold text-white">Clear next step</div>
-          <div className="text-[10px] text-slate-500">Check first, optimize when ready</div>
-        </div>
+        <button
+          type="button"
+          onClick={onOptimize}
+          className="group mt-3.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-3 text-sm font-semibold text-slate-950 transition hover:brightness-110"
+        >
+          <Wand2 className="h-4 w-4" />
+          Fix these with AI
+        </button>
       </motion.div>
     </motion.div>
   );
