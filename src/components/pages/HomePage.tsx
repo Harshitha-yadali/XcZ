@@ -445,33 +445,53 @@ function GlassCard({ className = '', children }: { className?: string; children:
   );
 }
 
-/**
- * A chip floating in front of the card. It sits `depth` px towards the viewer,
- * so when the card tilts it moves more than the card does: real parallax.
- */
-function DepthChip({
-  depth,
-  className,
-  delay,
-  children,
-}: {
-  depth: number;
-  className: string;
-  delay: number;
-  children: React.ReactNode;
-}) {
+const heroSteps: { label: string; icon: IconType; place: string }[] = [
+  { label: 'Job link opened', icon: Briefcase, place: 'left-[13%] top-[5%]' },
+  { label: 'Resume optimized for JD', icon: Wand2, place: '-left-2 top-[18%] sm:left-[3%]' },
+  { label: 'Form filled', icon: FileCheck2, place: 'left-[1%] top-[31%]' },
+  { label: 'Applied', icon: BadgeCheck, place: 'left-[4%] top-[44%]' },
+];
+
+/** The four things Auto Apply does, ticked off one by one on a loop. */
+function HeroSteps() {
   const reduceMotion = useReducedMotion();
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    // Extra beats, so "Applied" stays readable before the loop restarts.
+    const timer = setInterval(() => setTick((value) => (value + 1) % (heroSteps.length + 3)), 1300);
+    return () => clearInterval(timer);
+  }, [reduceMotion]);
+  const done = reduceMotion ? heroSteps.length : tick;
+
   return (
-    <motion.div
-      aria-hidden
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1, y: reduceMotion ? 0 : [0, -6, 0] }}
-      transition={{ opacity: { delay }, scale: { delay, type: 'spring', stiffness: 260, damping: 20 }, y: { duration: 5 + depth / 30, repeat: Infinity, ease: 'easeInOut', delay } }}
-      style={reduceMotion ? undefined : { transform: `translateZ(${depth}px)` }}
-      className={`pointer-events-none absolute hidden items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/80 px-3 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:flex ${className}`}
-    >
-      {children}
-    </motion.div>
+    <ol aria-label="How Auto Apply works" className="pointer-events-none absolute inset-0 z-20">
+      {heroSteps.map((step, index) => {
+        const isDone = index < done;
+        const Icon = isDone ? Check : step.icon;
+        return (
+          <li
+            key={step.label}
+            className={`absolute flex items-center gap-2 whitespace-nowrap rounded-xl border px-2.5 py-2 text-xs font-semibold shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition duration-500 sm:gap-2.5 sm:rounded-2xl sm:px-3.5 sm:py-2.5 sm:text-sm ${step.place} ${
+              isDone
+                ? 'border-emerald-300/40 bg-[#0b2a28] text-white'
+                : index === done
+                  ? 'scale-105 border-cyan-300/40 bg-[#101c33] text-white'
+                  : 'border-white/10 bg-[#0c1424] text-slate-400'
+            }`}
+          >
+            <span
+              className={`grid h-6 w-6 flex-none place-items-center rounded-full transition duration-500 sm:h-7 sm:w-7 ${
+                isDone ? 'bg-emerald-400 text-slate-950' : 'bg-white/[0.08] text-slate-300'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+            </span>
+            {step.label}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -495,22 +515,14 @@ function HeroIllustration() {
         {/* Two masks, so all four edges of the picture fade into the page. */}
         <div className="[mask-image:linear-gradient(to_right,transparent,black_9%,black_91%,transparent)]">
           <img
-            src="/home/hero-relax.webp"
+            src="/home/hero-apply.webp"
             alt="A woman relaxes with a cup of tea while her laptop sends out her job applications"
             width={1100}
             height={1201}
             className="h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,black_4%,black_80%,transparent)]"
           />
         </div>
-        <DepthChip depth={70} delay={1.3} className="right-0 top-2 z-20">
-          <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-400/15">
-            <BadgeCheck className="h-3.5 w-3.5 text-emerald-300" />
-          </div>
-          <div>
-            <div className="text-xs font-semibold text-white">Application submitted</div>
-            <div className="text-[10px] text-slate-400">Auto Apply · Greenhouse</div>
-          </div>
-        </DepthChip>
+        <HeroSteps />
       </TiltDiv>
     </motion.div>
   );
