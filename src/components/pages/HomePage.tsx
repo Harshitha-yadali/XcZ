@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   AnimatePresence,
-  animate,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -56,8 +55,6 @@ interface HomePageProps {
 }
 
 type IconType = React.ComponentType<{ className?: string }>;
-
-const spring = { type: 'spring' as const, stiffness: 260, damping: 24 };
 
 const trustedCompanies = [
   'Google',
@@ -448,19 +445,6 @@ function GlassCard({ className = '', children }: { className?: string; children:
   );
 }
 
-/** A number that counts up once, from 0. Reduced motion shows the final value. */
-function CountUp({ to, delay = 0 }: { to: number; delay?: number }) {
-  const reduceMotion = useReducedMotion();
-  const value = useMotionValue(reduceMotion ? to : 0);
-  const shown = useTransform(value, (latest) => Math.round(latest));
-  useEffect(() => {
-    if (reduceMotion) return;
-    const controls = animate(value, to, { duration: 1.4, delay, ease: [0.22, 1, 0.36, 1] });
-    return () => controls.stop();
-  }, [delay, reduceMotion, to, value]);
-  return <motion.span>{shown}</motion.span>;
-}
-
 /**
  * A chip floating in front of the card. It sits `depth` px towards the viewer,
  * so when the card tilts it moves more than the card does: real parallax.
@@ -491,50 +475,36 @@ function DepthChip({
   );
 }
 
-function HeroProductPreview({ onOptimize }: { onOptimize: () => void }) {
+function HeroIllustration() {
   const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: 40, scale: 0.96, rotateY: reduceMotion ? 0 : -24 }}
-      animate={{ opacity: 1, x: 0, scale: 1, rotateY: 0 }}
+      initial={{ opacity: 0, x: 40, scale: 0.96 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
       transition={{ duration: 0.9, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      style={{ transformPerspective: 1200 }}
-      className="relative mx-auto min-w-0 w-full max-w-[570px]"
+      className="relative mx-auto w-full min-w-0 max-w-[560px]"
     >
-      {/* Orbit rings behind the card: a slow 3D gyroscope, purely decorative. */}
-      {!reduceMotion && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 grid place-items-center" style={{ perspective: 900 }}>
-          {[0, 1].map((ring) => (
-            <motion.div
-              key={ring}
-              className="absolute h-[118%] w-[118%] rounded-full border border-emerald-300/[0.12]"
-              style={{ rotateX: ring ? 68 : 74, rotateY: ring ? 18 : -12 }}
-              animate={{ rotateZ: ring ? -360 : 360 }}
-              transition={{ duration: ring ? 46 : 34, repeat: Infinity, ease: 'linear' }}
-            >
-              <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-300 shadow-[0_0_18px_rgba(110,231,183,0.9)]" />
-            </motion.div>
-          ))}
-          <div className="absolute h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
-        </div>
-      )}
+      <div aria-hidden className="pointer-events-none absolute left-[8%] top-[18%] h-64 w-64 rounded-full bg-emerald-400/20 blur-[90px]" />
       <TiltDiv
-        max={12}
+        max={8}
         animate={reduceMotion ? undefined : { y: [0, -9, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <img
-          src="/home/hero-first-job.webp"
-          alt="Young professional walking into an office with a folder"
-          width={1000}
-          height={1250}
-          className="aspect-[4/5] w-full rounded-[32px] border border-white/10 object-cover object-[50%_20%] lg:aspect-square shadow-[0_30px_100px_rgba(16,185,129,0.14)]"
-        />
-        <DepthChip depth={70} delay={1.3} className="-left-6 top-10 z-20">
-          <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-400/15">
-            <BadgeCheck className="h-3.5 w-3.5 text-sky-300" />
+        {/* Two masks, so all four edges of the picture fade into the page. */}
+        <div className="[mask-image:linear-gradient(to_right,transparent,black_9%,black_91%,transparent)]">
+          <img
+            src="/home/hero-relax.webp"
+            alt="A woman relaxes with a cup of tea while her laptop sends out her job applications"
+            width={1100}
+            height={1201}
+            className="h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,black_4%,black_80%,transparent)]"
+          />
+        </div>
+        <DepthChip depth={70} delay={1.3} className="right-0 top-2 z-20">
+          <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-400/15">
+            <BadgeCheck className="h-3.5 w-3.5 text-emerald-300" />
           </div>
           <div>
             <div className="text-xs font-semibold text-white">Application submitted</div>
@@ -542,33 +512,6 @@ function HeroProductPreview({ onOptimize }: { onOptimize: () => void }) {
           </div>
         </DepthChip>
       </TiltDiv>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.7, ...spring }}
-        className="absolute bottom-4 left-4 z-20 w-60 rounded-2xl border border-white/10 bg-surface-sunken/90 p-4 shadow-2xl backdrop-blur-xl sm:-left-8 sm:bottom-8"
-      >
-        <div className="flex items-center gap-3.5">
-          <div className="grid h-16 w-16 flex-none place-items-center rounded-full bg-[conic-gradient(#34d399_0_72%,rgba(255,255,255,0.08)_72%_100%)]">
-            <div className="grid h-[52px] w-[52px] place-items-center rounded-full bg-surface-sunken text-xl font-semibold text-white">
-              <CountUp to={72} delay={0.9} />
-            </div>
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-white">ATS score</div>
-            <div className="mt-0.5 text-xs text-slate-400">Sample report: 8 keywords missing</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onOptimize}
-          className="group mt-3.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-3 text-sm font-semibold text-slate-950 transition hover:brightness-110"
-        >
-          <Wand2 className="h-4 w-4" />
-          Fix these with AI
-        </button>
-      </motion.div>
     </motion.div>
   );
 }
@@ -850,7 +793,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </motion.div>
           </motion.div>
 
-          <HeroProductPreview onOptimize={() => navigate('/optimizer')} />
+          <HeroIllustration />
         </div>
 
         {!reduceMotion && (
