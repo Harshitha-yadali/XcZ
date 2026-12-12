@@ -1,8 +1,13 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, lazy } from 'react';
 import { Upload, AlertCircle, CheckCircle, X, Sparkles, Quote, CreditCard } from 'lucide-react';
 import { ExtractionResult } from '../types/resume';
 import { parseResumeFromFile, ParsedResume } from '../services/geminiResumeParserService';
 import { paymentService } from '../services/paymentService';
+import { Fx3D } from './fx3d/Fx3D';
+import { useFx3D, useTilt } from './fx3d/useFx3D';
+
+// Look only. Loaded on demand, and only on pages that pass `visual3D`.
+const UploadStage3D = lazy(() => import('./fx3d/UploadStage3D'));
 
 // ATS Tips/Quotes for resume parsing
 const ATS_PARSING_QUOTES = [
@@ -36,6 +41,13 @@ interface FileUploadProps {
   onShowSubscriptionPlansDirectly?: () => void; // Direct subscription plans (skip plan selection modal)
   onCreditCheckPassed?: () => void; // Callback when credits are available - auto-trigger optimization
   compact?: boolean; // Slimmer drop zone without the parsing info panel
+  /**
+   * 3D look for the drop zone (tilting resume sheet, lift on drag-over, fly-in and
+   * scan while the file is parsed). Changes the picture only: the same handlers,
+   * states and API calls run either way. Falls back to the plain icon / spinner
+   * on reduced motion, weak phones or no GPU.
+   */
+  visual3D?: boolean;
 }
 
 export const FileUpload: React.FC<FileUploadProps> = ({
@@ -49,7 +61,11 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   onShowSubscriptionPlans,
   onCreditCheckPassed,
   compact = false,
+  visual3D = false,
 }) => {
+  const fxCapable = useFx3D();
+  const fx = visual3D && fxCapable;
+  const dropZoneRef = useTilt<HTMLDivElement>(fx);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
@@ -269,6 +285,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     <div className="space-y-4">
       {/* Upload Area */}
       <div
+        ref={dropZoneRef}
         role="button"
         tabIndex={isUploading || uploadedFile ? -1 : 0}
         aria-label="Upload your resume (PDF, DOCX or TXT)"
@@ -296,7 +313,12 @@ export const FileUpload: React.FC<FileUploadProps> = ({
       >
         {isUploading ? (
           <div className="flex flex-col items-center py-4">
-            <div className="w-12 h-12 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <Fx3D
+              enabled={fx}
+              fallback={<div className="w-12 h-12 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mb-4"></div>}
+            >
+              <UploadStage3D phase="busy" />
+            </Fx3D>
             <p className="text-base font-medium text-slate-200 mb-1">AI parsing your resume...</p>
             <p className="text-sm text-slate-400 mb-4">Extracting structured data from your resume</p>
             
@@ -362,17 +384,24 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           </div>
         ) : (
           <div className="flex flex-col items-center py-4">
-            <div
-              className={`w-14 h-14 rounded-full flex items-center justify-center mb-4 transition-colors ${
-                isDragging ? 'bg-cyan-500/20' : 'bg-slate-700/50'
-              }`}
+            <Fx3D
+              enabled={fx}
+              fallback={
+                <div
+                  className={`w-14 h-14 rounded-full flex items-center justify-center mb-4 transition-colors ${
+                    isDragging ? 'bg-cyan-500/20' : 'bg-slate-700/50'
+                  }`}
+                >
+                  <Upload
+                    className={`w-7 h-7 transition-colors ${
+                      isDragging ? 'text-cyan-400' : 'text-slate-400'
+                    }`}
+                  />
+                </div>
+              }
             >
-              <Upload
-                className={`w-7 h-7 transition-colors ${
-                  isDragging ? 'text-cyan-400' : 'text-slate-400'
-                }`}
-              />
-            </div>
+              <UploadStage3D phase={isDragging ? 'drag' : 'idle'} />
+            </Fx3D>
             <p className="text-base font-medium text-slate-200 mb-1">
               {isDragging ? 'Drop your file here' : compact ? 'Drop your resume here' : 'Upload your resume'}
             </p>

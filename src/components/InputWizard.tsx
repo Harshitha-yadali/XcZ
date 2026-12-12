@@ -87,8 +87,9 @@ export const InputWizard: React.FC<InputWizardProps> = ({
             <Upload className="w-5 h-5 text-emerald-400" />
             Upload Resume
           </h2>
-          <FileUpload 
-            onFileUpload={setExtractionResult} 
+          <FileUpload
+            visual3D
+            onFileUpload={setExtractionResult}
             onParsedResume={onParsedResume}
             isAuthenticated={isAuthenticated}
             onShowAuth={onShowAuth}

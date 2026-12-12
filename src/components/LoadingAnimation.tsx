@@ -187,6 +187,8 @@ interface LoadingAnimationProps {
   adImageUrl?: string;
   adImageAlt?: string;
   showATSContent?: boolean;
+  /** Optional picture shown in place of the pulsing icon. Look only. */
+  visual?: React.ReactNode;
 }
 
 export const LoadingAnimation: React.FC<LoadingAnimationProps> = ({
@@ -195,7 +197,8 @@ export const LoadingAnimation: React.FC<LoadingAnimationProps> = ({
   type = 'optimization',
   adImageUrl = "https://res.cloudinary.com/dvue2zenh/image/upload/v1759911969/becodghsmp77ugtnq4li.png",
   adImageAlt = "Referral Program Promo",
-  showATSContent = true
+  showATSContent = true,
+  visual
 }) => {
   const [currentContentIndex, setCurrentContentIndex] = useState(0);
   const [currentQuoteIndex, setCurrentQuoteIndex] = useState(0);
@@ -245,9 +248,11 @@ export const LoadingAnimation: React.FC<LoadingAnimationProps> = ({
       <div className="card-surface p-8 text-center max-w-lg w-full transform transition-all duration-500">
         
         {/* Animated Icon */}
-        <div className={`bg-gradient-to-r ${getGradient()} w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 text-white animate-pulse shadow-emerald-glow`}>
-          {getIcon()}
-        </div>
+        {visual ?? (
+          <div className={`bg-gradient-to-r ${getGradient()} w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 text-white animate-pulse shadow-emerald-glow`}>
+            {getIcon()}
+          </div>
+        )}
 
         {/* Animated Dots */}
         <div className="flex justify-center gap-2 mb-6">

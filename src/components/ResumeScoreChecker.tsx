@@ -1,6 +1,8 @@
 // src/components/ResumeScoreChecker.tsx
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { Fx3D } from './fx3d/Fx3D';
+import { useFx3D } from './fx3d/useFx3D';
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +28,10 @@ import { Seo } from '../seo/Seo';
 import { track, trackOnce } from '../services/funnel';
 import type { PremiumScoreResult } from '../services/premiumScoreEngine';
 import { PremiumResultsDashboard } from './score/PremiumResultsDashboard';
+
+// Look only: the 3D picture for the loading card and the result ring.
+const UploadStage3D = lazy(() => import('./fx3d/UploadStage3D'));
+const ScoreRing3D = lazy(() => import('./fx3d/ScoreRing3D'));
 
 interface VisibleScoreParameter {
   key: string;
@@ -596,6 +602,7 @@ if (hasScoreCheckCredits) {
   };
 
   const reduceMotion = useReducedMotion();
+  const fx = useFx3D();
   const fadeIn = (delay = 0) =>
     reduceMotion
       ? {}
@@ -653,6 +660,10 @@ if (hasScoreCheckCredits) {
           {isAnalyzing ? (
             /* ---------- Loading ---------- */
             <motion.section {...fadeIn()} className={`${cardClass} p-6 sm:p-8`} aria-live="polite" aria-busy="true">
+              {/* Shown for exactly as long as isAnalyzing is true, i.e. while the real scoring runs. */}
+              <Fx3D enabled={fx} fallback={null}>
+                <UploadStage3D phase="busy" />
+              </Fx3D>
               <h1 className="text-xl font-semibold text-slate-100">Checking your resume…</h1>
               <p className="mt-1 text-sm text-slate-400">This can take a minute or two. Please keep this tab open.</p>
               <ol className="mt-6 space-y-4">
@@ -696,22 +707,31 @@ if (hasScoreCheckCredits) {
               /* ---------- Result ---------- */
               <div className="space-y-4">
                 <motion.section {...fadeIn()} className={`${cardClass} p-6 text-center sm:p-8`}>
-                  <div className="relative mx-auto h-40 w-40">
-                    <svg className="h-40 w-40 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
-                      <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" strokeWidth="10" />
-                      <motion.circle
-                        cx="60" cy="60" r="50" fill="none" strokeWidth="10" strokeLinecap="round"
-                        className={band.stroke}
-                        initial={reduceMotion ? false : { strokeDasharray: '0 314' }}
-                        animate={{ strokeDasharray: `${(scoreResult.overallScore / 100) * 314} 314` }}
-                        transition={{ duration: 1, ease: 'easeOut' }}
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className={`text-5xl font-bold ${band.text}`}>{scoreResult.overallScore}</span>
-                      <span className="text-sm text-slate-400">out of 100</span>
-                    </div>
-                  </div>
+                  {/* 3D ring counts up to the real score; the plain ring below is the fallback. */}
+                  <Fx3D
+                    enabled={fx}
+                    pending={<div className="mx-auto h-40 w-40" aria-hidden="true" />}
+                    fallback={
+                      <div className="relative mx-auto h-40 w-40">
+                        <svg className="h-40 w-40 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                          <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" strokeWidth="10" />
+                          <motion.circle
+                            cx="60" cy="60" r="50" fill="none" strokeWidth="10" strokeLinecap="round"
+                            className={band.stroke}
+                            initial={reduceMotion ? false : { strokeDasharray: '0 314' }}
+                            animate={{ strokeDasharray: `${(scoreResult.overallScore / 100) * 314} 314` }}
+                            transition={{ duration: 1, ease: 'easeOut' }}
+                          />
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                          <span className={`text-5xl font-bold ${band.text}`}>{scoreResult.overallScore}</span>
+                          <span className="text-sm text-slate-400">out of 100</span>
+                        </div>
+                      </div>
+                    }
+                  >
+                    <ScoreRing3D score={scoreResult.overallScore} strokeClass={band.stroke} textClass={band.text} />
+                  </Fx3D>
                   <h1 className="mt-4 text-2xl font-bold text-slate-100">{band.label}</h1>
                   <p className="mt-1 text-slate-300">{band.note}</p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs">
@@ -924,6 +944,7 @@ if (hasScoreCheckCredits) {
                   </h2>
                   <FileUpload
                     compact
+                    visual3D
                     onFileUpload={handleFileUpload}
                     onParsedResume={handleParsedResume}
                     isAuthenticated={isAuthenticated}

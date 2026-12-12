@@ -1,6 +1,8 @@
 // src/components/ResumeOptimizer.tsx
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { Fx3D } from './fx3d/Fx3D';
+import { useFx3D } from './fx3d/useFx3D';
 import { GEMINI_3_5_FLASH_LITE_MODEL } from '../services/openrouterModelConfig';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -36,6 +38,10 @@ import { track, trackOnce, type FunnelMeta } from '../services/funnel';
 import { ResumePreviewControls } from './ResumePreviewControls';
 import { FullScreenPreviewModal } from './FullScreenPreviewModal';
 import { jobsService } from '../services/jobsService';
+
+// Look only: the scan picture on the loading screen and the old -> optimized flip.
+const UploadStage3D = lazy(() => import('./fx3d/UploadStage3D'));
+const FlipCard3D = lazy(() => import('./fx3d/FlipCard3D'));
 
 // NEW: EdenAI and enhanced services imports
 import { matchProjectsToJd, extractJdKeywords, ProjectMatchResult } from '../services/projectMatchingEngine';
@@ -170,6 +176,7 @@ const ResumeOptimizer: React.FC<ResumeOptimizerProps> = ({
   const [changedSections, setChangedSections] = useState<string[]>([]);
 
   const [isOptimizing, setIsOptimizing] = useState(false);
+  const fx = useFx3D();
   const [isCalculatingScore, setIsCalculatingScore] = useState(false);
   const [isProcessingMissingSections, setIsProcessingMissingSections] = useState(false);
   const [activeTab, setActiveTab] = useState<'resume'>('resume');
@@ -1403,7 +1410,16 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
     return (
       <>
         {seoTag}
-        <LoadingAnimation message={loadingMessage} submessage={submessage} />
+        {/* The scan picture is tied to the same real loading flags as this screen. */}
+        <LoadingAnimation
+          message={loadingMessage}
+          submessage={submessage}
+          visual={fx ? (
+            <Fx3D enabled fallback={null}>
+              <UploadStage3D phase="busy" />
+            </Fx3D>
+          ) : undefined}
+        />
       </>
     );
   }
@@ -1807,13 +1823,45 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
                         className="transform-gpu"
                         style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center' }}
                       >
-                        <ResumePreview
-                          resumeData={optimizedResume}
-                          userType={userType}
-                          exportOptions={exportOptions}
-                          showControls={false}
-                          defaultZoom={0.98}
-                        />
+                        {/* The resume the user sent in flips over to show the optimized one.
+                            Plain preview when 3D is off or there is no submitted resume to show. */}
+                        <Fx3D
+                          enabled={fx && !!submittedResume}
+                          pending={<div style={{ minHeight: '560px' }} aria-hidden="true" />}
+                          fallback={
+                            <ResumePreview
+                              resumeData={optimizedResume}
+                              userType={userType}
+                              exportOptions={exportOptions}
+                              showControls={false}
+                              defaultZoom={0.98}
+                            />
+                          }
+                        >
+                          {submittedResume && (
+                            <FlipCard3D
+                              revealKey={submittedResume}
+                              original={
+                                <ResumePreview
+                                  resumeData={submittedResume}
+                                  userType={userType}
+                                  exportOptions={exportOptions}
+                                  showControls={false}
+                                  defaultZoom={0.98}
+                                />
+                              }
+                              optimized={
+                                <ResumePreview
+                                  resumeData={optimizedResume}
+                                  userType={userType}
+                                  exportOptions={exportOptions}
+                                  showControls={false}
+                                  defaultZoom={0.98}
+                                />
+                              }
+                            />
+                          )}
+                        </Fx3D>
                       </div>
                     </div>
                   </div>

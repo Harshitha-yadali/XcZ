@@ -1,0 +1,443 @@
+/*
+ * 3D feel for the upload box, score ring, optimizer flip and the /mock-3d hero.
+ *
+ * CSS 3D transforms only: three.js / @react-three/fiber are not in package.json.
+ * Everything animates transform / opacity so it stays on the compositor on phones.
+ * Colours come from the Tailwind config via theme().
+ *
+ * Rule used below for the hero: the base styles are the *static* picture. Motion
+ * is only added under `.fx-on`, which is set when useFx3D() says yes.
+ */
+
+.fx-scene {
+  perspective: 900px;
+}
+
+/* Pointer tilt. useTilt() writes --fx-rx / --fx-ry on an ancestor. */
+.fx-tilt {
+  transform: rotateX(var(--fx-rx, 0deg)) rotateY(var(--fx-ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+
+.fx-scan {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: theme('colors.brand.400');
+  box-shadow: 0 0 12px 2px theme('colors.brand.500 / 80%');
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Upload box stage (Resume Optimizer + Score Checker)                 */
+/* ------------------------------------------------------------------ */
+
+.fx-stage {
+  --fx-sheet-h: 84px;
+  position: relative;
+  width: 132px;
+  height: 128px;
+  margin: 0 auto 12px;
+  pointer-events: none;
+}
+
+.fx-stage__tilt {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.fx-stage__sheet {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 64px;
+  height: var(--fx-sheet-h);
+  margin-left: -32px;
+  font-size: 7px;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease-out;
+}
+
+.fx-stage__float {
+  position: relative;
+  height: 100%;
+  animation: fx-float 3.2s ease-in-out infinite;
+}
+
+.fx-stage__box-back,
+.fx-stage__box-front {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 104px;
+  margin-left: -52px;
+}
+
+.fx-stage__box-back {
+  z-index: 0;
+  height: 44px;
+  border-radius: 12px;
+  background: theme('colors.surface.deep');
+  border: 1px solid theme('colors.brand.500 / 25%');
+}
+
+.fx-stage__box-front {
+  z-index: 20;
+  height: 30px;
+  border-radius: 4px 4px 12px 12px;
+  background: linear-gradient(theme('colors.surface.raised'), theme('colors.surface.DEFAULT'));
+  border: 1px solid theme('colors.brand.500 / 45%');
+  box-shadow: 0 0 18px theme('colors.brand.500 / 18%');
+  transition: box-shadow 0.3s ease-out, border-color 0.3s ease-out;
+}
+
+/* A file is being dragged over the box: the sheet lifts and glows. */
+.fx-stage--drag .fx-stage__sheet {
+  transform: translate3d(0, -6px, 48px) scale(1.08);
+  filter: drop-shadow(0 0 14px theme('colors.brand.500 / 70%'));
+}
+
+.fx-stage--drag .fx-stage__box-front {
+  border-color: theme('colors.brand.400');
+  box-shadow: 0 0 34px theme('colors.brand.500 / 55%');
+}
+
+/* The real request is running: the sheet flies into the box and is scanned. */
+.fx-stage--busy .fx-stage__sheet {
+  animation: fx-fly-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fx-stage--busy .fx-stage__float {
+  animation: none;
+}
+
+.fx-stage--busy .fx-scan {
+  animation: fx-scan 1.5s ease-in-out 0.7s infinite alternate;
+}
+
+.fx-stage--busy .fx-stage__box-front {
+  animation: fx-box-pulse 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes fx-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes fx-fly-in {
+  from {
+    opacity: 0.2;
+    transform: translate3d(0, -30px, 60px) rotateX(38deg) rotateZ(-10deg) scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 24px, 0) scale(0.94);
+  }
+}
+
+@keyframes fx-scan {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: translateY(var(--fx-sheet-h)); }
+}
+
+@keyframes fx-box-pulse {
+  from { box-shadow: 0 0 14px theme('colors.brand.500 / 20%'); }
+  to { box-shadow: 0 0 34px theme('colors.brand.500 / 55%'); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Score ring (Score Checker result)                                   */
+/* ------------------------------------------------------------------ */
+
+.fx-ring {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(16deg + var(--fx-rx, 0deg))) rotateY(calc(-12deg + var(--fx-ry, 0deg)));
+  transition: transform 0.25s ease-out;
+  animation: fx-ring-in 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fx-ring__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fx-ring__value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: translateZ(28px);
+}
+
+@keyframes fx-ring-in {
+  from { transform: rotateX(62deg) rotateY(-38deg) scale(0.8); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Flip card (Resume Optimizer: old resume -> optimized resume)        */
+/* ------------------------------------------------------------------ */
+
+.fx-flip {
+  perspective: 1600px;
+}
+
+.fx-flip__inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fx-flip__inner > * {
+  grid-area: 1 / 1;
+}
+
+.fx-flip--flipped .fx-flip__inner {
+  transform: rotateY(180deg);
+}
+
+.fx-flip__face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.fx-flip__face--back {
+  transform: rotateY(180deg);
+}
+
+/* Belt and braces for content that flattens 3D: the side turning away is also
+   hidden outright, just after it passes edge-on. Showing a side is immediate. */
+.fx-flip__face--hidden {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 0.15s;
+}
+
+.fx-flip--instant .fx-flip__inner,
+.fx-flip--instant .fx-flip__face {
+  transition: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Home hero story (/mock-3d): one 6 s loop, every part shares it      */
+/* ------------------------------------------------------------------ */
+
+.fx-hero {
+  --fx-cx: 110px;
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  height: 350px;
+  margin: 0 auto;
+}
+
+@media (min-width: 640px) {
+  .fx-hero {
+    --fx-cx: 140px;
+    width: 400px;
+  }
+}
+
+.fx-hero__glow {
+  position: absolute;
+  z-index: 0;
+  left: calc(var(--fx-cx) - 130px);
+  bottom: -14px;
+  width: 260px;
+  height: 130px;
+  background: radial-gradient(closest-side, theme('colors.brand.500 / 38%'), transparent);
+  filter: blur(10px);
+}
+
+.fx-hero__box-back,
+.fx-hero__box-front {
+  position: absolute;
+  left: calc(var(--fx-cx) - 100px);
+  bottom: 0;
+  width: 200px;
+}
+
+.fx-hero__box-back {
+  z-index: 1;
+  height: 84px;
+  border-radius: 18px;
+  background: theme('colors.surface.deep');
+  border: 1px solid theme('colors.brand.500 / 30%');
+  box-shadow: inset 0 10px 24px theme('colors.brand.500 / 14%');
+}
+
+.fx-hero__box-front {
+  z-index: 20;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 6px 6px 18px 18px;
+  background: linear-gradient(theme('colors.surface.raised'), theme('colors.surface.DEFAULT'));
+  border: 1px solid theme('colors.brand.500 / 50%');
+  box-shadow: 0 0 28px theme('colors.brand.500 / 28%');
+}
+
+.fx-hero__tilt {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.fx-hero__sheet {
+  --fx-sheet-h: 148px;
+  position: absolute;
+  left: calc(var(--fx-cx) - 56px);
+  top: 180px;
+  width: 112px;
+  height: var(--fx-sheet-h);
+  font-size: 12px;
+  transform-style: preserve-3d;
+}
+
+/* Static picture: the improved resume has come out of the box, checks are shown. */
+.fx-hero__sheet--raw {
+  opacity: 0;
+}
+
+.fx-hero__sheet--new {
+  transform: translate3d(0, -150px, 0);
+  filter: drop-shadow(0 0 16px theme('colors.brand.500 / 55%'));
+}
+
+.fx-hero__chip {
+  position: absolute;
+  left: calc(var(--fx-cx) + 80px);
+  white-space: nowrap;
+}
+
+.fx-hero__chip--1 { top: 150px; }
+.fx-hero__chip--2 { top: 186px; }
+.fx-hero__chip--3 { top: 222px; }
+
+.fx-on .fx-hero__glow { animation: fx-hero-glow 6s ease-in-out infinite; }
+.fx-on .fx-hero__sheet--raw { animation: fx-hero-raw 6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.fx-on .fx-hero__sheet--raw .fx-scan { animation: fx-hero-scan 6s linear infinite; }
+.fx-on .fx-hero__sheet--new { animation: fx-hero-new 6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.fx-on .fx-hero__chip--1 { animation: fx-hero-chip-1 6s ease-out infinite; }
+.fx-on .fx-hero__chip--2 { animation: fx-hero-chip-2 6s ease-out infinite; }
+.fx-on .fx-hero__chip--3 { animation: fx-hero-chip-3 6s ease-out infinite; }
+.fx-on .fx-hero__cta { animation: fx-hero-cta 6s ease-in-out infinite; }
+
+.fx-paused,
+.fx-paused * {
+  animation-play-state: paused !important;
+}
+
+/* 0-14% float in, 14-30% drop into the box, 34-54% scan, 56-62% taken in */
+@keyframes fx-hero-raw {
+  0% {
+    opacity: 0;
+    transform: translate3d(-70px, -200px, 80px) rotateX(40deg) rotateY(-30deg) rotateZ(-18deg) scale(0.8);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(-16px, -150px, 40px) rotateX(18deg) rotateY(-12deg) rotateZ(-6deg) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(0, -140px, 20px) rotateX(6deg) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  30% { opacity: 1; transform: translate3d(0, 6px, 0) scale(0.96); }
+  33%, 56% { opacity: 1; transform: translate3d(0, 0, 0) scale(0.96); }
+  62%, 100% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.9); }
+}
+
+@keyframes fx-hero-scan {
+  0%, 33% { opacity: 0; transform: translateY(0); }
+  34% { opacity: 1; transform: translateY(0); }
+  44% { opacity: 1; transform: translateY(var(--fx-sheet-h)); }
+  54% { opacity: 1; transform: translateY(0); }
+  55%, 100% { opacity: 0; transform: translateY(0); }
+}
+
+@keyframes fx-hero-chip-1 {
+  0%, 37% { opacity: 0; transform: translate3d(-10px, 0, 0) scale(0.6); }
+  40% { opacity: 1; transform: translate3d(0, 0, 30px) scale(1.12); }
+  43%, 92% { opacity: 1; transform: translate3d(0, 0, 30px) scale(1); }
+  98%, 100% { opacity: 0; transform: translate3d(0, 0, 30px) scale(1); }
+}
+
+@keyframes fx-hero-chip-2 {
+  0%, 43% { opacity: 0; transform: translate3d(-10px, 0, 0) scale(0.6); }
+  46% { opacity: 1; transform: translate3d(0, 0, 30px) scale(1.12); }
+  49%, 92% { opacity: 1; transform: translate3d(0, 0, 30px) scale(1); }
+  98%, 100% { opacity: 0; transform: translate3d(0, 0, 30px) scale(1); }
+}
+
+@keyframes fx-hero-chip-3 {
+  0%, 49% { opacity: 0; transform: translate3d(-10px, 0, 0) scale(0.6); }
+  52% { opacity: 1; transform: translate3d(0, 0, 30px) scale(1.12); }
+  55%, 92% { opacity: 1; transform: translate3d(0, 0, 30px) scale(1); }
+  98%, 100% { opacity: 0; transform: translate3d(0, 0, 30px) scale(1); }
+}
+
+/* 60-74% the improved resume rises out of the box, held until 92% */
+@keyframes fx-hero-new {
+  0%, 58% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.96); }
+  61% { opacity: 1; transform: translate3d(0, -10px, 0) scale(0.96); }
+  74% { opacity: 1; transform: translate3d(0, -150px, 40px) rotateX(10deg) rotateY(14deg) scale(1.04); }
+  83% { opacity: 1; transform: translate3d(0, -158px, 40px) rotateX(6deg) rotateY(8deg) scale(1.04); }
+  92% { opacity: 1; transform: translate3d(0, -150px, 40px) rotateX(10deg) rotateY(14deg) scale(1.04); }
+  98%, 100% { opacity: 0; transform: translate3d(24px, -186px, 60px) rotateX(10deg) rotateY(14deg) scale(1); }
+}
+
+@keyframes fx-hero-glow {
+  0%, 12%, 62%, 100% { opacity: 0.55; }
+  30%, 54% { opacity: 1; }
+}
+
+/* 76-96% the CTA pulses twice */
+@keyframes fx-hero-cta {
+  0%, 76%, 86%, 96%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 20px theme('colors.brand.500 / 35%'), 0 0 0 0 theme('colors.brand.500 / 55%');
+  }
+  81%, 91% {
+    transform: scale(1.06);
+    box-shadow: 0 0 28px theme('colors.brand.500 / 55%'), 0 0 0 14px theme('colors.brand.500 / 0%');
+  }
+}
+
+/* Belt and braces: useFx3D() already turns motion off, this covers a mid-session change. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-tilt,
+  .fx-ring,
+  .fx-flip__inner,
+  .fx-flip__face,
+  .fx-stage__sheet {
+    transition: none !important;
+  }
+
+  .fx-ring,
+  .fx-stage__float,
+  .fx-stage--busy .fx-stage__sheet,
+  .fx-stage--busy .fx-scan,
+  .fx-stage--busy .fx-stage__box-front,
+  .fx-on .fx-hero__glow,
+  .fx-on .fx-hero__sheet,
+  .fx-on .fx-hero__sheet .fx-scan,
+  .fx-on .fx-hero__chip,
+  .fx-on .fx-hero__cta {
+    animation: none !important;
+  }
+}
