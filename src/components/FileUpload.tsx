@@ -332,9 +332,16 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           </div>
         ) : uploadError ? (
           <div className="flex flex-col items-center py-4">
-            <div className="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
-              <AlertCircle className="w-7 h-7 text-red-400" />
-            </div>
+            <Fx3D
+              enabled={fx}
+              fallback={
+                <div className="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
+                  <AlertCircle className="w-7 h-7 text-red-400" />
+                </div>
+              }
+            >
+              <UploadStage3D phase="error" />
+            </Fx3D>
             <p className="text-base font-medium text-red-300 mb-1">Parsing Failed</p>
             <p className="text-sm text-red-400/80 mb-4 max-w-sm">{uploadError}</p>
             <button
@@ -349,9 +356,16 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           </div>
         ) : uploadedFile ? (
           <div className="flex flex-col items-center py-4">
-            <div className="w-14 h-14 rounded-full bg-emerald-500/10 flex items-center justify-center mb-4 shadow-emerald-glow">
-              <CheckCircle className="w-7 h-7 text-emerald-400" />
-            </div>
+            <Fx3D
+              enabled={fx}
+              fallback={
+                <div className="w-14 h-14 rounded-full bg-emerald-500/10 flex items-center justify-center mb-4 shadow-emerald-glow">
+                  <CheckCircle className="w-7 h-7 text-emerald-400" />
+                </div>
+              }
+            >
+              <UploadStage3D phase="done" />
+            </Fx3D>
             <p className="text-base font-medium text-emerald-300 mb-1">
               Resume parsed successfully!
             </p>
