@@ -687,7 +687,7 @@ const handleDiwaliCTAClick = useCallback(() => {
           <Route path="/key-finder" element={<div className="dark"><KeyFinderPage onShowAuth={handleShowAuth} /></div>} />
           <Route path="/bubble-selection" element={<div className="dark"><BubbleSelectionPage onShowAuth={handleShowAuth} /></div>} />
           <Route path="/spatial-reasoning" element={<div className="dark"><SpatialReasoningDemoPage /></div>} />
-          <Route path="/profile" element={<UserProfileManagement />} />
+          <Route path="/profile" element={<UserProfileManagement onShowAuth={handleShowAuth} />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/test-email-digest" element={<AdminRoute><TestEmailDigest /></AdminRoute>} />
           <Route path="/session" element={<SessionLandingPage onShowAuth={handleShowAuth} />} />

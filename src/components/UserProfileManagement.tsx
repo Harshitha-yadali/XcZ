@@ -355,12 +355,12 @@ const profileSchema = z.object({
 
 type ProfileFormData = z.infer<typeof profileSchema>;
 
-export const UserProfileManagement: React.FC = () => {
+export const UserProfileManagement: React.FC<{ onShowAuth?: () => void }> = ({ onShowAuth }) => {
   const searchParams = new URLSearchParams(window.location.search);
   const viewMode = (searchParams.get('tab') as ProfileTab) || 'profile';
   const [walletRefreshKey, setWalletRefreshKey] = useState(0);
   const navigate = useNavigate();
-  const { user, revalidateUserSession, markProfilePromptSeen } = useAuth();
+  const { user, isLoading: authLoading, revalidateUserSession, markProfilePromptSeen } = useAuth();
   const [activeTab, setActiveTab] = useState<ProfileTab>(viewMode);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -780,6 +780,23 @@ export const UserProfileManagement: React.FC = () => {
       handleResumeFileUpload(lastUploadedFile);
     }
   };
+
+  if (!user && !authLoading) {
+    return (
+      <div className="min-h-screen bg-surface-deep flex items-center justify-center px-4">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-slate-100 mb-3">Sign in to see your profile</h1>
+          <p className="text-slate-400 mb-6">Your profile, plan, payments and settings are saved to your account.</p>
+          <button
+            onClick={onShowAuth}
+            className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3 rounded-xl transition-colors"
+          >
+            Sign In
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen pb-20 md:pl-16 bg-surface-deep">
