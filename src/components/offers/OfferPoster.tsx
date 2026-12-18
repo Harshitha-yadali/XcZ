@@ -1,7 +1,7 @@
 // Animated Christmas offer poster shown when someone opens the site. Only appears while a live
 // offer prices a single-resume item; prices open the pay popup, the main button the optimizer.
-// It starts as a Santa gift box. Signed-in users open it once: the server draws their own gift
-// (open_santa_gift), which they can claim once. Signed-out visitors are asked to sign in first.
+// It starts as a Santa gift box. Signed-in users open one a day: the server draws their own gift
+// (open_santa_gift), held for 10 minutes and claimable once. Signed-out visitors are asked to sign in first.
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -37,6 +37,15 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
   const [opening, setOpening] = useState(false);
   const [wantsOpen, setWantsOpen] = useState(false);
   const [prize, setPrize] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!expiresAt) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [expiresAt]);
+  const leftMs = Math.max(0, expiresAt - now);
+  const expired = expiresAt > 0 && leftMs === 0;
   const [claim, setClaim] = useState<'idle' | 'paying' | 'done'>('idle');
   const [claimError, setClaimError] = useState<string | null>(null);
   const gift = prize ? SANTA_GIFTS[prize] : undefined;
@@ -47,14 +56,17 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
     if (!isAuthenticated) { setWantsOpen(true); onSignIn(); return; }
     setOpening(true);
     const { data } = await supabase.rpc('open_santa_gift');
-    setPrize(typeof data === 'string' ? data : null); // no gift (error, or after Christmas Week): the week offer shows
+    // No gift (error, or after Christmas Week): the week offer shows.
+    setPrize(data?.prize ?? null);
+    setExpiresAt(data?.expires_at ? Date.parse(data.expires_at) : 0);
+    setNow(Date.now());
     setTimeout(() => { setOpened(true); card.current?.focus(); }, still ? 0 : 650);
   };
   // Signed in from the box: open it straight away.
   useEffect(() => { if (wantsOpen && isAuthenticated) { setWantsOpen(false); openGift(); } }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const claimGift = async () => {
-    if (!gift || !giftItem || !user || claim !== 'idle') return;
+    if (!gift || !giftItem || !user || claim !== 'idle' || expired) return;
     setClaim('paying');
     setClaimError(null);
     const { data: { session } } = await supabase.auth.getSession();
@@ -135,6 +147,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
             <h2 id="offer-poster-title" className="mt-2 text-[clamp(1.5rem,7vw,1.9rem)] font-extrabold leading-tight">
               Santa left a gift<br /><span className="text-amber-300">for you</span>
             </h2>
+            <p className="mt-1 text-sm text-slate-300">A new gift every day till 25 Dec</p>
             <button type="button" onClick={openGift} aria-label="Open your Christmas gift" className="relative mt-6 h-48 w-48 rounded-3xl outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
               {/* Box wobbles until tapped; the lid flies off, then the offer shows. */}
               <motion.span
@@ -179,7 +192,11 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
               <s className="text-2xl font-bold text-slate-300">₹{gift.was}</s>
               <span className="text-6xl font-black leading-none text-amber-300">₹{giftItem.price}</span>
             </motion.p>
-            <p className="mt-2 text-sm text-slate-300">Only for you, one time, until 25 Dec.</p>
+            {claim !== 'done' && !expired && (
+              <p role="timer" aria-label={`Gift held for ${Math.ceil(leftMs / 60000)} more minutes`} className="mt-3 rounded-2xl border border-red-500/50 bg-red-950/60 px-3 py-2 text-sm font-bold text-red-100">
+                Held for you for <span className="font-mono text-xl tabular-nums text-white">{pad(Math.floor(leftMs / 60000))}:{pad(Math.floor(leftMs / 1000) % 60)}</span>
+              </p>
+            )}
             {claim === 'done' ? (
               <>
                 <p role="status" className="mt-4 rounded-2xl bg-emerald-900/50 px-3 py-2 font-bold text-emerald-200">Gift added to your account ✓</p>
@@ -187,6 +204,8 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
                   {giftItem.type === 'score_check' ? 'Check my resume score' : 'Optimize my resume'}
                 </button>
               </>
+            ) : expired ? (
+              <p role="status" className="mt-4 rounded-2xl bg-black/40 px-3 py-3 font-bold text-slate-200">This gift has expired. Come back tomorrow for a new Santa gift <span aria-hidden="true">🎅</span></p>
             ) : (
               <button type="button" onClick={claimGift} disabled={claim === 'paying'} className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 shadow-lg shadow-amber-500/30 hover:bg-amber-300 disabled:opacity-60">
                 {claim === 'paying' ? 'Opening payment…' : `Claim for ₹${giftItem.price}`}

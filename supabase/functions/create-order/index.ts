@@ -110,8 +110,8 @@ Deno.serve(async (req: Request) => {
     let discountAmount = 0;
     let appliedCoupon: string | null = null;
 
-    // Santa lucky gift: only the user who drew it, alone in an add-on-only order, once, during Christmas Week.
-    // The order is tagged with coupon code SANTA so a second order for it is refused, like a used coupon.
+    // Santa lucky gift: today's gift (India date) of the user who drew it, within its 10 minutes, alone in an
+    // add-on-only order, once. The order is tagged with coupon code SANTA so a second order for it is refused.
     const santaIds = Object.keys(selectedAddOns || {}).filter((id) => SANTA_ADDON_IDS.includes(id));
     if (santaIds.length > 0) {
       const refuse = (error: string) =>
@@ -119,14 +119,18 @@ Deno.serve(async (req: Request) => {
       if (Object.keys(selectedAddOns || {}).length !== 1 || planId !== 'addon_only_purchase' || couponCode || Date.now() > Date.parse(OFFERS_UNTIL_ISO)) {
         return refuse('This Santa gift can no longer be claimed.');
       }
-      const { data: gift, error: giftErr } = await supabase.from('santa_gifts').select('prize').eq('user_id', user.id).maybeSingle();
+      const todayIst = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+      const { data: gift, error: giftErr } = await supabase
+        .from('santa_gifts').select('prize, created_at').eq('user_id', user.id).eq('day', todayIst).maybeSingle();
       if (giftErr) throw new Error('Failed to check your Santa gift.');
       if (!gift || SANTA_GIFTS[gift.prize]?.addOnId !== santaIds[0]) return refuse('This is not your Santa gift.');
+      if (Date.now() > Date.parse(gift.created_at) + 10 * 60_000) return refuse('Your Santa gift expired. Come back tomorrow for a new one.');
       const { count, error: usedErr } = await supabase
         .from('payment_transactions')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
         .eq('coupon_code', 'SANTA')
+        .gte('created_at', gift.created_at)
         .or(`status.eq.success,and(status.eq.pending,created_at.gte.${getPricingPlanCouponPendingHoldSinceIso()})`);
       if (usedErr) throw new Error('Failed to check your Santa gift.');
       if ((count || 0) > 0) return refuse('Your Santa gift has already been claimed.');
