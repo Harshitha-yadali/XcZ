@@ -49,19 +49,19 @@ describe('Claude Sale (single resume)', () => {
     expect(QUICK_SALE_ADDON_IDS).not.toContain('jd_optimization_smart_1_sale');
   });
 
-  it('replaces the bulk packs and strikes the real single price', () => {
+  it('replaces the bulk packs and strikes the list price', () => {
     applyLiveOffer({ name: 'Claude Sale', ends_at: '2026-12-10T23:59:59+05:30', prices: { jd_optimization_smart_1_sale: 19, jd_optimization_deep_1_sale: 9 } });
     expect(QUICK_SALE_ADDON_IDS).toEqual(['jd_optimization_smart_1_sale', 'jd_optimization_deep_1_sale']);
     expect(findPaymentAddOn('jd_optimization_deep_1_sale')!.price).toBe(9);
-    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_1_sale'))).toBe(49);
-    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_deep_1_sale'))).toBe(99);
+    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_1_sale'))).toBe(99);
+    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_deep_1_sale'))).toBe(199);
     expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_10_sale'))).toBe(990);
     expect(isQuickSaleOn(new Date('2026-12-11T00:00:00+05:30'))).toBe(false);
     applyLiveOffer({ name: 'Open', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_smart_1_sale: 19, jd_optimization_deep_1_sale: 9 } });
     expect(singleSaleAddOn('smart')?.price).toBe(19);
     expect(singleSaleAddOn('quick')).toBeNull();
     expect(singleSaleAddOn('smart', new Date('2099-01-02'))).toBeNull();
-    expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 49, 19], ['deep', 99, 9]]);
+    expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 99, 19], ['deep', 199, 9]]);
     applyLiveOffer({ name: 'Half', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_deep_1_sale: 29 } });
     expect(posterPrices()).toEqual([{ tier: 'deep', was: 99, now: 29 }]);
     applyLiveOffer(null);

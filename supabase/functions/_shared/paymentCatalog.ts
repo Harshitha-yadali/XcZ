@@ -382,12 +382,10 @@ export const ALL_SALE_ADDON_IDS = [
   'jd_optimization_deep_1_sale',
 ];
 
-/** What a sale item usually costs: the real single price for one resume, else list price × size. */
+/** The list price a sale item is shown against: list price per resume × size (Karthik, 2026-12-18). */
 export const saleUsualPrice = (addOn?: PaymentAddOnConfig): number => {
   if (!addOn) return 0;
-  const tier = addOn.optimizationTier ?? 'quick';
-  if (addOn.quantity === 1) return findPaymentAddOn(`jd_optimization_${tier}`)?.price ?? 0;
-  return addOn.quantity * (TIER_LIST_PRICE[tier] ?? 0);
+  return addOn.quantity * (TIER_LIST_PRICE[addOn.optimizationTier ?? 'quick'] ?? 0);
 };
 
 export interface LiveOffer { name: string; ends_at: string; prices: Record<string, number> }
@@ -403,8 +401,8 @@ export const CHRISTMAS_OFFER: LiveOffer = {
   name: 'Christmas Week Offer',
   ends_at: OFFERS_UNTIL_ISO,
   prices: {
-    jd_optimization_deep_1_sale: 29,
-    jd_optimization_smart_1_sale: 19,
+    jd_optimization_deep_1_sale: 99,
+    jd_optimization_smart_1_sale: 40,
     jd_optimization_smart_5_sale: 149,
     jd_optimization_deep_5_sale: 249,
     jd_optimization_quick_10_sale: 85,
