@@ -401,8 +401,8 @@ export const CHRISTMAS_OFFER: LiveOffer = {
   name: 'Christmas Week Offer',
   ends_at: OFFERS_UNTIL_ISO,
   prices: {
-    jd_optimization_deep_1_sale: 99,
-    jd_optimization_smart_1_sale: 40,
+    jd_optimization_deep_1_sale: 49,
+    jd_optimization_smart_1_sale: 19,
     jd_optimization_smart_5_sale: 149,
     jd_optimization_deep_5_sale: 249,
     jd_optimization_quick_10_sale: 85,
