@@ -63,7 +63,7 @@ describe('Claude Sale (single resume)', () => {
     expect(singleSaleAddOn('smart', new Date('2099-01-02'))).toBeNull();
     expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 99, 19], ['deep', 199, 9]]);
     applyLiveOffer({ name: 'Half', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_deep_1_sale: 29 } });
-    expect(posterPrices()).toEqual([{ tier: 'deep', was: 99, now: 29 }]);
+    expect(posterPrices()).toEqual([{ tier: 'deep', was: 199, now: 29 }]);
     applyLiveOffer(null);
     expect(posterPrices()).toBeNull();
   });
