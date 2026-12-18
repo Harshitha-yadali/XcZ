@@ -5,6 +5,8 @@ export interface SessionPromoCode {
   code: string;
   discount_percentage: number;
   description?: string;
+  /** Fixed price in rupees; overrides discount_percentage when set. */
+  final_price?: number;
 }
 
 export interface SessionService {

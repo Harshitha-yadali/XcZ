@@ -126,6 +126,7 @@ export const AdminSessionServiceEditor: React.FC = () => {
         code: promo.code.trim().toUpperCase(),
         discount_percentage: Math.round(Number(promo.discount_percentage || 0)),
         description: promo.description?.trim() || '',
+        ...(promo.final_price ? { final_price: promo.final_price } : {}),
       }))
       .filter((promo) => promo.code);
 
