@@ -1,6 +1,7 @@
-// Animated Christmas one-day-offer poster shown when someone opens the site. Only appears while a live
+// Animated Christmas offer poster shown when someone opens the site. Only appears while a live
 // offer prices a single-resume item; prices open the pay popup, the main button the optimizer.
-import React, { useEffect, useRef } from 'react';
+// It starts as a Santa gift box: one tap opens it and shows the offer (the same offer for everyone).
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { saleUsualPrice, singleSaleAddOn } from '../../../supabase/functions/_shared/paymentCatalog';
@@ -25,6 +26,14 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
   const card = useRef<HTMLDivElement>(null);
   const ended = !t || !prices;
   const single = prices?.length === 1 ? prices[0] : null;
+  const [opened, setOpened] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const openGift = () => {
+    if (opening) return;
+    if (still) { setOpened(true); return; }
+    setOpening(true);
+    setTimeout(() => { setOpened(true); card.current?.focus(); }, 650);
+  };
 
   useEffect(() => { if (ended) onClose(); }, [ended, onClose]);
 
@@ -86,6 +95,49 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
+        {!opened ? (
+          <div className="flex flex-col items-center px-5 pb-6 pt-10 text-center">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-300"><span aria-hidden="true">🎅 </span>PrimoBoost AI Santa</p>
+            <h2 id="offer-poster-title" className="mt-2 text-[clamp(1.5rem,7vw,1.9rem)] font-extrabold leading-tight">
+              Santa left a gift<br /><span className="text-amber-300">for you</span>
+            </h2>
+            <button type="button" onClick={openGift} aria-label="Open your Christmas gift" className="relative mt-6 h-48 w-48 rounded-3xl outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
+              {/* Box wobbles until tapped; the lid flies off, then the offer shows. */}
+              <motion.span
+                aria-hidden="true"
+                className="absolute inset-x-6 bottom-2 top-16 rounded-xl bg-gradient-to-b from-red-500 to-red-700 shadow-xl shadow-red-900/60"
+                animate={still || opening ? undefined : { rotate: [0, -4, 4, -3, 3, 0] }}
+                transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 1.1 }}
+              >
+                <span className="absolute inset-y-0 left-1/2 w-5 -translate-x-1/2 bg-amber-300" />
+              </motion.span>
+              <motion.span
+                aria-hidden="true"
+                className="absolute inset-x-3 top-10 h-9 rounded-lg bg-gradient-to-b from-red-400 to-red-600 shadow-lg"
+                animate={opening ? { y: -140, rotate: -35, opacity: 0 } : still ? undefined : { y: [0, -6, 0] }}
+                transition={opening ? { duration: 0.6, ease: 'easeOut' } : { duration: 0.9, repeat: Infinity, repeatDelay: 1.1 }}
+              >
+                <span className="absolute inset-y-0 left-1/2 w-5 -translate-x-1/2 bg-amber-300" />
+                <span className="absolute -top-7 left-1/2 -translate-x-1/2 text-4xl leading-none">🎀</span>
+              </motion.span>
+              {opening && ['✨', '⭐', '❄️', '✨', '🎉', '⭐'].map((e, i) => (
+                <motion.span
+                  key={i}
+                  aria-hidden="true"
+                  className="absolute left-1/2 top-1/2 text-2xl"
+                  initial={{ x: 0, y: 0, opacity: 1, scale: 0.4 }}
+                  animate={{ x: Math.cos(i) * 110, y: Math.sin(i) * 90 - 40, opacity: 0, scale: 1.3 }}
+                  transition={{ duration: 0.7, ease: 'easeOut' }}
+                >
+                  {e}
+                </motion.span>
+              ))}
+            </button>
+            <button type="button" onClick={openGift} className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 shadow-lg shadow-amber-500/30 hover:bg-amber-300">
+              Tap to open
+            </button>
+          </div>
+        ) : (<>
         {/* Photo drifts slowly; its bottom melts into the card. */}
         <div className="relative h-[min(38dvh,320px)] min-h-[150px] overflow-hidden">
           <motion.img
@@ -174,9 +226,10 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
             )}
           </motion.button>
           <p className="mt-2 text-xs text-slate-300">
-            {single ? `₹${single.now} per job. Buy as many as you want today.` : 'One-time payment.'}
+            {single ? `₹${single.now} per job. Buy as many as you want this week.` : 'One-time payment.'}
           </p>
         </div>
+        </>)}
       </motion.div>
     </motion.div>
   );

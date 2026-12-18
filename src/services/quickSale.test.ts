@@ -1,6 +1,6 @@
 import { posterPrices } from '../components/offers/OfferPoster';
 import { describe, expect, it } from 'vitest';
-import { applyLiveOffer, findPaymentAddOn, isQuickSaleOn, offersAllowed, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, CHRISTMAS_OFFER, findPaymentAddOn, isQuickSaleOn, offersAllowed, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
 
 // Lowest sale price per resume we accept: above the AI cost once the Anthropic credits run out.
 const FLOOR_PER_RESUME: Record<string, number> = { quick: 5, smart: 20, deep: 40 };
@@ -32,9 +32,9 @@ describe('Placement Season Sale', () => {
     }
   });
 
-  it('ended 10 Dec 2026 23:59:59 IST; offers switch off after 11 Dec', () => {
-    expect(offersAllowed(new Date('2026-12-11T23:59:59+05:30'))).toBe(true);
-    expect(offersAllowed(new Date('2026-12-12T00:00:00+05:30'))).toBe(false);
+  it('ended 10 Dec 2026 23:59:59 IST; offers switch off after Christmas Week (25 Dec)', () => {
+    expect(offersAllowed(new Date('2026-12-25T23:59:59+05:30'))).toBe(true);
+    expect(offersAllowed(new Date('2026-12-26T00:00:00+05:30'))).toBe(false);
     expect(isQuickSaleOn(new Date('2026-12-10T23:59:59+05:30'))).toBe(true);
     expect(isQuickSaleOn(new Date('2026-12-11T00:00:00+05:30'))).toBe(false);
   });
@@ -49,22 +49,38 @@ describe('Claude Sale (single resume)', () => {
     expect(QUICK_SALE_ADDON_IDS).not.toContain('jd_optimization_smart_1_sale');
   });
 
-  it('replaces the bulk packs and strikes the real single price', () => {
+  it('replaces the bulk packs and strikes the list price', () => {
     applyLiveOffer({ name: 'Claude Sale', ends_at: '2026-12-10T23:59:59+05:30', prices: { jd_optimization_smart_1_sale: 19, jd_optimization_deep_1_sale: 9 } });
     expect(QUICK_SALE_ADDON_IDS).toEqual(['jd_optimization_smart_1_sale', 'jd_optimization_deep_1_sale']);
     expect(findPaymentAddOn('jd_optimization_deep_1_sale')!.price).toBe(9);
-    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_1_sale'))).toBe(49);
-    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_deep_1_sale'))).toBe(99);
+    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_1_sale'))).toBe(99);
+    expect(saleUsualPrice(findPaymentAddOn('jd_optimization_deep_1_sale'))).toBe(199);
     expect(saleUsualPrice(findPaymentAddOn('jd_optimization_smart_10_sale'))).toBe(990);
     expect(isQuickSaleOn(new Date('2026-12-11T00:00:00+05:30'))).toBe(false);
     applyLiveOffer({ name: 'Open', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_smart_1_sale: 19, jd_optimization_deep_1_sale: 9 } });
     expect(singleSaleAddOn('smart')?.price).toBe(19);
     expect(singleSaleAddOn('quick')).toBeNull();
     expect(singleSaleAddOn('smart', new Date('2099-01-02'))).toBeNull();
-    expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 49, 19], ['deep', 99, 9]]);
+    expect(posterPrices()?.map((x) => [x.tier, x.was, x.now])).toEqual([['smart', 99, 19], ['deep', 199, 9]]);
     applyLiveOffer({ name: 'Half', ends_at: '2099-01-01T00:00:00Z', prices: { jd_optimization_deep_1_sale: 29 } });
-    expect(posterPrices()).toEqual([{ tier: 'deep', was: 99, now: 29 }]);
+    expect(posterPrices()).toEqual([{ tier: 'deep', was: 199, now: 29 }]);
     applyLiveOffer(null);
     expect(posterPrices()).toBeNull();
+  });
+});
+
+describe('Christmas Week Offer (18-25 Dec 2026)', () => {
+  it('puts the five Christmas items on sale at the agreed prices, all below regular', () => {
+    applyLiveOffer(CHRISTMAS_OFFER);
+    expect([...QUICK_SALE_ADDON_IDS].sort()).toEqual(Object.keys(CHRISTMAS_OFFER.prices).sort());
+    for (const [id, price] of Object.entries(CHRISTMAS_OFFER.prices)) {
+      const sale = findPaymentAddOn(id)!;
+      expect(sale.price).toBe(price);
+      expect(price).toBeLessThan(saleUsualPrice(sale));
+    }
+    expect(isQuickSaleOn(new Date('2026-12-25T23:59:59+05:30'))).toBe(true);
+    expect(isQuickSaleOn(new Date('2026-12-26T00:00:00+05:30'))).toBe(false);
+    expect(posterPrices()?.map((p) => p.tier)).toEqual(['smart', 'deep']);
+    applyLiveOffer(null);
   });
 });
