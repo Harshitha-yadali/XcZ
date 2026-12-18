@@ -1,10 +1,15 @@
 // Animated Christmas offer poster shown when someone opens the site. Only appears while a live
 // offer prices a single-resume item; prices open the pay popup, the main button the optimizer.
-// It starts as a Santa gift box: one tap opens it and shows the offer (the same offer for everyone).
+// It starts as a Santa gift box. Signed-in users open it once: the server draws their own gift
+// (open_santa_gift), which they can claim once. Signed-out visitors are asked to sign in first.
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { saleUsualPrice, singleSaleAddOn } from '../../../supabase/functions/_shared/paymentCatalog';
+import { useNavigate } from 'react-router-dom';
+import { findPaymentAddOn, saleUsualPrice, SANTA_GIFTS, singleSaleAddOn } from '../../../supabase/functions/_shared/paymentCatalog';
+import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabaseClient';
+import { paymentService } from '../../services/paymentService';
 import { useSaleCountdown } from './QuickSale';
 import photo from '../../assets/offer-christmas.webp';
 
@@ -19,7 +24,9 @@ export function posterPrices() {
   return prices.length ? prices : null;
 }
 
-export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' | 'deep') => void; onStart: () => void }> = ({ onClose, onBuy, onStart }) => {
+export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' | 'deep') => void; onStart: () => void; onSignIn: () => void }> = ({ onClose, onBuy, onStart, onSignIn }) => {
+  const { isAuthenticated, user } = useAuth();
+  const navigate = useNavigate();
   const still = useReducedMotion();
   const t = useSaleCountdown();
   const prices = posterPrices();
@@ -28,12 +35,39 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
   const single = prices?.length === 1 ? prices[0] : null;
   const [opened, setOpened] = useState(false);
   const [opening, setOpening] = useState(false);
-  const openGift = () => {
+  const [wantsOpen, setWantsOpen] = useState(false);
+  const [prize, setPrize] = useState<string | null>(null);
+  const [claim, setClaim] = useState<'idle' | 'paying' | 'done'>('idle');
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const gift = prize ? SANTA_GIFTS[prize] : undefined;
+  const giftItem = gift ? findPaymentAddOn(gift.addOnId) : undefined;
+
+  const openGift = async () => {
     if (opening) return;
-    if (still) { setOpened(true); return; }
+    if (!isAuthenticated) { setWantsOpen(true); onSignIn(); return; }
     setOpening(true);
-    setTimeout(() => { setOpened(true); card.current?.focus(); }, 650);
+    const { data } = await supabase.rpc('open_santa_gift');
+    setPrize(typeof data === 'string' ? data : null); // no gift (error, or after Christmas Week): the week offer shows
+    setTimeout(() => { setOpened(true); card.current?.focus(); }, still ? 0 : 650);
   };
+  // Signed in from the box: open it straight away.
+  useEffect(() => { if (wantsOpen && isAuthenticated) { setWantsOpen(false); openGift(); } }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const claimGift = async () => {
+    if (!gift || !giftItem || !user || claim !== 'idle') return;
+    setClaim('paying');
+    setClaimError(null);
+    const { data: { session } } = await supabase.auth.getSession();
+    const result = session
+      ? await paymentService.processPayment(
+          { planId: 'addon_only_purchase', amount: giftItem.price * 100, currency: 'INR' },
+          user.email, user.name, session.access_token, undefined, 0, giftItem.price * 100, { [giftItem.id]: 1 },
+        )
+      : { success: false, error: 'Please sign in again.' };
+    if (result.success) setClaim('done');
+    else { setClaim('idle'); setClaimError(result.error || 'Payment did not go through. Please try again.'); }
+  };
+  const useGift = () => { onClose(); navigate(giftItem?.type === 'score_check' ? '/score-checker' : '/optimizer'); };
 
   useEffect(() => { if (ended) onClose(); }, [ended, onClose]);
 
@@ -136,6 +170,30 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
             <button type="button" onClick={openGift} className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 shadow-lg shadow-amber-500/30 hover:bg-amber-300">
               Tap to open
             </button>
+          </div>
+        ) : gift && giftItem ? (
+          <div className="px-5 pb-6 pt-10 text-center">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-300"><span aria-hidden="true">🎁 </span>Your Santa gift</p>
+            <motion.h2 id="offer-poster-title" {...rise(0)} className="mt-2 text-[clamp(1.5rem,7vw,1.9rem)] font-extrabold leading-tight">{gift.label}</motion.h2>
+            <motion.p {...rise(0.1)} className="mt-3 flex items-center justify-center gap-3">
+              <s className="text-2xl font-bold text-slate-300">₹{gift.was}</s>
+              <span className="text-6xl font-black leading-none text-amber-300">₹{giftItem.price}</span>
+            </motion.p>
+            <p className="mt-2 text-sm text-slate-300">Only for you, one time, until 25 Dec.</p>
+            {claim === 'done' ? (
+              <>
+                <p role="status" className="mt-4 rounded-2xl bg-emerald-900/50 px-3 py-2 font-bold text-emerald-200">Gift added to your account ✓</p>
+                <button type="button" onClick={useGift} className="mt-3 flex min-h-[52px] w-full items-center justify-center rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 hover:bg-amber-300">
+                  {giftItem.type === 'score_check' ? 'Check my resume score' : 'Optimize my resume'}
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={claimGift} disabled={claim === 'paying'} className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 shadow-lg shadow-amber-500/30 hover:bg-amber-300 disabled:opacity-60">
+                {claim === 'paying' ? 'Opening payment…' : `Claim for ₹${giftItem.price}`}
+              </button>
+            )}
+            {claimError && <p role="alert" className="mt-2 text-sm text-red-300">{claimError}</p>}
+            {prices && <button type="button" onClick={() => setPrize(null)} className="mt-3 text-sm font-semibold text-amber-200 underline">See all Christmas Week prices</button>}
           </div>
         ) : (<>
         {/* Photo drifts slowly; its bottom melts into the card. */}

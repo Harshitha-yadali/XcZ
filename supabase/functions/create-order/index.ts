@@ -9,7 +9,10 @@ import {
   applyLiveOffer,
   isQuickSaleOn,
   OFFERS_ON,
+  OFFERS_UNTIL_ISO,
   QUICK_SALE_ADDON_IDS,
+  SANTA_ADDON_IDS,
+  SANTA_GIFTS,
   type PaymentPlanConfig,
 } from "../_shared/paymentCatalog.ts";
 import {
@@ -106,6 +109,29 @@ Deno.serve(async (req: Request) => {
     let finalAmount = 0;
     let discountAmount = 0;
     let appliedCoupon: string | null = null;
+
+    // Santa lucky gift: only the user who drew it, alone in an add-on-only order, once, during Christmas Week.
+    // The order is tagged with coupon code SANTA so a second order for it is refused, like a used coupon.
+    const santaIds = Object.keys(selectedAddOns || {}).filter((id) => SANTA_ADDON_IDS.includes(id));
+    if (santaIds.length > 0) {
+      const refuse = (error: string) =>
+        new Response(JSON.stringify({ error }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 });
+      if (Object.keys(selectedAddOns || {}).length !== 1 || planId !== 'addon_only_purchase' || couponCode || Date.now() > Date.parse(OFFERS_UNTIL_ISO)) {
+        return refuse('This Santa gift can no longer be claimed.');
+      }
+      const { data: gift, error: giftErr } = await supabase.from('santa_gifts').select('prize').eq('user_id', user.id).maybeSingle();
+      if (giftErr) throw new Error('Failed to check your Santa gift.');
+      if (!gift || SANTA_GIFTS[gift.prize]?.addOnId !== santaIds[0]) return refuse('This is not your Santa gift.');
+      const { count, error: usedErr } = await supabase
+        .from('payment_transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('coupon_code', 'SANTA')
+        .or(`status.eq.success,and(status.eq.pending,created_at.gte.${getPricingPlanCouponPendingHoldSinceIso()})`);
+      if (usedErr) throw new Error('Failed to check your Santa gift.');
+      if ((count || 0) > 0) return refuse('Your Santa gift has already been claimed.');
+      appliedCoupon = 'SANTA';
+    }
 
     if (isReferralBooking) {
       if (!metadata?.listingId) {
