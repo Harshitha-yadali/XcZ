@@ -353,7 +353,22 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   // Last, so price-based lookups (checkout reminder) find the regular product first.
   { id: 'jd_optimization_smart_1_sale', name: 'Smart Optimize (sale)', price: 19, type: 'optimization', quantity: 1, optimizationTier: 'smart' },
   { id: 'jd_optimization_deep_1_sale', name: 'Deep Optimize (sale)', price: 49, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
+  // Santa lucky gift (Christmas Week): each signed-in user draws one in open_santa_gift(); create-order
+  // sells it only to that user, once. Not in the frontend catalog, so no pricing page lists them.
+  { id: 'santa_score_check', name: 'Santa gift: Resume Score Check', price: 1, type: 'score_check', quantity: 1 },
+  { id: 'santa_quick', name: 'Santa gift: Quick Optimize', price: 9, type: 'optimization', quantity: 1, optimizationTier: 'quick' },
+  { id: 'santa_deep_39', name: 'Santa gift: Deep Optimize', price: 39, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
+  { id: 'santa_deep_29', name: 'Santa gift: Deep Optimize', price: 29, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
 ];
+
+/** The prizes open_santa_gift() can draw (same keys as the SQL), with what each one sells and its list price. */
+export const SANTA_GIFTS: Record<string, { addOnId: string; label: string; was: number }> = {
+  score_1: { addOnId: 'santa_score_check', label: 'Resume Score Check', was: 9 },
+  quick_9: { addOnId: 'santa_quick', label: 'Quick resume optimize', was: 49 },
+  deep_39: { addOnId: 'santa_deep_39', label: 'Deep resume optimize', was: 199 },
+  deep_29: { addOnId: 'santa_deep_29', label: 'Deep resume optimize', was: 199 },
+};
+export const SANTA_ADDON_IDS = Object.values(SANTA_GIFTS).map((g) => g.addOnId);
 
 export const findSubscriptionPlan = (planId?: string | null): PaymentPlanConfig | undefined =>
   paymentPlans.find((plan) => plan.id === planId);

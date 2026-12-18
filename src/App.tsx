@@ -987,6 +987,7 @@ const handleDiwaliCTAClick = useCallback(() => {
             onClose={closeOfferPoster}
             onBuy={(tier) => { setOfferTier(tier); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
             onStart={() => { setOfferTier('deep'); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
+            onSignIn={() => handleShowAuth()}
           />
         )}
 

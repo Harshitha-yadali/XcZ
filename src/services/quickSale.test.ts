@@ -84,3 +84,21 @@ describe('Christmas Week Offer (18-25 Dec 2026)', () => {
     applyLiveOffer(null);
   });
 });
+
+describe('Santa lucky gift', () => {
+  it('sells each drawable prize as a one-resume item below its list price, matching the SQL prize keys', async () => {
+    const { SANTA_GIFTS, SANTA_ADDON_IDS } = await import('../../supabase/functions/_shared/paymentCatalog');
+    const { readFileSync } = await import('node:fs');
+    const sql = readFileSync('supabase/migrations/20261218120000_santa_gifts.sql', 'utf8');
+    expect(Object.keys(SANTA_GIFTS).sort()).toEqual(['deep_29', 'deep_39', 'quick_9', 'score_1']);
+    for (const [key, gift] of Object.entries(SANTA_GIFTS)) {
+      expect(sql).toContain(`'${key}'`);
+      const item = findPaymentAddOn(gift.addOnId)!;
+      expect(item.quantity).toBe(1);
+      expect(item.price).toBeLessThan(gift.was);
+    }
+    expect(SANTA_ADDON_IDS).toHaveLength(4);
+    expect(findPaymentAddOn('santa_deep_29')!.price).toBe(29);
+    expect(findPaymentAddOn('santa_score_check')!.price).toBe(1);
+  });
+});
