@@ -29,10 +29,12 @@ export function normalizeSessionPromoCodes(raw: unknown): SessionPromoCode[] {
         return null;
       }
 
+      const finalPrice = Number(record.final_price);
       return {
         code,
         discount_percentage: Math.round(discountPercentage),
         description,
+        ...(Number.isFinite(finalPrice) && finalPrice > 0 ? { final_price: Math.round(finalPrice) } : {}),
       } satisfies SessionPromoCode;
     })
     .filter((entry): entry is SessionPromoCode => Boolean(entry));

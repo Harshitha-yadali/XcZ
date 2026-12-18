@@ -63,7 +63,9 @@ const buildLocalSessionPromoResult = (
   }
 
   const offerPrice = Math.max(0, Number(serviceRow.price || 0));
-  const discountAmount = calculateSessionPromoDiscount(offerPrice, promo.discount_percentage);
+  const discountAmount = promo.final_price && promo.final_price < offerPrice
+    ? offerPrice - promo.final_price
+    : calculateSessionPromoDiscount(offerPrice, promo.discount_percentage);
 
   return {
     isValid: true,
