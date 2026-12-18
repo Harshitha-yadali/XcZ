@@ -37,3 +37,16 @@ describe('marketing email', () => {
     expect(await unsubscribeToken('11111111-1111-1111-1111-111111111111', 'k2')).not.toBe(t);
   });
 });
+
+import { isXmas, xmasSubject, marketingHtml as html2 } from './marketingEmail';
+describe('christmas week email', () => {
+  it('has the Santa subject and banner, and ends after 25 Dec', () => {
+    expect(xmasSubject('Ravi Kumar')).toBe('🎅 Ravi, a new Santa gift for you every day on PrimoBoost AI');
+    const h = html2({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1, xmas: true });
+    expect(h).toContain('Santa left a gift');
+    expect(h).toContain('<b>₹49</b>');
+    expect(html2({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1 })).not.toContain('Santa');
+    expect(isXmas(Date.parse('2026-12-25T23:00:00+05:30'))).toBe(true);
+    expect(isXmas(Date.parse('2026-12-26T00:00:00+05:30'))).toBe(false);
+  });
+});

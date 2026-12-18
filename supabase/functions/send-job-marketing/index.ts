@@ -4,13 +4,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { EmailService } from '../_shared/emailService.ts';
 import { getCaller } from '../_shared/auth.ts';
-import { marketingHtml, marketingSubject, unsubscribeToken, type MarketingJob } from '../_shared/marketingEmail.ts';
+import { isXmas, marketingHtml, marketingSubject, unsubscribeToken, xmasSubject, type MarketingJob } from '../_shared/marketingEmail.ts';
 
 // Hostinger allows 3,000 a day for this mailbox; marketing ramps up so the
 // rest stays free for normal mail and Gmail sees a slow, steady start.
 const START = Date.UTC(2026, 10, 28); // first send day (IST date)
 const dailyCap = (istDay: number) => {
   const day = Math.floor((istDay - START) / 86400_000);
+  if (isXmas(Date.now())) return 2000; // Christmas Week, Karthik's choice
   return day < 3 ? 200 : day < 10 ? 500 : 1000;
 };
 const PER_RUN = 30;
@@ -62,8 +63,8 @@ Deno.serve(async (req) => {
     const q = `u=${u.user_id}&t=${t}`;
     const mail = {
       to: u.email,
-      subject: marketingSubject(picked, u.full_name, dayIndex),
-      html: marketingHtml({ jobs: picked, name: u.full_name, unsubscribeUrl: `https://primoboostai.in/unsubscribe?${q}`, dayIndex }),
+      subject: isXmas(Date.now()) ? xmasSubject(u.full_name) : marketingSubject(picked, u.full_name, dayIndex),
+      html: marketingHtml({ jobs: picked, name: u.full_name, unsubscribeUrl: `https://primoboostai.in/unsubscribe?${q}`, dayIndex, xmas: isXmas(Date.now()) }),
       unsubscribeUrl: `${PROXY}/functions/v1/marketing-unsubscribe?${q}`,
     };
     let result = await mailer.sendEmail(mail);

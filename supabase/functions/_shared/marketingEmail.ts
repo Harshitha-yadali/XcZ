@@ -34,6 +34,25 @@ const lpa = (n?: number | null) => {
 
 const pick = <T,>(list: T[], i: number) => list[((i % list.length) + list.length) % list.length];
 
+/** Christmas Week: 18-25 Dec 2026 (IST), same end as the Santa gift. */
+export const XMAS_END = Date.parse('2026-12-25T23:59:59+05:30');
+export const isXmas = (now: number) => now <= XMAS_END;
+
+export const xmasSubject = (name: string) =>
+  `🎅 ${firstName(name)}, a new Santa gift for you every day on PrimoBoost AI`;
+
+const XMAS_BANNER = `
+  <tr><td style="background:#b91c1c;padding:22px 24px;color:#ffffff">
+    <div style="font-size:13px;font-weight:700;letter-spacing:1px;opacity:.9">🎄 CHRISTMAS WEEK · TILL 25 DEC</div>
+    <div style="font-size:20px;font-weight:800;margin-top:6px;line-height:1.3">🎁 Santa left a gift for you</div>
+    <div style="font-size:14px;margin-top:6px;line-height:1.5">Open your gift box every day till 25 Dec. Each gift is held for 10 minutes.</div>
+    <div style="font-size:14px;margin-top:10px;line-height:1.7">
+      Deep resume optimize: <s style="opacity:.7">₹199</s> <b>₹49</b><br>
+      Smart resume optimize: <s style="opacity:.7">₹99</s> <b>₹19</b>
+    </div>
+    <a href="${SITE}/?utm_source=email&utm_medium=marketing&utm_campaign=xmas_gift" style="display:inline-block;margin-top:14px;background:#ffffff;color:#b91c1c;text-decoration:none;font-weight:800;font-size:14px;padding:11px 20px;border-radius:8px">Open today's gift →</a>
+  </td></tr>`;
+
 /** A different subject each day of the week; dayIndex = days since epoch. */
 export function marketingSubject(jobs: MarketingJob[], name: string, dayIndex: number): string {
   const n = jobs.length;
@@ -62,8 +81,9 @@ export function marketingHtml(opts: {
   name: string;
   unsubscribeUrl: string;
   dayIndex: number;
+  xmas?: boolean;
 }): string {
-  const { jobs, name, unsubscribeUrl, dayIndex } = opts;
+  const { jobs, name, unsubscribeUrl, dayIndex, xmas } = opts;
   const cards = jobs
     .map((j) => {
       const meta = [j.location_city || j.location_type, j.experience_required, lpa(j.package_amount)]
@@ -95,7 +115,7 @@ export function marketingHtml(opts: {
     <div style="font-size:13px;font-weight:700;letter-spacing:1px;opacity:.9">PRIMOBOOST AI · JOBS FOR YOU</div>
     <div style="font-size:24px;font-weight:800;margin-top:8px;line-height:1.25">Hi ${esc(firstName(name))}, ${jobs.length} new jobs are open now</div>
     <div style="font-size:15px;margin-top:8px;opacity:.95">We tailor your resume to each job and apply for you in one click.</div>
-  </td></tr>
+  </td></tr>${xmas ? XMAS_BANNER : ''}
   <tr><td style="background:#f8fafc;padding:20px 16px 8px">
     <table width="100%" cellpadding="0" cellspacing="0">${cards}</table>
   </td></tr>
