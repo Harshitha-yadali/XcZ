@@ -392,14 +392,24 @@ export const saleUsualPrice = (addOn?: PaymentAddOnConfig): number => {
 
 export interface LiveOffer { name: string; ends_at: string; prices: Record<string, number> }
 
-// Master switch: no offers anywhere (Karthik, 2026-12-11) except his one-day single-resume offer
-// on 11 Dec 2026. After this time the site and create-order ignore the offers table again.
-export const OFFERS_UNTIL_ISO = '2026-12-11T23:59:59+05:30';
+// Master switch: no offers anywhere (Karthik, 2026-12-11) except the ones he asks for. Now his
+// Christmas Week offer, 18-25 Dec 2026. After this time the site and create-order ignore the offers table again.
+export const OFFERS_UNTIL_ISO = '2026-12-25T23:59:59+05:30';
 export const offersAllowed = (now: Date = new Date()): boolean => now.getTime() <= Date.parse(OFFERS_UNTIL_ISO);
 export const OFFERS_ON: boolean = offersAllowed();
 
 // The same offer as the live row in the offers table, so the site can show it at once, before asking.
-export const CHRISTMAS_OFFER: LiveOffer = { name: 'Christmas Offer', ends_at: OFFERS_UNTIL_ISO, prices: { jd_optimization_deep_1_sale: 29 } };
+export const CHRISTMAS_OFFER: LiveOffer = {
+  name: 'Christmas Week Offer',
+  ends_at: OFFERS_UNTIL_ISO,
+  prices: {
+    jd_optimization_deep_1_sale: 29,
+    jd_optimization_smart_1_sale: 19,
+    jd_optimization_smart_5_sale: 149,
+    jd_optimization_deep_5_sale: 249,
+    jd_optimization_quick_10_sale: 85,
+  },
+};
 
 // Default sale, used when no CEO-crew offer is live: Placement Season Sale, stopped a day early.
 export const QUICK_SALE_ENDS_ISO = '2026-12-10T23:59:59+05:30';
