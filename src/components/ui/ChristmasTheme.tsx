@@ -119,6 +119,9 @@ export const SantaSleigh: React.FC = () => {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
+    // Santa flies only up to Christmas Day; the snow stays for the season.
+    const today = new Date();
+    if (today.getMonth() !== 11 || today.getDate() > 25) return;
     // Show Santa every 45 seconds
     const interval = setInterval(() => {
       setShow(true);

@@ -351,8 +351,8 @@ export const paymentAddOns: PaymentAddOnConfig[] = [
   { id: 'auto_apply_25', name: 'Auto Apply 25', price: 549, type: 'auto_apply', quantity: 25 },
   // Single-resume Claude Sale (expiring Anthropic credits pay the AI cost); price set by the live offer.
   // Last, so price-based lookups (checkout reminder) find the regular product first.
-  { id: 'jd_optimization_smart_1_sale', name: 'Smart Optimize (sale)', price: 19, type: 'optimization', quantity: 1, optimizationTier: 'smart' },
-  { id: 'jd_optimization_deep_1_sale', name: 'Deep Optimize (sale)', price: 49, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
+  { id: 'jd_optimization_smart_1_sale', name: 'Smart Optimize (sale)', price: 39, type: 'optimization', quantity: 1, optimizationTier: 'smart' },
+  { id: 'jd_optimization_deep_1_sale', name: 'Deep Optimize (sale)', price: 59, type: 'optimization', quantity: 1, optimizationTier: 'deep' },
   // Santa lucky gift (Christmas Week): each signed-in user draws one in open_santa_gift(); create-order
   // sells it only to that user, once. Not in the frontend catalog, so no pricing page lists them.
   { id: 'santa_score_check', name: 'Santa gift: Resume Score Check', price: 1, type: 'score_check', quantity: 1 },
@@ -406,21 +406,20 @@ export const saleUsualPrice = (addOn?: PaymentAddOnConfig): number => {
 export interface LiveOffer { name: string; ends_at: string; prices: Record<string, number> }
 
 // Master switch: no offers anywhere (Karthik, 2026-12-11) except the ones he asks for. Now his
-// Christmas Week offer, 18-25 Dec 2026. After this time the site and create-order ignore the offers table again.
-export const OFFERS_UNTIL_ISO = '2026-12-25T23:59:59+05:30';
+// Year-End Offer, 27-31 Dec 2026. After this time the site and create-order ignore the offers table again.
+export const OFFERS_UNTIL_ISO = '2026-12-31T23:59:59+05:30';
 export const offersAllowed = (now: Date = new Date()): boolean => now.getTime() <= Date.parse(OFFERS_UNTIL_ISO);
 export const OFFERS_ON: boolean = offersAllowed();
 
 // The same offer as the live row in the offers table, so the site can show it at once, before asking.
-export const CHRISTMAS_OFFER: LiveOffer = {
-  name: 'Christmas Week Offer',
+// The 5-pack must stay cheaper per resume than the single, or nobody has a reason to buy it.
+export const YEAR_END_OFFER: LiveOffer = {
+  name: 'Year-End Offer',
   ends_at: OFFERS_UNTIL_ISO,
   prices: {
-    jd_optimization_deep_1_sale: 49,
-    jd_optimization_smart_1_sale: 19,
     jd_optimization_smart_5_sale: 149,
-    jd_optimization_deep_5_sale: 249,
-    jd_optimization_quick_10_sale: 85,
+    jd_optimization_smart_1_sale: 39,
+    jd_optimization_deep_1_sale: 59,
   },
 };
 

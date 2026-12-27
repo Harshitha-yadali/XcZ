@@ -134,6 +134,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const allPacks = (('packs' in featureConfig && featureConfig.packs) || [])
     .map((id: string) => paymentService.getAddOnById(id))
     .filter(Boolean) as { id: string; name: string; price: number; quantity: number; optimizationTier?: string }[];
+  // Biggest first in the offers popup, so the pack the poster sells is seen without scrolling.
+  if (triggeredByFeatureId === 'offers') allPacks.sort((a, b) => b.quantity - a.quantity);
   const isOffers = triggeredByFeatureId === 'offers';
   // Offers: one tier at a time (tabs), so the list stays short; Smart first.
   const offerTiers = (['quick', 'smart', 'deep'] as const).filter(t => allPacks.some(p => p.optimizationTier === t));
@@ -299,7 +301,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
           {isOffers && !allPlans && offerTiers.length > 1 && (
             <div>
-              <div role="tablist" aria-label="Choose a plan" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-800/70 p-1">
+              <div role="tablist" aria-label="Choose a plan" className="grid grid-flow-col auto-cols-fr gap-1 rounded-xl bg-slate-800/70 p-1">
                 {offerTiers.map(t => (
                   <button
                     key={t}
@@ -322,7 +324,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           {packs.length > 0 && (
             <div className="space-y-2">
               {packs.map((pack, i) => {
-                const best = !allPlans && i === packs.length - 1 && packs.length > 1;
+                const best = !allPlans && packs.length > 1 && i === (isOffers ? 0 : packs.length - 1);
                 const plan = allPlans ? TIER_TAB[pack.optimizationTier as keyof typeof TIER_TAB] : null;
                 const unit = isOffers ? 'resume' : 'job';
                 const was = isOffers ? regularPrice(pack.id) : undefined;

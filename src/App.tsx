@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
-import { applyLiveOffer, CHRISTMAS_OFFER, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, YEAR_END_OFFER, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
 import { supabase } from './lib/supabaseClient';
 import { SaleFloatingBadge } from './components/offers/QuickSale';
 import { OfferPoster, posterPrices } from './components/offers/OfferPoster';
@@ -489,7 +489,7 @@ const handleDiwaliCTAClick = useCallback(() => {
   const [posterClosed] = useState(() => { try { return sessionStorage.getItem('offer-poster-closed') === '1'; } catch { return false; } });
   const [showOfferPoster, setShowOfferPoster] = useState(() => {
     if (!OFFERS_ON || posterClosed || isInterviewMode || isResetPasswordMode) return false;
-    applyLiveOffer(CHRISTMAS_OFFER);
+    applyLiveOffer(YEAR_END_OFFER);
     return true;
   });
   const [offerTier, setOfferTier] = useState<'smart' | 'deep'>('smart');
@@ -986,8 +986,7 @@ const handleDiwaliCTAClick = useCallback(() => {
           <OfferPoster
             onClose={closeOfferPoster}
             onBuy={(tier) => { setOfferTier(tier); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
-            onStart={() => { setOfferTier('deep'); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
-            onSignIn={() => handleShowAuth()}
+            onStart={() => { setOfferTier('smart'); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
           />
         )}
 
