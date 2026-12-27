@@ -5,6 +5,7 @@ import {
   CellType,
   Direction,
   DifficultyConfig,
+  KeyFinderLeaderboardEntry,
 } from '../types/keyFinder';
 
 type Level = 'easy'|'medium'|'hard';
@@ -158,6 +159,27 @@ class KeyFinderService {
   }) {
     const { error } = await supabase.from('key_finder_results').insert(params);
     if (error) throw error;
+  }
+
+  async getLeaderboard(
+    difficulty?: Level,
+    period: 'daily' | 'weekly' | 'all_time' = 'all_time',
+    limit = 100
+  ): Promise<KeyFinderLeaderboardEntry[]> {
+    let q = supabase
+      .from('key_finder_leaderboard')
+      .select('*')
+      .eq('period', period)
+      .order('highest_score', { ascending: false })
+      .limit(limit);
+    if (difficulty) q = q.eq('difficulty', difficulty);
+
+    const { data, error } = await q;
+    if (error) {
+      console.warn('getLeaderboard error:', error.message);
+      return [];
+    }
+    return ((data || []) as KeyFinderLeaderboardEntry[]).map((row, i) => ({ ...row, rank: i + 1 }));
   }
 }
 
