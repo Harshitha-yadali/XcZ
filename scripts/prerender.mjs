@@ -4,13 +4,14 @@
 // renders every programmatic/content SEO route to static markup, and writes each one
 // as dist/<route>/index.html with page-specific <title>/meta/OG/canonical/JSON-LD
 // spliced in. Static hosts serve `<route>/index.html` for `/<route>` automatically
-// before falling back to the SPA rewrite in public/_redirects, so real users still get
+// before the app-shell rules in dist/_redirects (see app-redirects.mjs), so real users still get
 // the full interactive app — crawlers and social-share unfurlers now see real per-page
 // content and tags instead of the one generic index.html shell for these routes.
 import { createServer } from 'vite';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildRedirects } from './app-redirects.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -53,9 +54,7 @@ function stripDefaultHeadTags(html) {
     .replace(/<link rel="canonical"[^>]*>\s*/, '')
     .replace(/<meta property="og:[^>]*>\s*/g, '')
     .replace(/<meta name="twitter:[^>]*>\s*/g, '')
-    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '')
-    // The homepage's no-JS fallback (its own <h1>) does not belong on other pages.
-    .replace(/<noscript>[\s\S]*?<\/noscript>\s*/, '');
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '');
 }
 
 /** Published posts with categories/tags, read with the public anon key. Empty when the
@@ -101,12 +100,24 @@ async function main() {
       ...posts.map((post) => ({ route: `/blog/${post.slug}`, extras: { blogPost: post } })),
     ];
 
+    // The home page keeps the head tags already in index.html; only its body is filled in.
+    const home = template
+      .replace('</head>', '  <link rel="canonical" href="https://primoboostai.in/" data-rh="true" />\n  </head>')
+      .replace('<div id="root"></div>', () => `<div id="root">${render('/').html}</div>`);
+    await writeFile(path.join(DIST, 'index.html'), home, 'utf-8');
+
+    // The empty app shell: for app routes without their own file, and (with a 404 status) for unknown ones.
+    await writeFile(path.join(DIST, 'app.html'), template, 'utf-8');
+    await writeFile(path.join(DIST, '404.html'), template, 'utf-8');
+    const appSource = await readFile(path.join(ROOT, 'src/App.tsx'), 'utf-8');
+    await writeFile(path.join(DIST, '_redirects'), buildRedirects(appSource, ['/', ...pages.map((p) => p.route)]), 'utf-8');
+
     let written = 0;
     for (const { route, extras } of pages) {
       const { html: appHtml, helmet } = render(route, extras);
       const pageHtml = bareTemplate
-        .replace('</head>', `${helmetToHtml(helmet)}\n  </head>`)
-        .replace('<div id="root"></div>', `<div id="root">${appHtml}</div>`);
+        .replace('</head>', () => `${helmetToHtml(helmet)}\n  </head>`)
+        .replace('<div id="root"></div>', () => `<div id="root">${appHtml}</div>`);
 
       // <route>.html, not <route>/index.html: Cloudflare Pages serves /route straight from
       // route.html, while a folder index answers /route with a 308 to /route/ — and the

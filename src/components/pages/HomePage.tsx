@@ -33,7 +33,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  Star,
   Target,
   UploadCloud,
   Users,
@@ -1124,53 +1123,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             <button type="button" onClick={onShowSubscriptionPlansDirectly} className="text-sm font-medium text-slate-400 underline decoration-white/20 underline-offset-4 transition hover:text-white">
               Compare all plans and add-ons
             </button>
-          </div>
-        </div>
-      </section>
-
-      <section className="relative border-y border-white/[0.06] bg-white/[0.018] px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <div className="mx-auto max-w-7xl">
-          <SectionHeading
-            eyebrow="Candidate perspective"
-            title="The moments that make the job search feel clearer"
-            description="Representative feedback themes from the PrimoBoost experience, presented without promising a particular hiring outcome."
-          />
-          <div className="mt-12 grid gap-4 lg:grid-cols-3">
-            {[
-              {
-                quote: 'The score showed me why a resume that looked polished was still missing the language used in the role.',
-                role: 'Product candidate',
-                result: 'Clarity before editing',
-              },
-              {
-                quote: 'I liked that I could see the issues first and only move to optimization when the changes actually made sense.',
-                role: 'Early-career engineer',
-                result: 'A more confident next step',
-              },
-              {
-                quote: 'The combination of a tailored resume and interview practice made my preparation feel like one connected process.',
-                role: 'Career switcher',
-                result: 'One joined-up workflow',
-              },
-            ].map((testimonial, index) => (
-              <motion.figure
-                key={testimonial.role}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.08 }}
-                className="rounded-[26px] border border-white/[0.08] bg-surface-deep/80 p-6"
-              >
-                <div className="flex gap-1 text-amber-300/80" aria-hidden="true">
-                  {[0, 1, 2, 3, 4].map((star) => <Star key={star} className="h-3.5 w-3.5 fill-current" />)}
-                </div>
-                <blockquote className="mt-5 text-base leading-7 text-slate-200">“{testimonial.quote}”</blockquote>
-                <figcaption className="mt-7 border-t border-white/[0.07] pt-4">
-                  <div className="text-sm font-semibold text-white">{testimonial.role}</div>
-                  <div className="mt-1 text-xs text-emerald-200/70">{testimonial.result}</div>
-                </figcaption>
-              </motion.figure>
-            ))}
           </div>
         </div>
       </section>
