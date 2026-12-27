@@ -32,6 +32,8 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import { useRunnerUp } from '../../services/runnerStatus';
+import { track } from '../../services/funnel';
+import { scoreCheckState } from '../../utils/jobScoreCheck';
 import { buildJobSummary, eligibleYearTokens } from '../../services/jobSummary';
 import { jobsService } from '../../services/jobsService';
 import { JobListing } from '../../types/jobs';
@@ -173,12 +175,8 @@ export const JobDetailsPageNew: React.FC<JobDetailsPageProps> = ({ onShowAuth })
 
   const handleScoreCheck = () => {
     if (!job) return;
-    const fullJobDescription = [
-      job.full_description || job.description,
-      job.short_description ? `\n\nKey Points: ${job.short_description}` : '',
-      job.qualification ? `\n\nQualifications: ${job.qualification}` : '',
-    ].filter(Boolean).join('\n');
-    navigate('/score-checker', { state: { jobDescription: fullJobDescription, jobTitle: job.role_title } });
+    track('job_score_click', { from: 'job_page' });
+    navigate('/score-checker', { state: scoreCheckState(job) });
     setShowApplicationModal(false);
   };
 
@@ -397,6 +395,22 @@ export const JobDetailsPageNew: React.FC<JobDetailsPageProps> = ({ onShowAuth })
               </div>
             </div>
 
+            {/* First thing after the job header: the free score check for this very job */}
+            {jobOpen && (
+              <a
+                href="/score-checker"
+                onClick={(e) => { e.preventDefault(); handleScoreCheck(); }}
+                className="flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.08] p-4 transition-colors hover:bg-emerald-500/[0.14] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:p-5"
+              >
+                <Target className="h-6 w-6 flex-none text-emerald-400" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-white sm:text-base">Does your resume match this job?</span>
+                  <span className="mt-0.5 block text-xs text-slate-400 sm:text-sm">Check your score before you apply. Your first check is free.</span>
+                </span>
+                <ChevronRight className="h-5 w-5 flex-none text-emerald-400" aria-hidden="true" />
+              </a>
+            )}
+
             {/* Quick summary: our own words, built from the job's fields */}
             {summary && (
               <section aria-labelledby="quick-summary" className="bg-slate-800/60 rounded-2xl border border-emerald-500/20 p-4 sm:p-6">
@@ -446,16 +460,6 @@ export const JobDetailsPageNew: React.FC<JobDetailsPageProps> = ({ onShowAuth })
                     {summary.tips.map((tip) => <li key={tip}>{tip}</li>)}
                   </ul>
                 </div>
-
-                <a
-                  href="/score-checker"
-                  onClick={(e) => { e.preventDefault(); handleScoreCheck(); }}
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
-                >
-                  <Target className="w-4 h-4" />
-                  Check your resume against this job
-                  <ChevronRight className="w-4 h-4" />
-                </a>
               </section>
             )}
 

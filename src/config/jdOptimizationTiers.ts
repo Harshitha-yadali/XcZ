@@ -5,6 +5,7 @@ import {
   SIDE_JOB_MODEL,
   SMART_OPTIMIZATION_MODEL,
 } from '../services/openrouterModelConfig';
+import { singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
 
 export type JdOptimizationTierId = 'quick' | 'smart' | 'deep';
 export type JdOptimizationPackageSize = 1 | 5 | 10 | 25 | 50;
@@ -197,6 +198,10 @@ export const getJdOptimizationPackage = (
   }
   return optimizationPackage;
 };
+
+/** ₹ for one resume today: the live sale price if there is one, else the normal price. */
+export const getSinglePrice = (tierId: JdOptimizationTierId): number =>
+  singleSaleAddOn(tierId)?.price ?? getJdOptimizationPackage(tierId, 1).offerPrice;
 
 /** The score a tier's refinement aims for, given the resume's before score. */
 export const getTierTargetScore = (tierId: JdOptimizationTierId, beforeScore: number): number => {

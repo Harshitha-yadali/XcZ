@@ -6,6 +6,7 @@ import { Navigation } from './components/navigation/Navigation';
 import { AuthModal } from './components/auth/AuthModal';
 import { paymentService } from './services/paymentService';
 import { AlertModal } from './components/AlertModal';
+import { PaymentLeftSheet } from './components/payment/PaymentLeftSheet';
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
@@ -1035,6 +1036,14 @@ const handleDiwaliCTAClick = useCallback(() => {
             />
           )}
         </Suspense>
+
+        <PaymentLeftSheet
+          userId={user?.id}
+          onRecovered={() => {
+            void refreshUserSubscription();
+            handleShowAlert('Payment received', 'Your payment went through and your credits are in your account.', 'success');
+          }}
+        />
 
         <AlertModal
           isOpen={showAlertModal}

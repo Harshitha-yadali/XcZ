@@ -2,6 +2,8 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  Target,
+  ArrowRight,
   Briefcase,
   Sparkles,
   TrendingUp,
@@ -529,6 +531,20 @@ const stats = [
             </div>
           )}
         </motion.div>
+
+        {/* The free score check comes before the job list */}
+        <a
+          href="/score-checker"
+          onClick={(e) => { e.preventDefault(); track('job_score_click', { from: 'jobs_list' }); navigate('/score-checker'); }}
+          className="mb-8 flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.08] p-4 transition-colors hover:bg-emerald-500/[0.14] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:p-5"
+        >
+          <Target className="h-6 w-6 flex-none text-emerald-400" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-white sm:text-base">Check your resume score before you apply</span>
+            <span className="mt-0.5 block text-xs text-slate-400 sm:text-sm">Takes about 2 minutes. Your first check is free.</span>
+          </span>
+          <ArrowRight className="h-5 w-5 flex-none text-emerald-400" aria-hidden="true" />
+        </a>
 
         {/* Stats */}
         {/* Numbers about the board: useful on a wide screen, in the way of the jobs on a phone. */}

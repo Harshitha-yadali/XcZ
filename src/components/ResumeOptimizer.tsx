@@ -62,6 +62,7 @@ import { buildSkillGapPlan } from '../services/scorePrediction';
 import {
   DEFAULT_JD_OPTIMIZATION_TIER,
   getJdOptimizationPackage,
+  getSinglePrice,
   getJdOptimizationTier,
   type JdOptimizationPackageSize,
   type JdOptimizationTierId,
@@ -1088,6 +1089,8 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
         { [buy.addOnId]: buy.credits },
       );
 
+      // Closed the payment window: back to the plan picker, no red error.
+      if (purchaseResult.cancelled) return;
       if (!purchaseResult.success) {
         throw new Error(purchaseResult.error || 'Payment was not completed. Please try again.');
       }
@@ -2084,6 +2087,11 @@ const checkForMissingSections = useCallback((resumeData: ResumeData): string[] =
           candidateType={userType}
           tier={pendingQualityChoice?.tierId ?? selectedOptimizationTierRef.current}
           beforeRun
+          payPrice={(() => {
+            const pick = pendingQualityChoice;
+            if (!pick || getOptimizationTierRemaining(userSubscription, pick.tierId) >= getJdOptimizationTier(pick.tierId).creditCost) return undefined;
+            return pick.packageSize === 1 ? getSinglePrice(pick.tierId) : getJdOptimizationPackage(pick.tierId, pick.packageSize).offerPrice;
+          })()}
           onContinue={handleBoostContinue}
           onClose={handleBoostClose}
         />

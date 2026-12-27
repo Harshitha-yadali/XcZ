@@ -28,6 +28,8 @@ interface BoostQuestionsModalProps {
    * predicted score before Continue leads to the payment / credit step.
    */
   beforeRun?: boolean;
+  /** ₹ to pay on the next step; undefined when a credit covers it. */
+  payPrice?: number;
   /** Continue to the paid step; null when nothing was confirmed. */
   onContinue: (boost: CandidateBoost | null) => void;
   /** Close without continuing (before a run: back to choosing a tier). */
@@ -37,7 +39,7 @@ interface BoostQuestionsModalProps {
 type SkillAnswer = { where: string; other: string };
 
 export const BoostQuestionsModal: React.FC<BoostQuestionsModalProps> = ({
-  resume, jobDescription, candidateType, tier, beforeRun = false, onContinue, onClose,
+  resume, jobDescription, candidateType, tier, beforeRun = false, payPrice, onContinue, onClose,
 }) => {
   const tierConfig = getJdOptimizationTier(tier);
   const required = beforeRun && tierConfig.boostRequired;
@@ -263,6 +265,11 @@ export const BoostQuestionsModal: React.FC<BoostQuestionsModalProps> = ({
         </div>
         )}
 
+        {showPrediction && payPrice !== undefined && (
+          <p className="border-t border-slate-800 px-4 pt-3 text-xs text-slate-400 sm:px-6">
+            {tierConfig.name} for 1 resume · pay once, no subscription · UPI, card or netbanking through Razorpay
+          </p>
+        )}
         {showPrediction ? (
           <div className="flex flex-col-reverse gap-2 border-t border-slate-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -280,7 +287,7 @@ export const BoostQuestionsModal: React.FC<BoostQuestionsModalProps> = ({
               onClick={() => onContinue(confirmed)}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-emerald-500 px-5 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
             >
-              {prediction && !prediction.reachesTarget ? 'Continue anyway' : `Continue with ${tierConfig.name}`} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              {payPrice !== undefined ? `Pay ₹${payPrice}` : prediction && !prediction.reachesTarget ? 'Continue anyway' : `Continue with ${tierConfig.name}`} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         ) : (

@@ -37,7 +37,6 @@ import {
   UploadCloud,
   Users,
   Wand2,
-  Zap,
 } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { Seo } from '../../seo/Seo';
@@ -701,7 +700,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
               </span>
-              New · AI Auto Apply is live
+              Your first resume check is free
             </motion.div>
 
             <motion.h1
@@ -709,9 +708,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               transition={{ duration: 0.55 }}
               className="mt-6 max-w-3xl text-balance text-[2.6rem] font-semibold leading-[1.04] tracking-[-0.055em] text-white sm:text-6xl lg:text-[4.25rem]"
             >
-              Your next job,{' '}
+              Know your resume score{' '}
               <span className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-blue-400 bg-clip-text text-transparent">
-                applied for you.
+                before you apply.
               </span>
             </motion.h1>
 
@@ -720,33 +719,33 @@ export const HomePage: React.FC<HomePageProps> = ({
               transition={{ duration: 0.55 }}
               className="mt-6 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg sm:leading-8"
             >
-              Fresh jobs every day. AI tailors your resume to each one and applies in a click, so you spend time on interviews, not forms.
+              Upload your resume and see your ATS score and what to fix first. Then tailor it to each job you want, from fresh openings added every day.
             </motion.p>
 
             <motion.div variants={reveal} transition={{ duration: 0.55 }} className="mt-8 flex flex-col gap-3 sm:flex-row">
               <motion.button
                 type="button"
-                onClick={() => navigate('/jobs')}
+                onClick={() => navigate('/score-checker')}
                 whileHover={{ y: -2, scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 className="group inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-[0_16px_45px_rgba(52,211,153,0.22)] transition hover:brightness-110 sm:text-base"
               >
-                <Zap className="h-4 w-4" />
-                Find Jobs &amp; Auto Apply
+                <Gauge className="h-4 w-4" />
+                Check my resume score free
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </motion.button>
               <button
                 type="button"
-                onClick={() => navigate('/score-checker')}
+                onClick={() => navigate('/jobs')}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-6 py-3.5 text-sm font-semibold text-slate-200 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/[0.07] sm:text-base"
               >
-                <Gauge className="h-4 w-4 text-emerald-300" />
-                Check my resume score free
+                <Briefcase className="h-4 w-4 text-emerald-300" />
+                Find jobs
               </button>
             </motion.div>
 
             <motion.div variants={reveal} transition={{ duration: 0.55 }} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
-              {['New jobs added daily', 'Resume tailored to every job', 'Apply in one click'].map((item) => (
+              {['Takes about 2 minutes', 'New jobs added daily', 'Resume tailored to each job'].map((item) => (
                 <span key={item} className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-emerald-300" />
                   {item}
@@ -1193,15 +1192,15 @@ export const HomePage: React.FC<HomePageProps> = ({
               Your resume should open doors, not disappear into a system.
             </h2>
             <p className="mx-auto mt-5 max-w-2xl lg:mx-0 text-base leading-7 text-slate-300">
-              Browse today's jobs, let AI tailor your resume, and apply in one click. Check your score anytime.
+              Browse today's jobs, check your resume score, and let AI tailor your resume to the job you want.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
               <button
                 type="button"
-                onClick={() => navigate('/jobs')}
+                onClick={() => navigate('/score-checker')}
                 className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-50"
               >
-                Find Jobs &amp; Auto Apply <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                Check my resume score free <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </button>
               <button
                 type="button"
