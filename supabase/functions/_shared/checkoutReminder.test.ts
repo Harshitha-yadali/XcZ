@@ -14,6 +14,7 @@ describe('checkout reminder', () => {
     expect(describeOrder(49, AFTER_SALE).label).toBe('1 Smart Optimize');
     expect(describeOrder(9, AFTER_SALE)).toMatchObject({ label: 'your resume score check', path: '/score-checker' });
     expect(describeOrder(129, AFTER_SALE)).toMatchObject({ label: '5 Auto Apply credits', path: '/jobs' });
+    expect([149, 39, 59].map((r) => describeOrder(r, AFTER_SALE).label)).toEqual(['5 Smart Optimizes', '1 Smart Optimize', '1 Deep Optimize']); // Year-End Offer
     expect(describeOrder(12345, AFTER_SALE).label).toBe('your order');
   });
 

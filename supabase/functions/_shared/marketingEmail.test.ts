@@ -38,15 +38,17 @@ describe('marketing email', () => {
   });
 });
 
-import { isXmas, xmasSubject, marketingHtml as html2 } from './marketingEmail';
-describe('christmas week email', () => {
-  it('has the Santa subject and banner, and ends after 25 Dec', () => {
-    expect(xmasSubject('Ravi Kumar')).toBe('🎅 Ravi, a new Santa gift for you every day on PrimoBoost AI');
-    const h = html2({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1, xmas: true });
-    expect(h).toContain('Santa left a gift');
-    expect(h).toContain('<b>₹49</b>');
-    expect(html2({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1 })).not.toContain('Santa');
-    expect(isXmas(Date.parse('2026-12-25T23:00:00+05:30'))).toBe(true);
-    expect(isXmas(Date.parse('2026-12-26T00:00:00+05:30'))).toBe(false);
+import { isYearEnd, yearEndSubject } from './marketingEmail';
+describe('year-end email', () => {
+  it('has the offer subject and banner at the live prices, 27-31 Dec only', () => {
+    expect(yearEndSubject('Ravi Kumar')).toBe('Ravi, 5 job-ready resumes for ₹149, till 31 Dec');
+    const h = marketingHtml({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1, yearEnd: true });
+    expect(h).toContain('₹495</s> <b>₹149</b>');
+    expect(h).toContain('₹99</s> <b>₹39</b>');
+    expect(h).toContain('₹199</s> <b>₹59</b>');
+    expect(marketingHtml({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1 })).not.toContain('YEAR-END');
+    expect(isYearEnd(Date.parse('2026-12-26T23:59:00+05:30'))).toBe(false);
+    expect(isYearEnd(Date.parse('2026-12-31T23:00:00+05:30'))).toBe(true);
+    expect(isYearEnd(Date.parse('2027-01-01T00:00:00+05:30'))).toBe(false);
   });
 });

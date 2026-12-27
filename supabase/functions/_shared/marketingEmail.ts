@@ -1,5 +1,6 @@
 // Daily job marketing email: subject and HTML. Pure, so it can be tested and
 // previewed without sending anything.
+import { findPaymentAddOn, OFFERS_UNTIL_ISO, saleUsualPrice, YEAR_END_OFFER } from './paymentCatalog.ts';
 
 export interface MarketingJob {
   id: string;
@@ -34,23 +35,25 @@ const lpa = (n?: number | null) => {
 
 const pick = <T,>(list: T[], i: number) => list[((i % list.length) + list.length) % list.length];
 
-/** Christmas Week: 18-25 Dec 2026 (IST), same end as the Santa gift. */
-export const XMAS_END = Date.parse('2026-12-25T23:59:59+05:30');
-export const isXmas = (now: number) => now <= XMAS_END;
+/** Year-End Offer: 27-31 Dec 2026 (IST). Same end and prices as the site and create-order. */
+export const isYearEnd = (now: number) => now >= Date.parse('2026-12-27T00:00:00+05:30') && now <= Date.parse(OFFERS_UNTIL_ISO);
 
-export const xmasSubject = (name: string) =>
-  `🎅 ${firstName(name)}, a new Santa gift for you every day on PrimoBoost AI`;
+export const yearEndSubject = (name: string) =>
+  `${firstName(name)}, 5 job-ready resumes for ₹${YEAR_END_OFFER.prices.jd_optimization_smart_5_sale}, till 31 Dec`;
 
-const XMAS_BANNER = `
-  <tr><td style="background:#b91c1c;padding:22px 24px;color:#ffffff">
-    <div style="font-size:13px;font-weight:700;letter-spacing:1px;opacity:.9">🎄 CHRISTMAS WEEK · TILL 25 DEC</div>
-    <div style="font-size:20px;font-weight:800;margin-top:6px;line-height:1.3">🎁 Santa left a gift for you</div>
-    <div style="font-size:14px;margin-top:6px;line-height:1.5">Open your gift box every day till 25 Dec. Each gift is held for 10 minutes.</div>
+const offerLine = (id: string, label: string) =>
+  `${label}: <s style="opacity:.7">₹${saleUsualPrice(findPaymentAddOn(id))}</s> <b>₹${YEAR_END_OFFER.prices[id]}</b>`;
+
+const yearEndBanner = () => `
+  <tr><td style="background:#1e1b4b;padding:22px 24px;color:#ffffff">
+    <div style="font-size:13px;font-weight:700;letter-spacing:1px;color:#fcd34d">🎆 YEAR-END OFFER · TILL 31 DEC</div>
+    <div style="font-size:20px;font-weight:800;margin-top:6px;line-height:1.3">Start 2027 with a resume for every job</div>
     <div style="font-size:14px;margin-top:10px;line-height:1.7">
-      Deep resume optimize: <s style="opacity:.7">₹199</s> <b>₹49</b><br>
-      Smart resume optimize: <s style="opacity:.7">₹99</s> <b>₹19</b>
+      ${offerLine('jd_optimization_smart_5_sale', '5 Smart resumes')}<br>
+      ${offerLine('jd_optimization_smart_1_sale', '1 Smart resume')}<br>
+      ${offerLine('jd_optimization_deep_1_sale', '1 Deep resume')}
     </div>
-    <a href="${SITE}/?utm_source=email&utm_medium=marketing&utm_campaign=xmas_gift" style="display:inline-block;margin-top:14px;background:#ffffff;color:#b91c1c;text-decoration:none;font-weight:800;font-size:14px;padding:11px 20px;border-radius:8px">Open today's gift →</a>
+    <a href="${SITE}/?utm_source=email&utm_medium=marketing&utm_campaign=year_end" style="display:inline-block;margin-top:14px;background:#fbbf24;color:#1e1b4b;text-decoration:none;font-weight:800;font-size:14px;padding:11px 20px;border-radius:8px">See the offer →</a>
   </td></tr>`;
 
 /** A different subject each day of the week; dayIndex = days since epoch. */
@@ -81,9 +84,9 @@ export function marketingHtml(opts: {
   name: string;
   unsubscribeUrl: string;
   dayIndex: number;
-  xmas?: boolean;
+  yearEnd?: boolean;
 }): string {
-  const { jobs, name, unsubscribeUrl, dayIndex, xmas } = opts;
+  const { jobs, name, unsubscribeUrl, dayIndex, yearEnd } = opts;
   const cards = jobs
     .map((j) => {
       const meta = [j.location_city || j.location_type, j.experience_required, lpa(j.package_amount)]
@@ -115,7 +118,7 @@ export function marketingHtml(opts: {
     <div style="font-size:13px;font-weight:700;letter-spacing:1px;opacity:.9">PRIMOBOOST AI · JOBS FOR YOU</div>
     <div style="font-size:24px;font-weight:800;margin-top:8px;line-height:1.25">Hi ${esc(firstName(name))}, ${jobs.length} new jobs are open now</div>
     <div style="font-size:15px;margin-top:8px;opacity:.95">We tailor your resume to each job and apply for you in one click.</div>
-  </td></tr>${xmas ? XMAS_BANNER : ''}
+  </td></tr>${yearEnd ? yearEndBanner() : ''}
   <tr><td style="background:#f8fafc;padding:20px 16px 8px">
     <table width="100%" cellpadding="0" cellspacing="0">${cards}</table>
   </td></tr>
