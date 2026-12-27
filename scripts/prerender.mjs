@@ -74,6 +74,26 @@ async function loadBlogPosts(server) {
   }
 }
 
+/** Newest open jobs for the /jobs page. Empty without Supabase env, like the blog posts. */
+async function loadOpenJobs(server) {
+  if (!process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_ANON_KEY) return [];
+  try {
+    const { supabase } = await server.ssrLoadModule('/src/lib/supabase.ts');
+    const { data, error } = await supabase
+      .from('job_listings')
+      .select('id, role_title, company_name, location_type, location_city, experience_required, qualification, short_description, posted_date')
+      .eq('is_active', true)
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+      .order('posted_date', { ascending: false })
+      .limit(40);
+    if (error) throw error;
+    return data;
+  } catch (err) {
+    console.warn('[prerender] Could not load jobs, skipping them:', err.message || err);
+    return [];
+  }
+}
+
 function helmetToHtml(helmet) {
   return ['title', 'meta', 'link', 'script'].map((key) => helmet[key].toString()).join('\n    ');
 }
@@ -91,12 +111,12 @@ async function main() {
 
   try {
     const routes = await collectRoutes(server);
-    const posts = await loadBlogPosts(server);
+    const [posts, jobs] = await Promise.all([loadBlogPosts(server), loadOpenJobs(server)]);
     const { render } = await server.ssrLoadModule('/src/entry-server.tsx');
     const blogPosts = posts.map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt }));
 
     const pages = [
-      ...routes.map((route) => ({ route, extras: { blogPosts } })),
+      ...routes.map((route) => ({ route, extras: { blogPosts, jobs } })),
       ...posts.map((post) => ({ route: `/blog/${post.slug}`, extras: { blogPost: post } })),
     ];
 
@@ -128,7 +148,7 @@ async function main() {
       written++;
     }
 
-    console.log(`[prerender] Wrote ${written} static pages under dist/ (${posts.length} blog posts).`);
+    console.log(`[prerender] Wrote ${written} static pages under dist/ (${posts.length} blog posts, ${jobs.length} jobs on /jobs).`);
   } finally {
     await server.close();
   }

@@ -88,6 +88,17 @@ export const APP_PAGES: Record<string, AppPageSeo> = {
     description: 'Browse latest job openings at Google, TCS, Infosys, Wipro, Amazon & more top companies in India. Find fresher jobs, experienced roles, remote positions. Apply directly or use AI-powered auto-apply on PrimoBoost AI.',
     h1: 'Latest jobs for freshers and experienced candidates in India',
     intro: 'New openings are added every day and closed listings are removed. Filter by role, location, work type and experience. Auto Apply tailors your resume to the job, fills the form and sends it for you; where a company site does not allow that, Smart Apply gives you the tailored resume to submit yourself.',
+    sections: [
+      {
+        heading: 'Before you apply',
+        items: [
+          'Read who can apply first. If the job asks for a batch year or degree you do not have, move to the next one.',
+          'Match your resume to the job description. Use the same words the job uses for skills you really have.',
+          'Apply early. Many fresher openings close before the last date once enough people apply.',
+          'Never pay anyone for a job, an interview or an offer letter. Real employers do not ask for money.',
+        ],
+      },
+    ],
     links: TOOLS,
   },
   '/pricing': {
