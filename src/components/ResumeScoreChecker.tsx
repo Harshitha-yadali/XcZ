@@ -21,10 +21,11 @@ import { ScoringMode, ExtractionResult } from '../types/resume';
 import { ParsedResume } from '../services/geminiResumeParserService';
 import { ScoreCheckerHandoff, saveScoreCheckerHandoff } from '../utils/scoreCheckerHandoff';
 import type { Subscription } from '../types/payment';
-import { paymentService } from '../services/paymentService';
+import { getOptimizationTierRemaining, paymentService } from '../services/paymentService';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Seo } from '../seo/Seo';
+import { getSinglePrice } from '../config/jdOptimizationTiers';
 import { track, trackOnce } from '../services/funnel';
 import type { PremiumScoreResult } from '../services/premiumScoreEngine';
 import { PremiumResultsDashboard } from './score/PremiumResultsDashboard';
@@ -624,7 +625,10 @@ if (hasScoreCheckCredits) {
   const missingSkills = scoreResult
     ? [...new Set([...scoreResult.missingKeywords.critical, ...scoreResult.missingKeywords.important])].slice(0, 8)
     : [];
-  const topIssues = scoreResult ? getTopIssues(scoreResult, missingSkills.length ? 4 : 5, missingSkills.length > 0) : [];
+  const topIssues = scoreResult ? getTopIssues(scoreResult, missingSkills.length ? 2 : 3, missingSkills.length > 0) : [];
+  // Three problems at most, one button, one price. The rest stays under "See full breakdown".
+  const problemCount = topIssues.length + (missingSkills.length ? 1 : 0);
+  const smartCredits = userSubscription ? getOptimizationTierRemaining(userSubscription, 'smart') : 0;
   const band = scoreResult ? getScoreBand(scoreResult.overallScore) : null;
   const activeLoadingStep = loadingStepIndex(loadingStep);
 
@@ -753,17 +757,17 @@ if (hasScoreCheckCredits) {
                     className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-6 font-semibold text-white shadow-lg shadow-emerald-500/20 transition-colors hover:from-emerald-400 hover:to-cyan-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-deepest"
                   >
                     <Target className="h-5 w-5" aria-hidden="true" />
-                    Fix my resume for this job
+                    {problemCount > 1 ? `Fix these ${problemCount} problems` : jdMode ? 'Fix my resume for this job' : 'Fix my resume for a job'}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <p className="mt-2 text-center text-xs text-slate-400">
-                    JD-based optimizer: adds the right keywords, rewrites bullets, re-scores
+                    {smartCredits > 0 ? 'Uses 1 Smart credit you already have' : `Smart fix ₹${getSinglePrice('smart')} for 1 resume · pay once`} · see your score before and after
                   </p>
                 </div>
 
                 <motion.section {...fadeIn(0.05)} aria-labelledby="top-issues-heading">
                   <h2 id="top-issues-heading" className="mb-3 px-1 text-base font-semibold text-slate-100">
-                    {topIssues.length || missingSkills.length ? 'What to fix first' : 'Looking good'}
+                    {topIssues.length || missingSkills.length ? (problemCount > 1 ? `Your ${problemCount} biggest problems` : 'What to fix first') : 'Looking good'}
                   </h2>
                   <ul className="space-y-3">
                     {missingSkills.length > 0 && (

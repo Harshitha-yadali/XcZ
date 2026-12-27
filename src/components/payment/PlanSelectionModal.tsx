@@ -215,7 +215,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           navigate('/pricing');
           onClose();
         }
-      } else {
+      } else if (!result.cancelled) {
         setError(result.error || 'Payment failed. Please try again.');
         onShowAlert('Payment Failed', result.error || 'Payment processing failed. Please try again.', 'error');
       }

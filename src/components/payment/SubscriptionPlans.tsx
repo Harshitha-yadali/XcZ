@@ -229,10 +229,7 @@ export const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
             'success'
           );
         }
-        else {
-          if (result.error?.includes('Payment cancelled by user')) onShowAlert('Payment Cancelled', 'You have cancelled the payment.', 'info');
-          else onShowAlert('Payment Failed', result.error || 'Payment processing failed.', 'error');
-        }
+        else if (!result.cancelled) onShowAlert('Payment Failed', result.error || 'Payment processing failed.', 'error');
       }
     } catch (error) {
       onShowAlert('Payment Error', error instanceof Error ? error.message : 'An unexpected error occurred.', 'error');

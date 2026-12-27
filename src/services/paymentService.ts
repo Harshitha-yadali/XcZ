@@ -1,7 +1,8 @@
 // src/services/paymentService.ts
 import { supabase } from '../lib/supabaseClient';
 import { track } from './funnel';
-import { ALL_SALE_ADDON_IDS, findPaymentAddOn } from '../../supabase/functions/_shared/paymentCatalog';
+import { announceLeft, forgetPayment, markCaptured, rememberPayment } from './pendingPayment';
+import { ALL_SALE_ADDON_IDS, findPaymentAddOn, findSubscriptionPlan } from '../../supabase/functions/_shared/paymentCatalog';
 import { fetchWithSupabaseFallback, getSupabaseEdgeFunctionUrl } from '../config/env';
 import { JD_OPTIMIZATION_TIERS } from '../config/jdOptimizationTiers';
 import { LIFETIME_PLAN_END_DATE_ISO } from '../utils/subscriptionLifetime';
@@ -47,7 +48,35 @@ interface PurchaseProcessResult {
   success: boolean;
   error?: string;
   suggestionMessage?: string;
+  /** The buyer closed the payment window; not an error. */
+  cancelled?: boolean;
 }
+
+/**
+ * The buyer's saved mobile number as Razorpay wants it, or '' when there is none.
+ * Without it Razorpay asks for the number before it shows any way to pay.
+ */
+export const razorpayContact = (phone?: string | null): string => {
+  const digits = String(phone || '').replace(/\D/g, '').replace(/^(?:0|91)(?=[6-9]\d{9}$)/, '');
+  return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : '';
+};
+
+const savedContact = async (): Promise<string> => {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return '';
+    const { data } = await supabase.from('user_profiles').select('phone').eq('id', session.user.id).maybeSingle();
+    return razorpayContact((data as { phone?: string | null } | null)?.phone);
+  } catch {
+    return ''; // Razorpay asks for it, as before
+  }
+};
+
+/** What the buyer sees in the payment window, e.g. "Smart Optimize". */
+const purchaseLabel = (planId: string, addOns?: { [key: string]: number }): string => {
+  const names = Object.keys(addOns || {}).map((id) => findPaymentAddOn(id)?.name.replace(' (sale)', '')).filter(Boolean);
+  return names.join(' + ') || findSubscriptionPlan(planId)?.name || 'PrimoBoost AI credits';
+};
 
 export interface Subscription {
   id: string;
@@ -1180,6 +1209,7 @@ class PaymentService {
     try {
       const verifiedAccessToken = await this.getVerifiedAccessToken(accessToken);
 
+      const contactLookup = savedContact(); // runs beside create-order, so it adds no wait
       console.log('PaymentService: Calling create-order Edge Function...');
       const response = await fetchWithSupabaseFallback(getSupabaseEdgeFunctionUrl('create-order'), {
         method: 'POST',
@@ -1204,15 +1234,19 @@ class PaymentService {
 
       const { orderId, amount, keyId, currency, transactionId } = orderResult;
 
+      const rupees = Math.round(amount / 100);
+      // A slow profile lookup must never hold up a payment.
+      const contact = await Promise.race([contactLookup, new Promise<string>((r) => setTimeout(() => r(''), 1500))]);
       return new Promise((resolve) => {
         const options = {
           key: keyId,
           amount,
           currency,
           name: 'PrimoBoost AI',
-          description: 'Resume Optimization Plan',
+          description: purchaseLabel(paymentData.planId, selectedAddOns),
           order_id: orderId,
           handler: async (rzpRes: any) => {
+            markCaptured(transactionId);
             try {
                 console.log('PaymentService: Calling verify-payment Edge Function...');
                 const verifyResponse = await fetchWithSupabaseFallback(getSupabaseEdgeFunctionUrl('verify-payment'), {
@@ -1228,7 +1262,8 @@ class PaymentService {
 
               const verifyResult = await verifyResponse.json();
               if (verifyResponse.ok && verifyResult.success) {
-                track('payment_success', { plan: paymentData.planId, amount: Math.round(amount / 100) });
+                forgetPayment(transactionId);
+                track('payment_success', { plan: paymentData.planId, amount: rupees });
                 resolve({
                   success: true,
                   suggestionMessage:
@@ -1246,20 +1281,33 @@ class PaymentService {
               resolve({ success: false, error: 'An error occurred during payment verification.' });
             }
           },
-          prefill: { name: userName, email: userEmail },
+          prefill: { name: userName, email: userEmail, ...(contact ? { contact } : {}) },
           theme: { color: '#4F46E5' },
           modal: {
-            ondismiss: async () => {
+            ondismiss: () => {
               console.log('PaymentService: Payment modal dismissed.');
               track('payment_failed', { plan: paymentData.planId, reason: 'cancelled' });
-              await this.cancelPendingTransaction(transactionId, verifiedAccessToken);
-              resolve({ success: false, error: 'Payment cancelled by user.' });
+              forgetPayment(transactionId);
+              announceLeft({ plan: paymentData.planId, amount: rupees });
+              // Do not make the buyer wait for our own bookkeeping.
+              void this.cancelPendingTransaction(transactionId, verifiedAccessToken);
+              resolve({ success: false, cancelled: true, error: 'Payment cancelled by user.' });
             },
           },
         };
 
         const rzp = new (window as any).Razorpay(options);
-        track('payment_start', { plan: paymentData.planId, amount: Math.round(amount / 100) });
+        // The bank or UPI app refused; Razorpay stays open so the buyer can try again.
+        rzp.on('payment.failed', (r: any) => {
+          track('payment_attempt_failed', {
+            plan: paymentData.planId,
+            amount: rupees,
+            method: String(r?.error?.metadata?.method || r?.error?.source || '').slice(0, 30),
+            reason: String(r?.error?.reason || r?.error?.code || 'unknown').slice(0, 60),
+          });
+        });
+        track('payment_start', { plan: paymentData.planId, amount: rupees });
+        rememberPayment(transactionId, paymentData.planId, rupees);
         rzp.open();
       });
     } catch (error: any) {

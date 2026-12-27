@@ -3,6 +3,7 @@ import { Check, Loader2, Sparkles, X } from 'lucide-react';
 import {
   DEFAULT_JD_OPTIMIZATION_TIER,
   JD_OPTIMIZATION_TIERS,
+  getSinglePrice,
   type JdOptimizationPackageSize,
   type JdOptimizationTier,
   type JdOptimizationTierId,
@@ -76,7 +77,7 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
   const tiers = JD_OPTIMIZATION_TIERS.filter((t) => !saleOn || singleSaleAddOn(t.id) || creditsFor(t.id) >= t.creditCost);
   const tier = JD_OPTIMIZATION_TIERS.find((t) => t.id === selected) ?? JD_OPTIMIZATION_TIERS[1];
   const pack = tier.packages.find((p) => p.size === 1) ?? tier.packages[0];
-  const payPrice = singleSaleAddOn(tier.id)?.price ?? pack.offerPrice;
+  const payPrice = getSinglePrice(tier.id);
   const hasCredit = creditsFor(tier.id) >= tier.creditCost;
 
   return (
@@ -175,6 +176,9 @@ export const OptimizationQualityModal: React.FC<OptimizationQualityModalProps> =
           {processingTier ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
           {processingTier ? 'Processing…' : hasCredit ? `Continue with ${tier.name} · 1 credit` : `Continue with ${tier.name} · ₹${payPrice}`}
         </button>
+        {!hasCredit && (
+          <p className="mt-2 text-center text-xs text-slate-400">Pay once, no subscription · UPI, card or netbanking through Razorpay</p>
+        )}
       </div>
     </div>
   );

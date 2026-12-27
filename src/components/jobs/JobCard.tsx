@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import {
+  Target,
   MapPin,
   Clock,
   Calendar,
@@ -15,6 +16,8 @@ import { useNavigate } from 'react-router-dom';
 import { formatJobExpiryLabel, getJobDisplayStatus, isJobOpen } from '../../utils/jobStatus';
 import { canAutoApply } from '../../../supabase/functions/_shared/applyForm';
 import { useRunnerUp } from '../../services/runnerStatus';
+import { track } from '../../services/funnel';
+import { scoreCheckState } from '../../utils/jobScoreCheck';
 
 const JOB_CATEGORY_BADGE_CLASSES: Record<string, string> = {
   Fresher: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
@@ -131,6 +134,13 @@ export const JobCard: React.FC<JobCardProps> = ({
       setAutoState('applying');
       setAutoState((await onAutoApply(job)) ? 'applied' : 'idle');
     }
+  };
+
+  const handleScoreCheck = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    track('job_score_click', { from: 'card' });
+    navigate('/score-checker', { state: scoreCheckState(job) });
   };
 
   const skillTags = job.skills || [];
@@ -359,6 +369,17 @@ export const JobCard: React.FC<JobCardProps> = ({
                 </span>
               )}
             </div>
+
+            {jobOpen && (
+              <a
+                href="/score-checker"
+                onClick={handleScoreCheck}
+                className="-mt-1 mb-2 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-emerald-300 hover:text-emerald-200 sm:min-h-[32px]"
+              >
+                <Target className="h-3.5 w-3.5" aria-hidden="true" />
+                Check my resume for this job
+              </a>
+            )}
 
             {/* Actions Row */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-white/[0.05]">
