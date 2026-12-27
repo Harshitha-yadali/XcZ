@@ -1,5 +1,5 @@
 // Animated Year-End Offer poster shown when someone opens the site. Only appears while a live offer
-// prices a single-resume item. The 5-pack leads when it is on sale; every button opens the offers popup.
+// prices a single-resume item. The lowest price (one resume) leads; every button opens the offers popup.
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -7,7 +7,7 @@ import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_NAME, sale
 import { useSaleCountdown } from './QuickSale';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const HERO_ID = 'jd_optimization_smart_5_sale';
+const PACK_ID = 'jd_optimization_smart_5_sale';
 
 /** The single-resume prices in the live offer, struck against the list price; null when there are none. */
 export function posterPrices() {
@@ -54,8 +54,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
   const prices = posterPrices();
   const card = useRef<HTMLDivElement>(null);
   const ended = !t || !prices;
-  const hero = QUICK_SALE_ADDON_IDS.includes(HERO_ID) ? findPaymentAddOn(HERO_ID) : undefined;
-  const heroWas = saleUsualPrice(hero);
+  const pack = QUICK_SALE_ADDON_IDS.includes(PACK_ID) ? findPaymentAddOn(PACK_ID) : undefined;
 
   useEffect(() => { if (ended) onClose(); }, [ended, onClose]);
 
@@ -83,6 +82,13 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
   }, [onClose]);
 
   if (ended) return null;
+
+  const hero = prices.reduce((low, p) => (p.now < low.now ? p : low));
+  const label = (tier: 'smart' | 'deep') => `1 ${tier === 'smart' ? 'Smart' : 'Deep'} resume`;
+  const tiles = [
+    ...(pack ? [{ key: 'pack', name: `${pack.quantity} Smart resumes`, was: saleUsualPrice(pack), now: pack.price, onClick: onStart }] : []),
+    ...prices.filter((p) => p !== hero).map((p) => ({ key: p.tier, name: label(p.tier), was: p.was, now: p.now, onClick: () => onBuy(p.tier) })),
+  ];
 
   const rise = (delay: number) => (still ? {} : {
     initial: { opacity: 0, y: 22 },
@@ -129,24 +135,21 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
           </motion.h2>
           <p className="mt-1 text-sm text-slate-300">Your resume, rewritten to match each job you apply for</p>
 
-          {hero && (
-            <motion.button type="button" onClick={onStart} {...rise(0.1)} className="mt-3 block w-full rounded-2xl border-2 border-amber-300 bg-amber-300/10 px-3 py-3 hover:bg-amber-300/20">
-              <span className="block text-base font-bold">{hero.quantity} Smart resumes</span>
-              <span className="mt-1 flex items-center justify-center gap-3">
-                <s className="text-xl font-bold text-slate-300">₹{heroWas}</s>
-                <span className="text-5xl font-black leading-none text-amber-300">₹{hero.price}</span>
-                <span className="rounded-lg bg-rose-600 px-2 py-1 text-sm font-extrabold">{Math.round((1 - hero.price / heroWas) * 100)}% OFF</span>
-              </span>
-              <span className="mt-1.5 block text-sm text-slate-200">Less than ₹{Math.ceil(hero.price / hero.quantity)} per resume</span>
-            </motion.button>
-          )}
+          <motion.button type="button" onClick={() => onBuy(hero.tier)} {...rise(0.1)} className="mt-3 block w-full rounded-2xl border-2 border-amber-300 bg-amber-300/10 px-3 py-3 hover:bg-amber-300/20">
+            <span className="block text-base font-bold">{label(hero.tier)}</span>
+            <span className="mt-1 flex items-center justify-center gap-3">
+              <s className="text-xl font-bold text-slate-300">₹{hero.was}</s>
+              <span className="text-5xl font-black leading-none text-amber-300">₹{hero.now}</span>
+              <span className="rounded-lg bg-rose-600 px-2 py-1 text-sm font-extrabold">{Math.round((1 - hero.now / hero.was) * 100)}% OFF</span>
+            </span>
+          </motion.button>
 
-          <div className={`mt-2.5 grid gap-2.5 ${prices.length > 1 ? 'grid-cols-2' : ''}`}>
-            {prices.map(({ tier, was, now }) => (
-              <button key={tier} type="button" onClick={() => onBuy(tier)} className="rounded-2xl border border-indigo-300/40 bg-white/5 px-2 py-2.5 hover:bg-white/10">
-                <span className="block text-sm font-bold">1 {tier === 'smart' ? 'Smart' : 'Deep'} resume</span>
-                <s className="text-sm text-slate-300">₹{was}</s>{' '}
-                <span className="text-2xl font-extrabold text-white">₹{now}</span>
+          <div className={`mt-2.5 grid gap-2.5 ${tiles.length > 1 ? 'grid-cols-2' : ''}`}>
+            {tiles.map((tile) => (
+              <button key={tile.key} type="button" onClick={tile.onClick} className="rounded-2xl border border-indigo-300/40 bg-white/5 px-2 py-2.5 hover:bg-white/10">
+                <span className="block text-sm font-bold">{tile.name}</span>
+                <s className="text-sm text-slate-300">₹{tile.was}</s>{' '}
+                <span className="text-2xl font-extrabold text-white">₹{tile.now}</span>
               </button>
             ))}
           </div>
@@ -157,8 +160,8 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
             <span className="font-mono font-bold tabular-nums text-amber-300">{t.d > 0 ? `${t.d}d ` : ''}{pad(t.h)}:{pad(t.m)}:{pad(t.s)}</span>
           </p>
 
-          <button type="button" onClick={onStart} className="mt-3 flex min-h-[52px] w-full items-center justify-center rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 shadow-lg shadow-amber-500/30 hover:bg-amber-300">
-            {hero ? `Get ${hero.quantity} resumes for ₹${hero.price}` : 'See the offer'}
+          <button type="button" onClick={() => onBuy(hero.tier)} className="mt-3 flex min-h-[52px] w-full items-center justify-center rounded-full bg-amber-400 text-lg font-extrabold text-slate-950 shadow-lg shadow-amber-500/30 hover:bg-amber-300">
+            {`Get ${label(hero.tier)} for ₹${hero.now}`}
           </button>
           <p className="mt-2 text-xs text-slate-300">One-time payment.</p>
         </div>
