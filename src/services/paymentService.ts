@@ -1298,7 +1298,7 @@ class PaymentService {
 
         const rzp = new (window as any).Razorpay(options);
         // The bank or UPI app refused; Razorpay stays open so the buyer can try again.
-        rzp.on('payment.failed', (r: any) => {
+        rzp.on('payment.failed', (r: { error?: { reason?: string; code?: string; source?: string; metadata?: { method?: string } } }) => {
           track('payment_attempt_failed', {
             plan: paymentData.planId,
             amount: rupees,
