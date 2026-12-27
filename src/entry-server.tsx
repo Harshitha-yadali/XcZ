@@ -12,13 +12,15 @@ import { SeoLandingPage } from './components/pages/seo/SeoLandingPage';
 import { SEO_LANDING_PAGES } from './data/seo/landingPages';
 import { Tutorials, TutorialPage } from './components/pages/Tutorials';
 import { BlogPostPage } from './components/pages/BlogPostPage';
+import { HomePage } from './components/pages/HomePage';
+import { FaqPage } from './components/pages/FaqPage';
 import { AboutUs } from './components/pages/AboutUs';
 import { Contact } from './components/pages/Contact';
 import { PrivacyPolicyPage } from './components/pages/PrivacyPolicyPage';
 import { TermsAndConditionsPage } from './components/pages/TermsAndConditionsPage';
 
 /** Static-content pages rendered in full so crawlers (AdSense review) see the real text. */
-export const CONTENT_PAGES = ['/about', '/contact', '/privacy-policy', '/terms-and-conditions'];
+export const CONTENT_PAGES = ['/about', '/contact', '/faq', '/privacy-policy', '/terms-and-conditions'];
 import { Seo } from './seo/Seo';
 import { FEED_POSTS, livePosts, postTitle } from './data/careerFeed';
 import { APP_PAGES, type AppPageSeo } from './seo/appPages';
@@ -31,6 +33,8 @@ export interface RenderExtras {
   blogPosts?: { slug: string; title: string; excerpt?: string | null }[];
 }
 
+const noop = () => {};
+
 /** Static stand-in for an app page: right head tags, one H1, a summary and links. */
 function StaticAppPage({ path, page, blogPosts }: { path: string; page: AppPageSeo; blogPosts?: RenderExtras['blogPosts'] }) {
   return (
@@ -39,6 +43,13 @@ function StaticAppPage({ path, page, blogPosts }: { path: string; page: AppPageS
       <main style={{ maxWidth: 960, margin: '0 auto', padding: '48px 24px' }}>
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
+        {page.sections?.map((s) => (
+          <section key={s.heading}>
+            <h2>{s.heading}</h2>
+            {s.text && <p>{s.text}</p>}
+            {s.items && <ul>{s.items.map((item) => <li key={item}>{item}</li>)}</ul>}
+          </section>
+        ))}
         {path === '/blog' && blogPosts?.length ? (
           <ul>
             {blogPosts.map((p) => (
@@ -103,6 +114,8 @@ export function render(url: string, extras: RenderExtras = {}): ServerRenderResu
           {Object.entries(APP_PAGES).map(([path, page]) => (
             <Route key={path} path={path} element={<StaticAppPage path={path} page={page} blogPosts={extras.blogPosts} />} />
           ))}
+          <Route path="/" element={<HomePage isAuthenticated={false} onShowAuth={noop} onShowSubscriptionPlans={noop} onShowSubscriptionPlansDirectly={noop} userSubscription={null} />} />
+          <Route path="/faq" element={<FaqPage />} />
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />

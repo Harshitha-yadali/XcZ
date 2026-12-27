@@ -14,19 +14,18 @@ const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://primoboostai.in';
 const OUT_DIR = path.join(ROOT, 'dist');
 
+// Only pages with real text of their own. Games, a redirect and near-duplicate tools stay out:
+// they are thin pages to a search engine (AdSense rejected the site for this, Dec 2026).
 const STATIC_ROUTES = [
   { path: '/', changefreq: 'daily', priority: 1.0 },
   { path: '/optimizer', changefreq: 'weekly', priority: 0.9 },
   { path: '/score-checker', changefreq: 'weekly', priority: 0.9 },
   { path: '/ats-16-parameter', changefreq: 'weekly', priority: 0.8 },
-  { path: '/ats-16-parameter-advanced', changefreq: 'weekly', priority: 0.7 },
   { path: '/guided-builder', changefreq: 'weekly', priority: 0.8 },
   { path: '/linkedin-generator', changefreq: 'weekly', priority: 0.7 },
   { path: '/portfolio-builder', changefreq: 'weekly', priority: 0.7 },
+  { path: '/linkedin-optimizer', changefreq: 'weekly', priority: 0.8 },
   { path: '/mock-interview', changefreq: 'weekly', priority: 0.8 },
-  { path: '/resume-interview', changefreq: 'monthly', priority: 0.5 },
-  { path: '/realistic-interview', changefreq: 'monthly', priority: 0.5 },
-  { path: '/smart-interview', changefreq: 'monthly', priority: 0.5 },
   { path: '/about', changefreq: 'monthly', priority: 0.4 },
   { path: '/contact', changefreq: 'monthly', priority: 0.4 },
   { path: '/faq', changefreq: 'monthly', priority: 0.5 },
@@ -37,15 +36,6 @@ const STATIC_ROUTES = [
   { path: '/pricing', changefreq: 'monthly', priority: 0.6 },
   { path: '/careers', changefreq: 'weekly', priority: 0.5 },
   { path: '/jobs', changefreq: 'daily', priority: 0.7 },
-  { path: '/gaming', changefreq: 'monthly', priority: 0.4 },
-  { path: '/gaming/sliding-blocks', changefreq: 'monthly', priority: 0.4 },
-  { path: '/gaming/shape-deduction', changefreq: 'monthly', priority: 0.4 },
-  { path: '/gaming/numerical-reasoning', changefreq: 'monthly', priority: 0.4 },
-  { path: '/pathfinder', changefreq: 'monthly', priority: 0.3 },
-  { path: '/cognitive-pathfinder', changefreq: 'monthly', priority: 0.3 },
-  { path: '/key-finder', changefreq: 'monthly', priority: 0.3 },
-  { path: '/bubble-selection', changefreq: 'monthly', priority: 0.3 },
-  { path: '/spatial-reasoning', changefreq: 'monthly', priority: 0.3 },
   { path: '/session', changefreq: 'monthly', priority: 0.5 },
   { path: '/referrals', changefreq: 'weekly', priority: 0.6 },
   { path: '/career-feed', changefreq: 'daily', priority: 0.7 },
