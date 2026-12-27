@@ -25,18 +25,35 @@ import { Seo } from './seo/Seo';
 import { FEED_POSTS, livePosts, postTitle } from './data/careerFeed';
 import { APP_PAGES, type AppPageSeo } from './seo/appPages';
 import type { BlogPostWithRelations } from './types/blog';
+import type { JobListing } from './types/jobs';
 
 export interface RenderExtras {
   /** The post for a /blog/:slug route. */
   blogPost?: BlogPostWithRelations;
   /** Every published post, listed on the /blog page. */
   blogPosts?: { slug: string; title: string; excerpt?: string | null }[];
+  /** Newest open jobs at build time, listed on the /jobs page. */
+  jobs?: OpenJob[];
 }
+
+export type OpenJob = Pick<
+  JobListing,
+  'id' | 'role_title' | 'company_name' | 'location_type' | 'location_city' | 'experience_required' | 'qualification' | 'short_description' | 'posted_date'
+>;
+
+const formatDay = (date: string) =>
+  new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
+/** Some imported jobs carry HTML or a whole job description in short_description. */
+const summary = (text: string | null | undefined) => {
+  const plain = (text ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return plain.length > 300 ? `${plain.slice(0, 300).replace(/\s\S*$/, '')}…` : plain;
+};
 
 const noop = () => {};
 
 /** Static stand-in for an app page: right head tags, one H1, a summary and links. */
-function StaticAppPage({ path, page, blogPosts }: { path: string; page: AppPageSeo; blogPosts?: RenderExtras['blogPosts'] }) {
+function StaticAppPage({ path, page, blogPosts, jobs }: { path: string; page: AppPageSeo } & Pick<RenderExtras, 'blogPosts' | 'jobs'>) {
   return (
     <>
       <Seo title={page.title} description={page.description} canonicalPath={path} />
@@ -59,6 +76,21 @@ function StaticAppPage({ path, page, blogPosts }: { path: string; page: AppPageS
               </li>
             ))}
           </ul>
+        ) : null}
+        {path === '/jobs' && jobs?.length ? (
+          <section>
+            <h2>Newest openings</h2>
+            <p>Open when this page was last updated, {formatDay(new Date().toISOString())}. Check the job page before you apply.</p>
+            {jobs.map((job) => (
+              <article key={job.id}>
+                <h3><a href={`/jobs/${job.id}`}>{job.role_title} at {job.company_name}</a></h3>
+                <p>{[job.location_type, job.location_city, `Posted ${formatDay(job.posted_date)}`].filter(Boolean).join(' · ')}</p>
+                <p>{summary(job.short_description)}</p>
+                {job.experience_required && <p>Experience: {summary(job.experience_required)}</p>}
+                {job.qualification && <p>Who can apply: {summary(job.qualification)}</p>}
+              </article>
+            ))}
+          </section>
         ) : null}
         {path === '/career-feed'
           ? livePosts(FEED_POSTS).map((p) => (
@@ -112,7 +144,7 @@ export function render(url: string, extras: RenderExtras = {}): ServerRenderResu
             <Route key={page.slug} path={page.path} element={<SeoLandingPage slug={page.slug} />} />
           ))}
           {Object.entries(APP_PAGES).map(([path, page]) => (
-            <Route key={path} path={path} element={<StaticAppPage path={path} page={page} blogPosts={extras.blogPosts} />} />
+            <Route key={path} path={path} element={<StaticAppPage path={path} page={page} blogPosts={extras.blogPosts} jobs={extras.jobs} />} />
           ))}
           <Route path="/" element={<HomePage isAuthenticated={false} onShowAuth={noop} onShowSubscriptionPlans={noop} onShowSubscriptionPlansDirectly={noop} userSubscription={null} />} />
           <Route path="/faq" element={<FaqPage />} />
