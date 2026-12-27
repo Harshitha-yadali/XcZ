@@ -179,7 +179,7 @@ class KeyFinderService {
       console.warn('getLeaderboard error:', error.message);
       return [];
     }
-    return (data || []).map((row: any, i: number) => ({ ...row, rank: i + 1 }));
+    return ((data || []) as KeyFinderLeaderboardEntry[]).map((row, i) => ({ ...row, rank: i + 1 }));
   }
 }
 
