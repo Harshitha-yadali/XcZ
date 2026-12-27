@@ -1,4 +1,4 @@
-import { absoluteUrl, DEFAULT_OG_IMAGE, LOGO_IMAGE, SITE_NAME, SITE_URL, SOCIAL_PROFILES } from './constants';
+import { absoluteUrl, DEFAULT_OG_IMAGE, LOGO_IMAGE, SITE_NAME, postAuthor, SITE_URL, SOCIAL_PROFILES } from './constants';
 
 /**
  * Pure builder functions returning plain schema.org JSON-LD objects. Pass the
@@ -152,6 +152,7 @@ export function articleSchema(opts: {
   section?: string;
   keywords?: string;
 }) {
+  const author = postAuthor(opts.authorName);
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -160,7 +161,7 @@ export function articleSchema(opts: {
     image: opts.image || DEFAULT_OG_IMAGE,
     datePublished: opts.datePublished,
     dateModified: opts.dateModified || opts.datePublished,
-    author: { '@type': 'Person', name: opts.authorName || SITE_NAME },
+    author: author === SITE_NAME ? { '@type': 'Organization', name: SITE_NAME, url: SITE_URL } : { '@type': 'Person', name: author },
     publisher: {
       '@type': 'Organization',
       name: SITE_NAME,

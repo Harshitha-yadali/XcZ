@@ -9,6 +9,7 @@ import { Breadcrumb } from '../common/Breadcrumb';
 import { TableOfContents, processContentHeadings } from '../blog/TableOfContents';
 import { ContextualLinks } from '../seo/ContextualLinks';
 import { blogContextualLinks } from '../../seo/internalLinks';
+import { postAuthor } from '../../seo/constants';
 import { AdSlot } from '../ads/AdSlot';
 
 interface BlogPostPageProps {
@@ -164,9 +165,9 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ initialPost, showAds
             <div className="flex flex-wrap items-center gap-6 text-slate-400 text-sm">
               <div className="flex items-center gap-2">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 text-white flex items-center justify-center font-bold">
-                  {(post.author_name || 'A')[0].toUpperCase()}
+                  {postAuthor(post.author_name)[0].toUpperCase()}
                 </div>
-                <span className="font-medium text-slate-300">{post.author_name || 'Admin'}</span>
+                <span className="font-medium text-slate-300">{postAuthor(post.author_name)}</span>
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="w-4 h-4" />
@@ -251,6 +252,20 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ initialPost, showAds
               </div>
             </div>
           </div>
+
+          <section className="bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-700/50 p-6 mb-8">
+            <h2 className="text-lg font-semibold text-slate-100 mb-2">About PrimoBoost AI</h2>
+            <p className="text-slate-300 leading-relaxed">
+              PrimoBoost AI is run by co-founders <strong className="text-slate-100">Karthik</strong> and{' '}
+              <strong className="text-slate-100">Rishitha Yadali</strong>. Karthik built the product from end to end, and
+              Rishitha leads the vision for simpler, user-first career tools. They started PrimoBoost to give students and
+              professionals in India good, affordable help with resumes and job applications.
+            </p>
+            <div className="mt-3 flex gap-5 text-sm">
+              <a href="/about" className="text-emerald-400 hover:text-emerald-300 underline underline-offset-4">More about us</a>
+              <a href="https://linkedin.com/company/primoboost-ai" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:text-emerald-300 underline underline-offset-4">LinkedIn</a>
+            </div>
+          </section>
 
           <div className="mt-8">
             <ContextualLinks title="Put this into practice" links={blogContextualLinks()} />

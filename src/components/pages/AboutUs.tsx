@@ -322,13 +322,13 @@ export const AboutUs: React.FC = () => {
               </p>
               <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/5 p-4">
-                  <p className="text-xs font-semibold text-emerald-200 uppercase tracking-wide mb-1">Developer</p>
+                  <p className="text-xs font-semibold text-emerald-200 uppercase tracking-wide mb-1">Co-founder &amp; Developer</p>
                   <p className="text-white text-base sm:text-lg font-semibold">Karthik</p>
                   <p className="text-slate-300 text-sm leading-relaxed mt-1">Engineering the product experience end-to-end.</p>
                 </div>
                 <div className="rounded-2xl border border-cyan-400/30 bg-cyan-500/5 p-4">
-                  <p className="text-xs font-semibold text-cyan-200 uppercase tracking-wide mb-1">Founder</p>
-                  <p className="text-white text-base sm:text-lg font-semibold">Yadali Rishitha</p>
+                  <p className="text-xs font-semibold text-cyan-200 uppercase tracking-wide mb-1">Co-founder</p>
+                  <p className="text-white text-base sm:text-lg font-semibold">Rishitha Yadali</p>
                   <p className="text-slate-300 text-sm leading-relaxed mt-1">Leading the vision for smarter, user-first career tools.</p>
                 </div>
               </div>

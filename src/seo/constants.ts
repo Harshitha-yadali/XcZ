@@ -12,6 +12,11 @@ export const SOCIAL_PROFILES = [
   'https://linkedin.com/company/primoboost-ai',
 ];
 
+/** Author shown on a blog post. Posts saved without a name, or as "Primoboost AI", are by the company. */
+export function postAuthor(name?: string | null): string {
+  return !name?.trim() || /^primoboost(\s*ai)?$/i.test(name.trim()) ? SITE_NAME : name.trim();
+}
+
 export function absoluteUrl(pathname: string): string {
   if (/^https?:\/\//.test(pathname)) return pathname;
   return `${SITE_URL}${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
