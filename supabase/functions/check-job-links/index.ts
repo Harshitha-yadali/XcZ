@@ -1,6 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { isJobClosed, pageSaysClosed } from "../_shared/jobCheck.ts";
+import { EmailService } from "../_shared/emailService.ts";
+
+const OWNER = 'primoboostai@gmail.com';
 
 // Removes closed jobs from the site. Called every hour by pg_cron; each run
 // checks the open jobs looked at longest ago, so every job is checked about
@@ -27,6 +30,19 @@ Deno.serve(async (req: Request) => {
   }
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey);
   const started = Date.now();
+
+  // Tells the owner when the Auto Apply runner has stopped: once a day until it
+  // is back. In December 2026 it was down for 12 days before anyone looked.
+  const { data: lastSeen } = await supabase.rpc('apply_worker_alert_due');
+  if (lastSeen) {
+    const since = new Date(lastSeen).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+    const sent = await new EmailService().sendEmail({
+      to: OWNER,
+      subject: 'Auto Apply is down: restart the server worker',
+      html: `<p>The Auto Apply worker last answered on <b>${since}</b>.</p><p>Until it is back, every job is offered as Smart Apply, so nobody is charged for an application we cannot send.</p><p>On the server, open PowerShell as Administrator and run:<br><code>Start-ScheduledTask -TaskName 'PrimoBoost Apply Worker'</code></p>`,
+    }).catch((error) => ({ success: false, error: String(error) }));
+    console.info('apply_worker_down', JSON.stringify({ lastSeen, emailed: sent.success }));
+  }
 
   const { data: jobs, error } = await supabase
     .from('job_listings')

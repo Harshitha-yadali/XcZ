@@ -34,6 +34,8 @@ import { useAutoApply } from '../../hooks/useAutoApply';
 import { Seo } from '../../seo/Seo';
 import { track, trackOnce } from '../../services/funnel';
 import { ApplyAgentModal } from '../modals/ApplyAgentModal';
+import { ApplyDetailsModal } from '../modals/ApplyDetailsModal';
+import { detailsFromResume, type ApplyDetails } from '../../utils/applyDetails';
 import { autoApplyOrchestratorService } from '../../services/autoApplyOrchestratorService';
 import { buildSearchParamsFromFilters, readFiltersFromSearchParams } from '../../utils/jobSearchParams';
 
@@ -179,10 +181,16 @@ export const JobsPage: React.FC<JobsPageProps> = ({
     }
   };
 
+  const [uploadingFor, setUploadingFor] = useState<JobListing | null>(null);
+
   const handleOnboardingComplete = () => {
     setShowOnboarding(false);
     setHasCompletedOnboarding(true);
-    loadAIRecommendations(true);
+    // The job whose Apply button asked for the resume carries on from here.
+    const job = uploadingFor;
+    setUploadingFor(null);
+    if (job) handleAutoApply(job);
+    else loadAIRecommendations(true);
   };
 
  const loadJobs = useCallback(async (page = 1, newFilters = filters) => {
@@ -271,6 +279,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
   };
 
   const [agreeingFor, setAgreeingFor] = useState<JobListing | null>(null);
+  const [completing, setCompleting] = useState<{ job: JobListing; missing: string[]; found: ApplyDetails } | null>(null);
 
   const handleAutoApply = async (job: JobListing) => {
     const clicked = (outcome: string) => track('auto_apply_click', { outcome });
@@ -286,6 +295,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       const preferences = await userPreferencesService.getUserPreferences(user.id);
       if (!preferences?.resume_text?.trim()) {
         clicked('no_resume');
+        setUploadingFor(job);
         setShowOnboarding(true);
         return;
       }
@@ -294,16 +304,16 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       const missing = await autoApplyOrchestratorService.getMissingProfileFields(user.id);
       if (missing.length) {
         clicked('profile_incomplete');
-        const complete = () => onShowProfile?.('profile');
-        if (onShowAlert) {
-          onShowAlert(
-            'Complete your profile first',
-            `Auto Apply fills job forms from your profile. Missing: ${missing.join(', ')}.`,
-            'warning',
-            'Complete profile',
-            complete
-          );
-        } else complete();
+        if (missing.includes('Email')) {
+          onShowProfile?.('profile');
+          return false;
+        }
+        // The resume usually says it already: show what it says, then carry on.
+        setCompleting({
+          job,
+          missing,
+          found: { full_name: '', ...detailsFromResume(preferences.resume_text, preferences.passout_year) },
+        });
         return false;
       }
 
@@ -317,7 +327,10 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       // Runs in the background; true tells the card to show "Applied".
       const outcome = await startAutoApply(job);
       const code = outcome?.error || '';
-      clicked(['QUEUED', 'NO_CREDITS', 'NO_AUTO_APPLY_CREDITS', 'INPUT_REQUIRED', 'LOGIN_REQUIRED', 'PROJECT_SUGGESTIONS_REQUIRED'].includes(code) ? code.toLowerCase() : outcome?.success ? 'success' : 'failed');
+      // MANUAL_APPLY is Smart Apply working as intended, not a failure.
+      if (['QUEUED', 'MANUAL_APPLY', 'ALREADY_IN_HAND', 'JOB_CLOSED', 'NO_CREDITS', 'NO_AUTO_APPLY_CREDITS', 'INPUT_REQUIRED', 'LOGIN_REQUIRED', 'PROJECT_SUGGESTIONS_REQUIRED'].includes(code)) clicked(code.toLowerCase());
+      else if (outcome?.success) clicked('success');
+      else track('auto_apply_click', { outcome: 'failed', reason: code.slice(0, 80) });
       if (outcome?.error === 'NO_AUTO_APPLY_CREDITS') {
         const buy = () => onShowSubscriptionPlans?.('auto-apply', true);
         if (onShowAlert) {
@@ -689,7 +702,7 @@ const stats = [
         {showOnboarding && (
           <JobPreferencesOnboardingModal
             isOpen={showOnboarding}
-            onClose={() => setShowOnboarding(false)}
+            onClose={() => { setShowOnboarding(false); setUploadingFor(null); }}
             onComplete={handleOnboardingComplete}
           />
         )}
@@ -703,6 +716,9 @@ const stats = [
           closeAutoApplyModals();
         }}
         job={selectedJob}
+        onApplied={autoApplyResult?.applicationId
+          ? () => autoApplyOrchestratorService.markApplied(autoApplyResult.applicationId!)
+          : undefined}
         result={autoApplyResult ? {
           success: autoApplyResult.success,
           message: autoApplyResult.success
@@ -717,7 +733,7 @@ const stats = [
               ? autoApplyResult.uncertainMessage
                 || 'Submit was pressed for this job, but no confirmation was seen. The employer may already have your application.'
               : autoApplyResult.error === 'MANUAL_APPLY'
-                ? `${autoApplyResult.manualReason || 'We could not submit this one for you.'} Your tailored resume is ready: download it and finish on the company's page.`
+                ? `${autoApplyResult.manualReason || 'We could not submit this one for you.'} Your tailored resume is ready.`
                 : 'This application was not sent.',
           applicationId: autoApplyResult.applicationId || '',
           status: autoApplyResult.success ? 'submitted' : 'failed',
@@ -763,6 +779,22 @@ const stats = [
           suggestions={projectSuggestions}
           onSelectProject={handleProjectSelection}
           matchScore={projectSuggestions.currentMatchScore || 0}
+        />
+      )}
+
+      {completing && user?.id && (
+        <ApplyDetailsModal
+          isOpen
+          userId={user.id}
+          missing={completing.missing}
+          found={completing.found}
+          onClose={() => setCompleting(null)}
+          onSaved={() => {
+            const { job } = completing;
+            setCompleting(null);
+            track('auto_apply_click', { outcome: 'details_saved' });
+            handleAutoApply(job);
+          }}
         />
       )}
 

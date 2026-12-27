@@ -14,6 +14,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { formatJobExpiryLabel, getJobDisplayStatus, isJobOpen } from '../../utils/jobStatus';
 import { canAutoApply } from '../../../supabase/functions/_shared/applyForm';
+import { useRunnerUp } from '../../services/runnerStatus';
 
 const JOB_CATEGORY_BADGE_CLASSES: Record<string, string> = {
   Fresher: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
@@ -84,7 +85,8 @@ export const JobCard: React.FC<JobCardProps> = ({
   const [autoState, setAutoState] = useState<'idle' | 'applying' | 'applied'>('idle');
   // Auto Apply only where the runner has test-filled this very job; anywhere
   // else (untested, blocked, unsupported site) the tailored resume (Smart Apply).
-  const smart = !(canAutoApply(job.application_link || '') && job.apply_check === 'works');
+  const runnerUp = useRunnerUp();
+  const smart = !(canAutoApply(job.application_link || '') && job.apply_check === 'works' && runnerUp);
 
   useEffect(() => {
     setLogoIndex(0);

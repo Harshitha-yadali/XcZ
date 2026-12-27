@@ -15,7 +15,9 @@ import { findUnsupportedClaims } from '../utils/resumeFactCheck';
 import { SUPABASE_ANON_KEY, fetchWithSupabaseFallback, getSupabaseEdgeFunctionUrl } from '../config/env';
 import { applicantFrom } from '../../supabase/functions/_shared/applicant';
 import { canAutoApply } from '../../supabase/functions/_shared/applyForm';
+import { isRunnerUp } from './runnerStatus';
 import { missingProfileFields } from './profileCompleteness';
+import type { ApplyDetails } from '../utils/applyDetails';
 
 // Private bucket that already holds users' uploaded resumes.
 const RESUME_BUCKET = 'user-resumes';
@@ -358,7 +360,7 @@ class AutoApplyOrchestratorService {
         return {
           success: false,
           error: 'MANUAL_APPLY',
-          manualReason: `${companyName || 'This company'}'s site needs you to submit the application yourself (it uses a sign-in, captcha or its own portal).`,
+          manualReason: `You press Submit for this one, on ${companyName || 'the company'}'s site.`,
           applicationId,
           resumeId,
           matchScore,
@@ -531,7 +533,7 @@ class AutoApplyOrchestratorService {
       .select('application_link, apply_check')
       .eq('id', jobId)
       .maybeSingle();
-    return !!data && canAutoApply(data.application_link || '') && data.apply_check === 'works';
+    return !!data && canAutoApply(data.application_link || '') && data.apply_check === 'works' && await isRunnerUp();
   }
 
   private async checkJob(jobId: string): Promise<{ closed?: boolean; twin?: { id: string; status: string } | null }> {
@@ -844,6 +846,19 @@ class AutoApplyOrchestratorService {
       .maybeSingle();
     if (error) throw error;
     return missingProfileFields(data);
+  }
+
+  /** Saves the details the user confirmed in the "Check your details" window. */
+  async saveApplyDetails(userId: string, details: ApplyDetails, missing: string[]): Promise<void> {
+    const update: Record<string, unknown> = {};
+    if (missing.includes('Full name')) update.full_name = details.full_name.trim();
+    if (missing.includes('Phone')) update.phone = details.phone.trim();
+    if (missing.includes('City')) update.current_location = details.city.trim();
+    if (missing.includes('Education')) {
+      update.education_details = [{ degree: details.degree.trim(), school: details.school.trim(), year: details.year.trim(), cgpa: '', location: '' }];
+    }
+    const { error } = await supabase.from('user_profiles').update(update).eq('id', userId);
+    if (error) throw new Error('Your details could not be saved. Please try again.');
   }
 
   async getAgent(): Promise<ApplyAgent | null> {

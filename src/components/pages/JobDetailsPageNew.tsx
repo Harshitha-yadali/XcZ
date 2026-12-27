@@ -31,6 +31,7 @@ import {
   ClipboardList,
   Lightbulb,
 } from 'lucide-react';
+import { useRunnerUp } from '../../services/runnerStatus';
 import { buildJobSummary, eligibleYearTokens } from '../../services/jobSummary';
 import { jobsService } from '../../services/jobsService';
 import { JobListing } from '../../types/jobs';
@@ -58,9 +59,13 @@ export const JobDetailsPageNew: React.FC<JobDetailsPageProps> = ({ onShowAuth })
 
   const eligibleYearTags = useMemo(() => eligibleYearTokens(job?.eligible_years), [job?.eligible_years]);
 
+  // While the runner is down no job is Auto Apply, the same as on the job card.
+  const runnerUp = useRunnerUp();
   const summary = useMemo(
-    () => (job ? buildJobSummary(job, { autoApplyEnabled: import.meta.env.VITE_ENABLE_AUTO_APPLY === 'true' }) : null),
-    [job],
+    () => (job
+      ? buildJobSummary(runnerUp ? job : { ...job, apply_check: null }, { autoApplyEnabled: import.meta.env.VITE_ENABLE_AUTO_APPLY === 'true' })
+      : null),
+    [job, runnerUp],
   );
 
   const postedDaysAgo = useMemo(() => {

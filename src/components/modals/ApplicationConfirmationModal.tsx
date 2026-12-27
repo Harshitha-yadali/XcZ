@@ -1,5 +1,5 @@
 // src/components/modals/ApplicationConfirmationModal.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import {
@@ -22,14 +22,21 @@ interface ApplicationConfirmationModalProps {
   onClose: () => void;
   job: JobListing | null;
   result: AutoApplyResult | null;
+  /** Records that the user finished a Smart Apply on the employer's page. */
+  onApplied?: () => Promise<void>;
 }
 
 export const ApplicationConfirmationModal: React.FC<ApplicationConfirmationModalProps> = ({
   isOpen,
   onClose,
   job,
-  result
+  result,
+  onApplied
 }) => {
+  const [applied, setApplied] = useState<'no' | 'saving' | 'yes'>('no');
+  const [problem, setProblem] = useState('');
+  // The window stays mounted between jobs, so the last answer must not carry over.
+  React.useEffect(() => { setApplied('no'); setProblem(''); }, [result?.applicationId]);
   if (!isOpen || !job || !result) return null;
 
   const handleBackdropClick = (e: React.MouseEvent) => {
@@ -114,7 +121,9 @@ export const ApplicationConfirmationModal: React.FC<ApplicationConfirmationModal
                       ? 'Submission uncertain'
                       : isClosed
                         ? 'This job has closed'
-                        : 'Needs manual completion'}
+                        : isManual
+                          ? 'Your resume is ready. One step left'
+                          : 'Not sent'}
               </h1>
               
               <p className={`text-lg ${tones.text}`}>
@@ -126,7 +135,7 @@ export const ApplicationConfirmationModal: React.FC<ApplicationConfirmationModal
           {/* Content */}
           <div className="p-6">
             {/* Job Information */}
-            <div className="bg-gray-50 rounded-xl p-4 mb-6 dark:bg-dark-200">
+            <div className={`bg-gray-50 rounded-xl p-4 mb-6 dark:bg-dark-200 ${isManual ? 'hidden sm:block' : ''}`}>
               <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
                 <Building2 className="w-5 h-5 mr-2 text-blue-600" />
                 Application Details
@@ -144,10 +153,10 @@ export const ApplicationConfirmationModal: React.FC<ApplicationConfirmationModal
                   <span className="text-gray-600 dark:text-gray-400">Method:</span>
                   <span className="font-medium text-gray-900 dark:text-gray-100 flex items-center">
                     <Zap className="w-4 h-4 mr-1 text-purple-600" />
-                    Auto Apply
+                    {isManual ? 'Smart Apply' : 'Auto Apply'}
                   </span>
                 </div>
-                <div className="flex justify-between">
+                <div className={`flex justify-between ${isManual ? 'hidden' : ''}`}>
                   <span className="text-gray-600 dark:text-gray-400">{isQueued ? 'Started:' : 'Applied on:'}</span>
                   <span className="font-medium text-gray-900 dark:text-gray-100">
                     {new Date().toLocaleDateString()}
@@ -186,6 +195,21 @@ export const ApplicationConfirmationModal: React.FC<ApplicationConfirmationModal
                   </a>
                 )}
 
+                {isManual && onApplied && (
+                  <button
+                    onClick={async () => {
+                      setApplied('saving');
+                      setProblem('');
+                      try { await onApplied(); setApplied('yes'); } catch (error) { setProblem(error instanceof Error ? error.message : 'This could not be saved. Please try again.'); setApplied('no'); }
+                    }}
+                    disabled={applied !== 'no'}
+                    className="flex items-center space-x-2 border border-green-600 text-green-700 dark:text-green-300 px-4 py-2 rounded-lg disabled:opacity-70"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    <span>{applied === 'yes' ? 'Saved as applied' : applied === 'saving' ? 'Saving…' : "I've applied"}</span>
+                  </button>
+                )}
+
                 {result.screenshotUrl && (
                   <a
                     href={result.screenshotUrl}
@@ -198,6 +222,12 @@ export const ApplicationConfirmationModal: React.FC<ApplicationConfirmationModal
                   </a>
                 )}
               </div>
+              {isManual && (
+                <p className="mt-3 text-sm text-blue-900 dark:text-blue-200">
+                  1. Download the resume. 2. Open the page and apply with it. 3. Press "I've applied" so we can track it.
+                </p>
+              )}
+              {problem && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{problem}</p>}
             </div>
 
             {/* Error Details (if failed) */}

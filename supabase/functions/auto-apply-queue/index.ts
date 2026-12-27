@@ -85,7 +85,10 @@ Deno.serve(async (req: Request) => {
     // Only sites the runner finishes go on its queue; the rest are handed to the
     // user now rather than failing at a sign-in or captcha later. And only jobs
     // the runner has test-filled successfully ('works').
-    const auto = canAutoApply(job.application_link) && job.apply_check === 'works';
+    // While the runner is down nothing would pick the application up, so the job
+    // is Smart Apply until it is back.
+    const { data: runnerUp } = await supabase.rpc('apply_worker_alive');
+    const auto = canAutoApply(job.application_link) && job.apply_check === 'works' && runnerUp === true;
 
     // Auto Apply is paid with an Auto Apply credit, Smart Apply with a Quick
     // one. The browser picks which to reserve from the same rule; if the job
