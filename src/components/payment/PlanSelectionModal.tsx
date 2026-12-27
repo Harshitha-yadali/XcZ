@@ -134,8 +134,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const allPacks = (('packs' in featureConfig && featureConfig.packs) || [])
     .map((id: string) => paymentService.getAddOnById(id))
     .filter(Boolean) as { id: string; name: string; price: number; quantity: number; optimizationTier?: string }[];
-  // Biggest first in the offers popup, so the pack the poster sells is seen without scrolling.
-  if (triggeredByFeatureId === 'offers') allPacks.sort((a, b) => b.quantity - a.quantity);
+  // Lowest price first and highlighted in the offers popup (Karthik, 27 Dec), same as the poster.
+  if (triggeredByFeatureId === 'offers') allPacks.sort((a, b) => a.price - b.price);
   const isOffers = triggeredByFeatureId === 'offers';
   // Offers: one tier at a time (tabs), so the list stays short; Smart first.
   const offerTiers = (['quick', 'smart', 'deep'] as const).filter(t => allPacks.some(p => p.optimizationTier === t));
@@ -363,7 +363,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white sm:text-base">
                         {label}
                         {best && (
-                          <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">Best value</span>
+                          <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">{isOffers ? 'Lowest price' : 'Best value'}</span>
                         )}
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-400">
