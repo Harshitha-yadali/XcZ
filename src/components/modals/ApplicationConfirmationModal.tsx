@@ -200,7 +200,7 @@ export const ApplicationConfirmationModal: React.FC<ApplicationConfirmationModal
                     onClick={async () => {
                       setApplied('saving');
                       setProblem('');
-                      try { await onApplied(); setApplied('yes'); } catch (error: any) { setProblem(error.message); setApplied('no'); }
+                      try { await onApplied(); setApplied('yes'); } catch (error) { setProblem(error instanceof Error ? error.message : 'This could not be saved. Please try again.'); setApplied('no'); }
                     }}
                     disabled={applied !== 'no'}
                     className="flex items-center space-x-2 border border-green-600 text-green-700 dark:text-green-300 px-4 py-2 rounded-lg disabled:opacity-70"

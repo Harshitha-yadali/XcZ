@@ -57,8 +57,8 @@ export const ApplyDetailsModal: React.FC<Props> = ({ isOpen, userId, missing, fo
     try {
       await autoApplyOrchestratorService.saveApplyDetails(userId, values, missing);
       onSaved();
-    } catch (error: any) {
-      setProblem(error.message);
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'Your details could not be saved. Please try again.');
     } finally {
       setSaving(false);
     }
