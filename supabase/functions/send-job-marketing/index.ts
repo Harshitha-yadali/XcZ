@@ -4,6 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { EmailService } from '../_shared/emailService.ts';
 import { getCaller } from '../_shared/auth.ts';
+import { canAutoApply } from '../_shared/applyForm.ts';
 import { isYearEnd, marketingHtml, marketingSubject, unsubscribeToken, yearEndSubject, type MarketingJob } from '../_shared/marketingEmail.ts';
 
 // Hostinger allows 3,000 a day for this mailbox; marketing ramps up so the
@@ -39,13 +40,20 @@ Deno.serve(async (req) => {
   // Newest open jobs of the last week, Auto Apply-ready ones first.
   const { data: jobs, error: jobsError } = await supabase
     .from('job_listings')
-    .select('id, company_name, role_title, location_city, location_type, experience_required, package_amount, apply_check, created_at')
+    .select('id, company_name, role_title, location_city, location_type, experience_required, package_amount, apply_check, application_link, created_at')
     .eq('is_active', true)
     .gte('created_at', new Date(Date.now() - 7 * 86400_000).toISOString())
     .order('created_at', { ascending: false })
     .limit(30);
   if (jobsError) return json({ error: jobsError.message }, 500);
-  const picked = [...(jobs ?? [])]
+  // The badge promises that we send the application, so it follows the same rule
+  // as the site: a supported hiring system, test-filled, and the runner working.
+  const { data: runnerUp } = await supabase.rpc('apply_worker_alive');
+  const picked = (jobs ?? [])
+    .map(({ application_link, ...job }) => ({
+      ...job,
+      apply_check: runnerUp === true && canAutoApply(application_link || '') ? job.apply_check : null,
+    }))
     .sort((a, b) => Number(b.apply_check === 'works') - Number(a.apply_check === 'works'))
     .slice(0, 5) as MarketingJob[];
   if (picked.length < MIN_JOBS) return json({ success: true, skipped: `only ${picked.length} new jobs` });

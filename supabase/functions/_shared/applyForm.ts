@@ -112,8 +112,18 @@ export function detectPlatform(url: string): Platform {
  * the tailored resume and finishes on the site ("Smart Apply"): sign-ins,
  * captchas and bot walls there would otherwise fail after the user has waited.
  */
-export const AUTO_APPLY_PLATFORMS: readonly Platform[] = ['greenhouse', 'lever'];
-export const canAutoApply = (url: string) => AUTO_APPLY_PLATFORMS.includes(detectPlatform(url));
+const AUTO_APPLY_DOMAINS = [
+  'greenhouse.io', 'lever.co',
+  // Added 2026-12-27: test-filled on live jobs with the resume attached. A site
+  // that walls the real submit gives the credit back and marks the job blocked.
+  'ashbyhq.com', 'keka.com', 'zohorecruit.in', 'zohorecruit.com', 'careers.zohocorp.com',
+  'apply.workable.com', 'pinpointhq.com', 'revature.com', 'comeet.com', 'app.dover.com',
+];
+export const canAutoApply = (url: string) => {
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase(); } catch { return false; }
+  return AUTO_APPLY_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+};
 
 /** A label reduced to a stable key, so a saved answer is found again on the next form. */
 export const answerKey = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 120);
