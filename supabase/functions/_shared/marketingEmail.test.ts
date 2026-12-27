@@ -40,12 +40,18 @@ describe('marketing email', () => {
 
 import { isYearEnd, yearEndSubject } from './marketingEmail';
 describe('year-end email', () => {
-  it('has the offer subject and banner at the live prices, 27-31 Dec only', () => {
-    expect(yearEndSubject('Ravi Kumar')).toBe('Ravi, 5 job-ready resumes for ₹149, till 31 Dec');
-    const h = marketingHtml({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1, yearEnd: true });
-    expect(h).toContain('₹495</s> <b>₹149</b>');
-    expect(h).toContain('₹99</s> <b>₹39</b>');
-    expect(h).toContain('₹199</s> <b>₹59</b>');
+  it("has the subject and banner at each day's price, 27-31 Dec only", () => {
+    const mail = (day: number) => {
+      const now = Date.parse(`2026-12-${day}T10:00:00+05:30`);
+      return [yearEndSubject('Ravi Kumar', now), marketingHtml({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1, yearEndAt: now })];
+    };
+    expect(mail(27)[0]).toBe('Ravi, your job-ready resume for ₹19, till tomorrow night');
+    expect(mail(28)[0]).toBe('Ravi, your job-ready resume for ₹19, till tonight');
+    expect(mail(29)[0]).toBe('Ravi, your job-ready resume for ₹29, till tomorrow night');
+    expect(mail(31)[0]).toBe('Ravi, your job-ready resume for ₹39, till tonight');
+    expect(mail(27)[1]).toContain('The price goes up to ₹29 on 29 Dec.');
+    expect(mail(30)[1]).toContain('The price goes up to ₹39 on 31 Dec.');
+    expect(mail(31)[1]).toContain('The offer ends tonight at midnight.');
     expect(marketingHtml({ jobs: [], name: 'Ravi', unsubscribeUrl: 'x', dayIndex: 1 })).not.toContain('YEAR-END');
     expect(isYearEnd(Date.parse('2026-12-26T23:59:00+05:30'))).toBe(false);
     expect(isYearEnd(Date.parse('2026-12-31T23:00:00+05:30'))).toBe(true);

@@ -411,17 +411,31 @@ export const OFFERS_UNTIL_ISO = '2026-12-31T23:59:59+05:30';
 export const offersAllowed = (now: Date = new Date()): boolean => now.getTime() <= Date.parse(OFFERS_UNTIL_ISO);
 export const OFFERS_ON: boolean = offersAllowed();
 
-// The same offer as the live row in the offers table, so the site can show it at once, before asking.
+// The Year-End Offer: the price goes up at each step (Karthik, 27 Dec). Same steps as the rows in the offers
+// table, so the site can show the price at once, before asking, and say what it goes up to.
 // The 5-pack must stay cheaper per resume than the single, or nobody has a reason to buy it.
-export const YEAR_END_OFFER: LiveOffer = {
-  name: 'Year-End Offer',
-  ends_at: OFFERS_UNTIL_ISO,
+const YEAR_END_NAME = 'Year-End Offer';
+const yearEndStep = (ends_at: string, smart1: number, deep1: number, smart5: number, quick10: number): LiveOffer => ({
+  name: YEAR_END_NAME,
+  ends_at,
   prices: {
-    jd_optimization_smart_5_sale: 149,
-    jd_optimization_smart_1_sale: 39,
-    jd_optimization_deep_1_sale: 59,
+    jd_optimization_smart_1_sale: smart1,
+    jd_optimization_deep_1_sale: deep1,
+    jd_optimization_smart_5_sale: smart5,
+    jd_optimization_quick_10_sale: quick10,
   },
-};
+});
+export const YEAR_END_STEPS: LiveOffer[] = [
+  yearEndStep('2026-12-28T23:59:59+05:30', 19, 39, 79, 29),
+  yearEndStep('2026-12-30T23:59:59+05:30', 29, 49, 119, 39),
+  yearEndStep(OFFERS_UNTIL_ISO, 39, 59, 149, 49),
+];
+/** The step on sale at a time (the last one once all are over). */
+export const yearEndOffer = (now: number = Date.now()): LiveOffer =>
+  YEAR_END_STEPS.find((s) => now <= Date.parse(s.ends_at)) ?? YEAR_END_STEPS[YEAR_END_STEPS.length - 1];
+/** The prices that follow an offer when it ends, or null when the sale just ends. */
+export const nextOfferPrices = (o: LiveOffer): Record<string, number> | null =>
+  o.name === YEAR_END_NAME ? YEAR_END_STEPS.find((s) => Date.parse(s.ends_at) > Date.parse(o.ends_at))?.prices ?? null : null;
 
 // Default sale, used when no CEO-crew offer is live: Placement Season Sale, stopped a day early.
 export const QUICK_SALE_ENDS_ISO = '2026-12-10T23:59:59+05:30';
@@ -436,12 +450,18 @@ const DEFAULT_SALE: LiveOffer = {
 export let SALE_NAME = DEFAULT_SALE.name;
 export let SALE_END_LABEL = '10 Dec';
 export let SALE_PRICES_UP_LABEL = '11 Dec';
+/** What each sale item costs after SALE_END_LABEL while the sale goes on; null when the sale ends then. */
+export let SALE_NEXT_PRICES: Record<string, number> | null = null;
 export let QUICK_SALE_ADDON_IDS = Object.keys(DEFAULT_SALE.prices);
 let saleEndsMs = Date.parse(QUICK_SALE_ENDS_ISO);
 export const saleEndsAt = () => saleEndsMs;
 export const isQuickSaleOn = (now: Date = new Date()) => now.getTime() <= saleEndsMs;
 
-const istDay = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+export const istDay = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
+/** "tonight", "tomorrow night" or the date, for a price that ends just before midnight IST. */
+export const untilWords = (endMs: number, now: number = Date.now()): string =>
+  istDay(endMs) === istDay(now) ? 'tonight' : istDay(endMs) === istDay(now + 86400_000) ? 'tomorrow night' : istDay(endMs);
 
 /** Point the sale at the live offer (the active_offer() RPC), or back to the default sale with null. */
 export function applyLiveOffer(offer: LiveOffer | null) {
@@ -453,6 +473,7 @@ export function applyLiveOffer(offer: LiveOffer | null) {
   QUICK_SALE_ADDON_IDS = ALL_SALE_ADDON_IDS.filter((id) => o.prices[id] > 0);
   saleEndsMs = Date.parse(o.ends_at);
   SALE_NAME = o.name;
+  SALE_NEXT_PRICES = nextOfferPrices(o);
   SALE_END_LABEL = istDay(saleEndsMs);
   SALE_PRICES_UP_LABEL = istDay(saleEndsMs + 1000);
 }

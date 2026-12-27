@@ -1,6 +1,6 @@
 // src/components/payment/PlanSelectionModal.tsx
 import React, { useState } from 'react';
-import { isQuickSaleOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_PRICES_UP_LABEL, saleUsualPrice } from '../../../supabase/functions/_shared/paymentCatalog';
+import { isQuickSaleOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_NEXT_PRICES, SALE_PRICES_UP_LABEL, saleUsualPrice } from '../../../supabase/functions/_shared/paymentCatalog';
 import { ResumeScanDemo, SALE_NAME, SaleTimer } from '../offers/QuickSale';
 import { motion, useReducedMotion } from 'framer-motion';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
@@ -17,7 +17,7 @@ interface PlanSelectionModalProps {
   onShowAlert: (title: string, message: string, type?: 'info' | 'success' | 'warning' | 'error', actionText?: string, onAction?: () => void) => void;
   triggeredByFeatureId?: string;
   /** Which tier tab the offers popup opens on. */
-  initialOfferTier?: 'smart' | 'deep';
+  initialOfferTier?: 'quick' | 'smart' | 'deep';
   // NEW PROP: Callback for successful add-on purchase
   onAddonPurchaseSuccess?: (featureId: string) => void | Promise<void>;
   /** Signed-out buyer: open sign-in, then come back to this popup. */
@@ -264,9 +264,9 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               </h1>
               <p className="mt-2 text-sm text-slate-400">A tailored resume for every company you apply to this placement season.</p>
               <ResumeScanDemo />
-              <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offer ends in</p>
+              <p className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{SALE_NEXT_PRICES ? 'Prices go up in' : 'Offer ends in'}</p>
               <SaleTimer />
-              <p className="mt-2 text-xs font-medium text-amber-300">Prices go back up on {SALE_PRICES_UP_LABEL}.</p>
+              <p className="mt-2 text-xs font-medium text-amber-300">{SALE_NEXT_PRICES ? 'Prices go up' : 'Prices go back up'} on {SALE_PRICES_UP_LABEL}.</p>
             </div>
           ) : packView ? (
             <div className="pr-10">
@@ -331,8 +331,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 const label = plan ? `${plan.name} · 1 resume` : isOffers
                   ? `${pack.quantity} ${pack.quantity === 1 ? 'resume' : 'resumes'}`
                   : `${pack.quantity} ${pack.quantity === 1 ? 'credit' : 'credits'}`;
-                // The regular (non-sale) pack price, shown as what it costs again after the sale.
-                const after = isOffers ? paymentService.getAddOnById(pack.id.replace(/_sale$/, ''))?.price : undefined;
+                // What it costs after this price ends: the next step of the offer, else the regular pack price.
+                const after = isOffers ? SALE_NEXT_PRICES?.[pack.id] ?? paymentService.getAddOnById(pack.id.replace(/_sale$/, ''))?.price : undefined;
                 return (
                   <motion.button
                     key={pack.id}

@@ -1,6 +1,6 @@
 import { posterPrices } from '../components/offers/OfferPoster';
 import { describe, expect, it } from 'vitest';
-import { applyLiveOffer, YEAR_END_OFFER, findPaymentAddOn, isQuickSaleOn, offersAllowed, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, YEAR_END_STEPS, yearEndOffer, untilWords, SALE_NEXT_PRICES, findPaymentAddOn, isQuickSaleOn, offersAllowed, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
 
 // Lowest sale price per resume we accept: above the AI cost once the Anthropic credits run out.
 const FLOOR_PER_RESUME: Record<string, number> = { quick: 5, smart: 20, deep: 40 };
@@ -70,25 +70,36 @@ describe('Claude Sale (single resume)', () => {
 });
 
 describe('Year-End Offer (27-31 Dec 2026)', () => {
-  it('sells its three items at the agreed prices, below regular and above cost', () => {
-    applyLiveOffer(YEAR_END_OFFER);
-    expect([...QUICK_SALE_ADDON_IDS].sort()).toEqual(Object.keys(YEAR_END_OFFER.prices).sort());
-    for (const [id, price] of Object.entries(YEAR_END_OFFER.prices)) {
-      const sale = findPaymentAddOn(id)!;
-      const regular = findPaymentAddOn(id.replace(/(_1)?_sale$/, ''))!;
-      expect(sale.price).toBe(price);
-      expect(price).toBeLessThan(regular.price);
-      expect(price / sale.quantity).toBeGreaterThanOrEqual(FLOOR_PER_RESUME[sale.optimizationTier!]);
-    }
-    expect(isQuickSaleOn(new Date('2026-12-31T23:59:59+05:30'))).toBe(true);
-    expect(isQuickSaleOn(new Date('2027-01-01T00:00:00+05:30'))).toBe(false);
-    expect(posterPrices()?.map((p) => p.tier)).toEqual(['smart', 'deep']);
-    applyLiveOffer(null);
+  // Measured AI cost per resume since 10 Dec: Smart about Rs 9, Deep about Rs 24, Quick about 0.
+  const AI_COST: Record<string, number> = { quick: 0, smart: 9, deep: 24 };
+  const at = (s: string) => Date.parse(`${s}+05:30`);
+  const smart = (s: string) => yearEndOffer(at(s)).prices.jd_optimization_smart_1_sale;
+
+  it('raises the price at midnight on 29 and 31 Dec', () => {
+    expect([smart('2026-12-27T09:00:00'), smart('2026-12-28T23:59:59'), smart('2026-12-29T00:00:00'), smart('2026-12-30T23:59:59'), smart('2026-12-31T00:00:00')]).toEqual([19, 19, 29, 29, 39]);
+    expect(untilWords(at('2026-12-28T23:59:59'), at('2026-12-27T09:00:00'))).toBe('tomorrow night');
+    expect(untilWords(at('2026-12-28T23:59:59'), at('2026-12-28T00:10:00'))).toBe('tonight');
   });
 
-  it('makes the 5-pack cheaper per resume than the single', () => {
-    const p = YEAR_END_OFFER.prices;
-    expect(p.jd_optimization_smart_5_sale / 5).toBeLessThan(p.jd_optimization_smart_1_sale);
+  it('every step goes up, stays below regular and above AI cost, with the 5-pack cheapest per resume', () => {
+    YEAR_END_STEPS.forEach((step, i) => {
+      applyLiveOffer(step);
+      expect([...QUICK_SALE_ADDON_IDS].sort()).toEqual(Object.keys(step.prices).sort());
+      expect(SALE_NEXT_PRICES).toEqual(YEAR_END_STEPS[i + 1]?.prices ?? null);
+      for (const [id, price] of Object.entries(step.prices)) {
+        const sale = findPaymentAddOn(id)!;
+        const regular = findPaymentAddOn(id.replace(/(_1)?_sale$/, ''))!;
+        expect(sale.price).toBe(price);
+        expect(price).toBeLessThan(regular.price);
+        expect(price / sale.quantity).toBeGreaterThan(AI_COST[sale.optimizationTier!]);
+        if (i > 0) expect(price).toBeGreaterThan(YEAR_END_STEPS[i - 1].prices[id]);
+      }
+      expect(step.prices.jd_optimization_smart_5_sale / 5).toBeLessThan(step.prices.jd_optimization_smart_1_sale);
+    });
+    expect(isQuickSaleOn(new Date('2026-12-31T23:59:59+05:30'))).toBe(true);
+    expect(isQuickSaleOn(new Date('2027-01-01T00:00:00+05:30'))).toBe(false);
+    applyLiveOffer(null);
+    expect(SALE_NEXT_PRICES).toBeNull();
   });
 });
 
