@@ -129,7 +129,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
           <div className="text-4xl font-bold text-white">&#8377;{saleFor(plan)?.price ?? plan.price}</div>
           {saleFor(plan) && (
             <p className="mt-1 text-xs text-slate-500">
-              Usually <span className="line-through">&#8377;{plan.price}</span> · sale ends {SALE_END_LABEL}
+              Usually <span className="line-through">&#8377;{plan.price}</span> · this price ends {SALE_END_LABEL}
             </p>
           )}
           <p className="text-slate-400 text-sm mt-1">One-time payment</p>

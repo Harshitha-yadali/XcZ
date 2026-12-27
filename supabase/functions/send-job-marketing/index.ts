@@ -60,10 +60,11 @@ Deno.serve(async (req) => {
   for (const u of users ?? []) {
     const t = await unsubscribeToken(u.user_id, serviceKey);
     const q = `u=${u.user_id}&t=${t}`;
+    const now = Date.now();
     const mail = {
       to: u.email,
-      subject: isYearEnd(Date.now()) ? yearEndSubject(u.full_name) : marketingSubject(picked, u.full_name, dayIndex),
-      html: marketingHtml({ jobs: picked, name: u.full_name, unsubscribeUrl: `https://primoboostai.in/unsubscribe?${q}`, dayIndex, yearEnd: isYearEnd(Date.now()) }),
+      subject: isYearEnd(now) ? yearEndSubject(u.full_name, now) : marketingSubject(picked, u.full_name, dayIndex),
+      html: marketingHtml({ jobs: picked, name: u.full_name, unsubscribeUrl: `https://primoboostai.in/unsubscribe?${q}`, dayIndex, yearEndAt: isYearEnd(now) ? now : undefined }),
       unsubscribeUrl: `${PROXY}/functions/v1/marketing-unsubscribe?${q}`,
     };
     let result = await mailer.sendEmail(mail);

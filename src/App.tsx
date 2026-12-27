@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DiwaliOfferBanner } from './components/DiwaliOfferBanner';
 import { IndependenceOfferBanner } from './components/IndependenceOfferBanner';
 import { isIndependenceWindow } from './config/independenceOffer';
-import { applyLiveOffer, YEAR_END_OFFER, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, yearEndOffer, isQuickSaleOn, OFFERS_ON } from '../supabase/functions/_shared/paymentCatalog';
 import { supabase } from './lib/supabaseClient';
 import { SaleFloatingBadge } from './components/offers/QuickSale';
 import { OfferPoster, posterPrices } from './components/offers/OfferPoster';
@@ -484,15 +484,16 @@ const handleDiwaliCTAClick = useCallback(() => {
 
   // The CEO crew's live offer (prices, end date) replaces the default sale once loaded.
   const [offerReady, setOfferReady] = useState(false);
+  const [, setOfferLoads] = useState(0); // redraws the prices when a later step loads
   // The poster is there from the first paint; the server check below closes it when it should not be.
   // Closing it is remembered until the browser tab is closed.
   const [posterClosed] = useState(() => { try { return sessionStorage.getItem('offer-poster-closed') === '1'; } catch { return false; } });
   const [showOfferPoster, setShowOfferPoster] = useState(() => {
     if (!OFFERS_ON || posterClosed || isInterviewMode || isResetPasswordMode) return false;
-    applyLiveOffer(YEAR_END_OFFER);
+    applyLiveOffer(yearEndOffer());
     return true;
   });
-  const [offerTier, setOfferTier] = useState<'smart' | 'deep'>('smart');
+  const [offerTier, setOfferTier] = useState<'quick' | 'smart' | 'deep'>('smart');
   // Leaving a full-screen page must not open the poster a second time.
   const offerShown = useRef(showOfferPoster || posterClosed);
   const closeOfferPoster = useCallback(() => {
@@ -502,14 +503,19 @@ const handleDiwaliCTAClick = useCallback(() => {
   useEffect(() => {
     if (!OFFERS_ON) return;
     let stale = false;
-    (async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
       const { data, error } = await supabase.rpc('active_offer');
       if (error) return; // keep what is already shown; create-order still decides the price
       if (stale) return;
       applyLiveOffer(data ?? null);
       setOfferReady(true);
-    })();
-    return () => { stale = true; };
+      setOfferLoads((n) => n + 1);
+      // A page left open past midnight must show the next step's prices, not the old ones.
+      if (data) timer = setTimeout(load, Math.max(5000, Date.parse(data.ends_at) - Date.now() + 2000));
+    };
+    void load();
+    return () => { stale = true; clearTimeout(timer); };
   }, []);
 
   // While the sale runs, open the poster (single-resume offer) or the offers popup, once per visit.
@@ -986,7 +992,6 @@ const handleDiwaliCTAClick = useCallback(() => {
           <OfferPoster
             onClose={closeOfferPoster}
             onBuy={(tier) => { setOfferTier(tier); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
-            onStart={() => { setOfferTier('smart'); closeOfferPoster(); handleShowPlanSelection('offers', true); }}
           />
         )}
 

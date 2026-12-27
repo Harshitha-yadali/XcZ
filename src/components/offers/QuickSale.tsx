@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { BadgePercent } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_NAME, saleEndsAt, saleUsualPrice } from '../../../supabase/functions/_shared/paymentCatalog';
+import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_NAME, SALE_NEXT_PRICES, saleEndsAt, saleUsualPrice } from '../../../supabase/functions/_shared/paymentCatalog';
 
 export { SALE_NAME };
 const ROTATING_OFFERS = [
@@ -34,7 +34,7 @@ export const SaleTimer: React.FC = () => {
   if (!t) return null;
   const lastDay = t.d === 0; // final 24 hours: say so, in red
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="timer" aria-label={`Sale ends in ${t.d} days ${t.h} hours ${t.m} minutes`}>
+    <div className="flex flex-wrap items-center gap-1.5" role="timer" aria-label={`This price ends in ${t.d} days ${t.h} hours ${t.m} minutes`}>
       {([['d', t.d], ['h', t.h], ['m', t.m], ['s', t.s]] as const).map(([unit, value]) => (
         <span
           key={unit}
@@ -47,7 +47,7 @@ export const SaleTimer: React.FC = () => {
         </span>
       ))}
       {lastDay && (
-        <span className="ml-1 animate-pulse rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Last day</span>
+        <span className="ml-1 animate-pulse rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{SALE_NEXT_PRICES ? 'Last day at this price' : 'Last day'}</span>
       )}
     </div>
   );
@@ -161,7 +161,7 @@ export const SaleFloatingBadge: React.FC<{ onOpen: () => void }> = ({ onOpen }) 
             <span className="text-xs font-semibold text-emerald-300">Save ₹{usual - sale}</span>
           </span>
           <span className="block font-mono text-[11px] tabular-nums text-amber-300">
-            Ends in {t.d > 0 ? `${t.d}d ` : ''}{pad(t.h)}:{pad(t.m)}:{pad(t.s)}
+            {SALE_NEXT_PRICES ? 'Goes up in' : 'Ends in'} {t.d > 0 ? `${t.d}d ` : ''}{pad(t.h)}:{pad(t.m)}:{pad(t.s)}
           </span>
         </span>
       </button>

@@ -1,6 +1,6 @@
 // Daily job marketing email: subject and HTML. Pure, so it can be tested and
 // previewed without sending anything.
-import { findPaymentAddOn, OFFERS_UNTIL_ISO, saleUsualPrice, YEAR_END_OFFER } from './paymentCatalog.ts';
+import { findPaymentAddOn, istDay, nextOfferPrices, OFFERS_UNTIL_ISO, saleUsualPrice, untilWords, yearEndOffer } from './paymentCatalog.ts';
 
 export interface MarketingJob {
   id: string;
@@ -38,23 +38,24 @@ const pick = <T,>(list: T[], i: number) => list[((i % list.length) + list.length
 /** Year-End Offer: 27-31 Dec 2026 (IST). Same end and prices as the site and create-order. */
 export const isYearEnd = (now: number) => now >= Date.parse('2026-12-27T00:00:00+05:30') && now <= Date.parse(OFFERS_UNTIL_ISO);
 
-export const yearEndSubject = (name: string) =>
-  `${firstName(name)}, 5 job-ready resumes for ₹${YEAR_END_OFFER.prices.jd_optimization_smart_5_sale}, till 31 Dec`;
+const SMART_1 = 'jd_optimization_smart_1_sale';
 
-const offerLine = (id: string, label: string) =>
-  `${label}: <s style="opacity:.7">₹${saleUsualPrice(findPaymentAddOn(id))}</s> <b>₹${YEAR_END_OFFER.prices[id]}</b>`;
+export const yearEndSubject = (name: string, now: number) => {
+  const o = yearEndOffer(now);
+  return `${firstName(name)}, your job-ready resume for ₹${o.prices[SMART_1]}, till ${untilWords(Date.parse(o.ends_at), now)}`;
+};
 
-const yearEndBanner = () => `
+const yearEndBanner = (now: number) => {
+  const o = yearEndOffer(now);
+  const next = nextOfferPrices(o)?.[SMART_1];
+  return `
   <tr><td style="background:#1e1b4b;padding:22px 24px;color:#ffffff">
-    <div style="font-size:13px;font-weight:700;letter-spacing:1px;color:#fcd34d">🎆 YEAR-END OFFER · TILL 31 DEC</div>
-    <div style="font-size:20px;font-weight:800;margin-top:6px;line-height:1.3">Start 2027 with a resume for every job</div>
-    <div style="font-size:14px;margin-top:10px;line-height:1.7">
-      ${offerLine('jd_optimization_smart_5_sale', '5 Smart resumes')}<br>
-      ${offerLine('jd_optimization_smart_1_sale', '1 Smart resume')}<br>
-      ${offerLine('jd_optimization_deep_1_sale', '1 Deep resume')}
-    </div>
+    <div style="font-size:13px;font-weight:700;letter-spacing:1px;color:#fcd34d">🎆 YEAR-END OFFER</div>
+    <div style="font-size:22px;font-weight:800;margin-top:6px;line-height:1.3">1 Smart resume <s style="opacity:.7;font-weight:600">₹${saleUsualPrice(findPaymentAddOn(SMART_1))}</s> <span style="color:#fcd34d">₹${o.prices[SMART_1]}</span></div>
+    <div style="font-size:14px;margin-top:6px;line-height:1.5">${next ? `The price goes up to ₹${next} on ${istDay(Date.parse(o.ends_at) + 1000)}.` : 'The offer ends tonight at midnight.'}</div>
     <a href="${SITE}/?utm_source=email&utm_medium=marketing&utm_campaign=year_end" style="display:inline-block;margin-top:14px;background:#fbbf24;color:#1e1b4b;text-decoration:none;font-weight:800;font-size:14px;padding:11px 20px;border-radius:8px">See the offer →</a>
   </td></tr>`;
+};
 
 /** A different subject each day of the week; dayIndex = days since epoch. */
 export function marketingSubject(jobs: MarketingJob[], name: string, dayIndex: number): string {
@@ -84,9 +85,10 @@ export function marketingHtml(opts: {
   name: string;
   unsubscribeUrl: string;
   dayIndex: number;
-  yearEnd?: boolean;
+  /** Send time, to add the Year-End Offer banner at that day's price. */
+  yearEndAt?: number;
 }): string {
-  const { jobs, name, unsubscribeUrl, dayIndex, yearEnd } = opts;
+  const { jobs, name, unsubscribeUrl, dayIndex, yearEndAt } = opts;
   const cards = jobs
     .map((j) => {
       const meta = [j.location_city || j.location_type, j.experience_required, lpa(j.package_amount)]
@@ -118,7 +120,7 @@ export function marketingHtml(opts: {
     <div style="font-size:13px;font-weight:700;letter-spacing:1px;opacity:.9">PRIMOBOOST AI · JOBS FOR YOU</div>
     <div style="font-size:24px;font-weight:800;margin-top:8px;line-height:1.25">Hi ${esc(firstName(name))}, ${jobs.length} new jobs are open now</div>
     <div style="font-size:15px;margin-top:8px;opacity:.95">We tailor your resume to each job and apply for you in one click.</div>
-  </td></tr>${yearEnd ? yearEndBanner() : ''}
+  </td></tr>${yearEndAt ? yearEndBanner(yearEndAt) : ''}
   <tr><td style="background:#f8fafc;padding:20px 16px 8px">
     <table width="100%" cellpadding="0" cellspacing="0">${cards}</table>
   </td></tr>

@@ -3,11 +3,14 @@
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_NAME, saleUsualPrice, singleSaleAddOn } from '../../../supabase/functions/_shared/paymentCatalog';
+import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_NAME, SALE_NEXT_PRICES, SALE_PRICES_UP_LABEL, saleEndsAt, saleUsualPrice, singleSaleAddOn, untilWords } from '../../../supabase/functions/_shared/paymentCatalog';
 import { useSaleCountdown } from './QuickSale';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const PACK_ID = 'jd_optimization_smart_5_sale';
+const PACKS = [
+  { id: 'jd_optimization_smart_5_sale', tier: 'smart', name: '5 Smart' },
+  { id: 'jd_optimization_quick_10_sale', tier: 'quick', name: '10 Quick' },
+] as const;
 
 /** The single-resume prices in the live offer, struck against the list price; null when there are none. */
 export function posterPrices() {
@@ -48,13 +51,12 @@ const Fireworks: React.FC<{ still: boolean }> = ({ still }) => (
   </div>
 );
 
-export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' | 'deep') => void; onStart: () => void }> = ({ onClose, onBuy, onStart }) => {
+export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'quick' | 'smart' | 'deep') => void }> = ({ onClose, onBuy }) => {
   const still = Boolean(useReducedMotion());
   const t = useSaleCountdown();
   const prices = posterPrices();
   const card = useRef<HTMLDivElement>(null);
   const ended = !t || !prices;
-  const pack = QUICK_SALE_ADDON_IDS.includes(PACK_ID) ? findPaymentAddOn(PACK_ID) : undefined;
 
   useEffect(() => { if (ended) onClose(); }, [ended, onClose]);
 
@@ -86,9 +88,13 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
   const hero = prices.reduce((low, p) => (p.now < low.now ? p : low));
   const label = (tier: 'smart' | 'deep') => `1 ${tier === 'smart' ? 'Smart' : 'Deep'} resume`;
   const tiles = [
-    ...(pack ? [{ key: 'pack', name: `${pack.quantity} Smart resumes`, was: saleUsualPrice(pack), now: pack.price, onClick: onStart }] : []),
-    ...prices.filter((p) => p !== hero).map((p) => ({ key: p.tier, name: label(p.tier), was: p.was, now: p.now, onClick: () => onBuy(p.tier) })),
+    ...prices.filter((p) => p !== hero).map((p) => ({ key: p.tier as string, tier: p.tier as 'quick' | 'smart' | 'deep', name: p.tier === 'smart' ? '1 Smart' : '1 Deep', was: p.was, now: p.now })),
+    ...PACKS.flatMap((k) => {
+      const item = QUICK_SALE_ADDON_IDS.includes(k.id) ? findPaymentAddOn(k.id) : undefined;
+      return item ? [{ key: k.id as string, tier: k.tier as 'quick' | 'smart' | 'deep', name: k.name, was: saleUsualPrice(item), now: item.price }] : [];
+    }),
   ];
+  const nextPrice = SALE_NEXT_PRICES?.[`jd_optimization_${hero.tier}_1_sale`];
 
   const rise = (delay: number) => (still ? {} : {
     initial: { opacity: 0, y: 22 },
@@ -142,21 +148,24 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'smart' 
               <span className="text-5xl font-black leading-none text-amber-300">₹{hero.now}</span>
               <span className="rounded-lg bg-rose-600 px-2 py-1 text-sm font-extrabold">{Math.round((1 - hero.now / hero.was) * 100)}% OFF</span>
             </span>
+            <span className="mt-2 block text-sm font-semibold text-white">
+              ₹{hero.now} till {untilWords(saleEndsAt())}. {nextPrice ? `₹${nextPrice} from ${SALE_PRICES_UP_LABEL}.` : 'Then the offer is over.'}
+            </span>
           </motion.button>
 
-          <div className={`mt-2.5 grid gap-2.5 ${tiles.length > 1 ? 'grid-cols-2' : ''}`}>
+          <div className={`mt-2.5 grid gap-2.5 ${['', '', 'grid-cols-2', 'grid-cols-3'][tiles.length] ?? 'grid-cols-2'}`}>
             {tiles.map((tile) => (
-              <button key={tile.key} type="button" onClick={tile.onClick} className="rounded-2xl border border-indigo-300/40 bg-white/5 px-2 py-2.5 hover:bg-white/10">
+              <button key={tile.key} type="button" onClick={() => onBuy(tile.tier)} className="rounded-2xl border border-indigo-300/40 bg-white/5 px-2 py-2.5 hover:bg-white/10">
                 <span className="block text-sm font-bold">{tile.name}</span>
-                <s className="text-sm text-slate-300">₹{tile.was}</s>{' '}
+                <s className="block text-sm text-slate-300">₹{tile.was}</s>
                 <span className="text-2xl font-extrabold text-white">₹{tile.now}</span>
               </button>
             ))}
           </div>
 
           {/* The real end of the offer: saleEndsAt(). */}
-          <p role="timer" aria-label={`Offer ends in ${t.d} days ${t.h} hours ${t.m} minutes`} className="mt-3 text-sm text-slate-200">
-            Ends {SALE_END_LABEL}, midnight:{' '}
+          <p role="timer" aria-label={`${nextPrice ? 'Price goes up' : 'Offer ends'} in ${t.d} days ${t.h} hours ${t.m} minutes`} className="mt-3 text-sm text-slate-200">
+            {nextPrice ? 'Price goes up in' : 'Offer ends in'}{' '}
             <span className="font-mono font-bold tabular-nums text-amber-300">{t.d > 0 ? `${t.d}d ` : ''}{pad(t.h)}:{pad(t.m)}:{pad(t.s)}</span>
           </p>
 
