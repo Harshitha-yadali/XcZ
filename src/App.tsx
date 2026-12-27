@@ -487,13 +487,15 @@ const handleDiwaliCTAClick = useCallback(() => {
   const [, setOfferLoads] = useState(0); // redraws the prices when a later step loads
   // The poster is there from the first paint; the server check below closes it when it should not be.
   // Closing it is remembered until the browser tab is closed.
-  const [posterClosed] = useState(() => { try { return sessionStorage.getItem('offer-poster-closed') === '1'; } catch { return false; } });
+  // The payment reminder's button (/?offer=smart) opens the offers popup at that tier instead of the poster.
+  const [linkTier] = useState(() => (['quick', 'smart', 'deep'] as const).find((t) => t === new URLSearchParams(window.location.search).get('offer')));
+  const [posterClosed] = useState(() => { if (linkTier) return true; try { return sessionStorage.getItem('offer-poster-closed') === '1'; } catch { return false; } });
   const [showOfferPoster, setShowOfferPoster] = useState(() => {
     if (!OFFERS_ON || posterClosed || isInterviewMode || isResetPasswordMode) return false;
     applyLiveOffer(yearEndOffer());
     return true;
   });
-  const [offerTier, setOfferTier] = useState<'quick' | 'smart' | 'deep'>('smart');
+  const [offerTier, setOfferTier] = useState<'quick' | 'smart' | 'deep'>(linkTier ?? 'smart');
   // Leaving a full-screen page must not open the poster a second time.
   const offerShown = useRef(showOfferPoster || posterClosed);
   const closeOfferPoster = useCallback(() => {
@@ -517,6 +519,13 @@ const handleDiwaliCTAClick = useCallback(() => {
     void load();
     return () => { stale = true; clearTimeout(timer); };
   }, []);
+
+  const linkOpened = useRef(false);
+  useEffect(() => {
+    if (!linkTier || linkOpened.current || !offerReady || !isQuickSaleOn()) return;
+    linkOpened.current = true;
+    handleShowPlanSelection('offers', true);
+  }, [linkTier, offerReady, handleShowPlanSelection]);
 
   // While the sale runs, open the poster (single-resume offer) or the offers popup, once per visit.
   useEffect(() => {

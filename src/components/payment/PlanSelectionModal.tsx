@@ -1,6 +1,6 @@
 // src/components/payment/PlanSelectionModal.tsx
 import React, { useState } from 'react';
-import { isQuickSaleOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_NEXT_PRICES, SALE_PRICES_UP_LABEL, saleUsualPrice } from '../../../supabase/functions/_shared/paymentCatalog';
+import { isQuickSaleOn, QUICK_SALE_ADDON_IDS, SALE_END_LABEL, SALE_NEXT_PRICES, SALE_PRICES_UP_LABEL, saleUsualPrice, singleSaleAddOn } from '../../../supabase/functions/_shared/paymentCatalog';
 import { ResumeScanDemo, SALE_NAME, SaleTimer } from '../offers/QuickSale';
 import { motion, useReducedMotion } from 'framer-motion';
 import { X, Sparkles, Target, Briefcase, Loader2, CheckCircle, AlertCircle, PlusCircle, TrendingUp, MessageCircle } from 'lucide-react';
@@ -153,6 +153,10 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     return was && now ? offPercent(was, now) : 0;
   }));
 
+  // The headline is the offer the poster leads with (1 Smart resume), not the biggest discount in the list.
+  const lead = singleSaleAddOn('smart');
+  const headlineOff = lead ? offPercent(saleUsualPrice(lead), lead.price) : bestOff;
+
   const handlePurchaseFeature = async (packId?: string) => {
     if (!user) {
       if (onRequireSignIn) onRequireSignIn();
@@ -252,15 +256,15 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 <Sparkles className="h-3 w-3" aria-hidden="true" /> {SALE_NAME}
               </span>
               <h1 className="mt-3 leading-none">
-                <span className="text-sm font-bold uppercase tracking-wide text-slate-300">Up to</span>{' '}
+                {!lead && <><span className="text-sm font-bold uppercase tracking-wide text-slate-300">Up to</span>{' '}</>}
                 <motion.span
                   className="inline-block bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl"
                   animate={reduceMotion ? undefined : { scale: [1, 1.05, 1] }}
                   transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                 >
-                  {bestOff}% OFF
+                  {headlineOff}% OFF
                 </motion.span>
-                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">{allPacks.length === 1 && allPacks[0].quantity === 1 ? 'on Deep resumes today' : 'on resume packs'}</span>
+                <span className="mt-1 block text-lg font-bold text-white sm:text-xl">{lead ? 'on 1 Smart resume' : allPacks.length === 1 && allPacks[0].quantity === 1 ? 'on Deep resumes today' : 'on resume packs'}</span>
               </h1>
               <p className="mt-2 text-sm text-slate-400">A tailored resume for every company you apply to this placement season.</p>
               <ResumeScanDemo />
