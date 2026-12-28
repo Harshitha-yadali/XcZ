@@ -29,6 +29,13 @@ describe('marketing email', () => {
     expect(html).toContain('unsubscribe?u=x&amp;t=y');
   });
 
+  it('shows the logo, or the first letter when there is none', () => {
+    const html = marketingHtml({ jobs: [{ ...jobs[0], logo: 'https://x.in/a.png?a=1&b="2' }, jobs[1]], name: '', unsubscribeUrl: '', dayIndex: 0 });
+    expect(html).toContain('src="https://x.in/a.png?a=1&amp;b=&quot;2"');
+    expect(html.match(/<img /g)).toHaveLength(1);
+    expect(html).toMatch(/background:#d1fae5;border:1px solid #d1fae5">T<\/td>/);
+  });
+
   it('makes a stable token per user that differs by user and key', async () => {
     const t = await unsubscribeToken('11111111-1111-1111-1111-111111111111', 'k1');
     expect(t).toMatch(/^[0-9a-f]{32}$/);

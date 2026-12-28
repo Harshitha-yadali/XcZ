@@ -11,6 +11,8 @@ export interface MarketingJob {
   experience_required?: string | null;
   package_amount?: number | null;
   apply_check?: string | null;
+  /** Checked before sending; without it the card shows the company's first letter. */
+  logo?: string | null;
 }
 
 const SITE = 'https://primoboostai.in';
@@ -34,6 +36,17 @@ const lpa = (n?: number | null) => {
 };
 
 const pick = <T,>(list: T[], i: number) => list[((i % list.length) + list.length) % list.length];
+
+/** 46px logo box. The alt text is the first letter, so blocked pictures still look right. */
+const logoBox = (j: MarketingJob) => {
+  const letter = esc([...(j.company_name || '').trim()][0]?.toUpperCase() ?? '•');
+  const box = 'width:46px;height:46px;border-radius:10px;font-size:20px;font-weight:800;color:#047857;text-align:center';
+  const inner = j.logo
+    ? `<td width="46" height="46" align="center" valign="middle" style="${box};background:#ffffff;border:1px solid #e2e8f0"><img src="${esc(j.logo)}" width="36" alt="${letter}" style="display:block;margin:0 auto;width:36px;height:auto;max-height:36px;object-fit:contain;border:0"></td>`
+    : `<td width="46" height="46" align="center" valign="middle" style="${box};background:#d1fae5;border:1px solid #d1fae5">${letter}</td>`;
+  // Its own table, so a two-line job title does not stretch the box.
+  return `<td width="48" valign="top"><table cellpadding="0" cellspacing="0"><tr>${inner}</tr></table></td>`;
+};
 
 /** Year-End Offer: 27-31 Dec 2026 (IST). Same end and prices as the site and create-order. */
 export const isYearEnd = (now: number) => now >= Date.parse('2026-12-27T00:00:00+05:30') && now <= Date.parse(OFFERS_UNTIL_ISO);
@@ -101,9 +114,11 @@ export function marketingHtml(opts: {
         <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:12px;background:#ffffff">
           <tr><td style="padding:16px 18px">
             ${auto}
-            <div style="font-size:16px;font-weight:700;color:#0f172a">${esc(j.role_title)}</div>
-            <div style="font-size:14px;color:#334155;margin-top:2px">${esc(j.company_name)}</div>
-            ${meta ? `<div style="font-size:13px;color:#64748b;margin-top:6px">${meta}</div>` : ''}
+            <table width="100%" cellpadding="0" cellspacing="0"><tr>${logoBox(j)}<td valign="middle" style="padding-left:12px">
+              <div style="font-size:16px;font-weight:700;color:#0f172a">${esc(j.role_title)}</div>
+              <div style="font-size:14px;color:#334155;margin-top:2px">${esc(j.company_name)}</div>
+            </td></tr></table>
+            ${meta ? `<div style="font-size:13px;color:#64748b;margin-top:10px">${meta}</div>` : ''}
             <a href="${SITE}/jobs/${encodeURIComponent(j.id)}?${UTM}" style="display:inline-block;margin-top:12px;background:#10b981;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 18px;border-radius:8px">Apply now →</a>
           </td></tr>
         </table>
