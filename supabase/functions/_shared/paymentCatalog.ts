@@ -415,7 +415,7 @@ export const OFFERS_ON: boolean = offersAllowed();
 // table, so the site can show the price at once, before asking, and say what it goes up to.
 // The 5-pack must stay cheaper per resume than the single, or nobody has a reason to buy it.
 const YEAR_END_NAME = 'Year-End Offer';
-const yearEndStep = (ends_at: string, smart1: number, deep1: number, smart5: number, quick10: number): LiveOffer => ({
+const yearEndStep = (ends_at: string, smart1: number, deep1: number, smart5: number, quick10: number, packs: Record<string, number> = {}): LiveOffer => ({
   name: YEAR_END_NAME,
   ends_at,
   prices: {
@@ -423,12 +423,20 @@ const yearEndStep = (ends_at: string, smart1: number, deep1: number, smart5: num
     jd_optimization_deep_1_sale: deep1,
     jd_optimization_smart_5_sale: smart5,
     jd_optimization_quick_10_sale: quick10,
+    ...packs,
   },
 });
 export const YEAR_END_STEPS: LiveOffer[] = [
   yearEndStep('2026-12-28T23:59:59+05:30', 19, 39, 79, 29),
   yearEndStep('2026-12-30T23:59:59+05:30', 29, 49, 119, 39),
-  yearEndStep(OFFERS_UNTIL_ISO, 39, 59, 149, 49),
+  // Last day only (Karthik, 31 Dec): packs 80% off the list price. Quick 10 was already lower, so it stays.
+  yearEndStep(OFFERS_UNTIL_ISO, 39, 59, 99, 49, {
+    jd_optimization_smart_10_sale: 198,
+    jd_optimization_deep_5_sale: 199,
+    jd_optimization_deep_10_sale: 398,
+    jd_optimization_quick_25_sale: 245,
+    jd_optimization_quick_50_sale: 490,
+  }),
 ];
 /** The step on sale at a time (the last one once all are over). */
 export const yearEndOffer = (now: number = Date.now()): LiveOffer =>
@@ -477,6 +485,16 @@ export function applyLiveOffer(offer: LiveOffer | null) {
   SALE_END_LABEL = istDay(saleEndsMs);
   SALE_PRICES_UP_LABEL = istDay(saleEndsMs + 1000);
 }
+
+/** Percent off the list price on the Smart and Deep packs, or null unless all four are on sale at that discount or better. */
+export const packSaleOff = (now: Date = new Date()): number | null => {
+  const ids = ['smart_5', 'smart_10', 'deep_5', 'deep_10'].map((x) => `jd_optimization_${x}_sale`);
+  if (!isQuickSaleOn(now) || !ids.every((id) => QUICK_SALE_ADDON_IDS.includes(id))) return null;
+  return Math.min(...ids.map((id) => {
+    const item = findPaymentAddOn(id)!;
+    return Math.round((1 - item.price / saleUsualPrice(item)) * 100);
+  }));
+};
 
 /** The live single-resume sale item for a tier, or null when it is not on sale. */
 export const singleSaleAddOn = (tier: string, now: Date = new Date()): PaymentAddOnConfig | null => {
