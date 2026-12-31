@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { EmailService } from '../_shared/emailService.ts';
+import { denyUnlessServiceOrAdmin } from '../_shared/auth.ts';
 import { createClient } from 'jsr:@supabase/supabase-js';
 
 const corsHeaders = {
@@ -50,6 +51,10 @@ Deno.serve(async (req: Request) => {
       headers: corsHeaders,
     });
   }
+
+  // Sends any content to any address, so admins only: the site key is public.
+  const deny = await denyUnlessServiceOrAdmin(req, corsHeaders);
+  if (deny) return deny;
 
   if (req.method === 'GET') {
     const isAdmin = await getIsAdmin();
