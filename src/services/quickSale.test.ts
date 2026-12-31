@@ -1,6 +1,6 @@
 import { posterPrices } from '../components/offers/OfferPoster';
 import { describe, expect, it } from 'vitest';
-import { applyLiveOffer, YEAR_END_STEPS, yearEndOffer, untilWords, SALE_NEXT_PRICES, findPaymentAddOn, isQuickSaleOn, offersAllowed, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn } from '../../supabase/functions/_shared/paymentCatalog';
+import { applyLiveOffer, YEAR_END_STEPS, yearEndOffer, untilWords, SALE_NEXT_PRICES, findPaymentAddOn, isQuickSaleOn, offersAllowed, QUICK_SALE_ADDON_IDS, saleUsualPrice, singleSaleAddOn, packSaleOff } from '../../supabase/functions/_shared/paymentCatalog';
 
 // Lowest sale price per resume we accept: above the AI cost once the Anthropic credits run out.
 const FLOOR_PER_RESUME: Record<string, number> = { quick: 5, smart: 20, deep: 40 };
@@ -81,6 +81,20 @@ describe('Year-End Offer (27-31 Dec 2026)', () => {
     expect(untilWords(at('2026-12-28T23:59:59'), at('2026-12-28T00:10:00'))).toBe('tonight');
   });
 
+  it('last day: packs are 80% off list, Quick 10 keeps its lower price, and it ends at midnight', () => {
+    applyLiveOffer(yearEndOffer(at('2026-12-31T10:00:00')));
+    for (const id of ['smart_5', 'smart_10', 'deep_5', 'deep_10', 'quick_25', 'quick_50']) {
+      const item = findPaymentAddOn(`jd_optimization_${id}_sale`)!;
+      expect(Math.round((1 - item.price / saleUsualPrice(item)) * 100)).toBe(80);
+    }
+    expect(findPaymentAddOn('jd_optimization_quick_10_sale')!.price).toBe(49);
+    expect(packSaleOff(new Date('2026-12-31T23:59:59+05:30'))).toBe(80);
+    expect(packSaleOff(new Date('2027-01-01T00:00:00+05:30'))).toBeNull();
+    applyLiveOffer(YEAR_END_STEPS[1]);
+    expect(packSaleOff(new Date('2026-12-30T10:00:00+05:30'))).toBeNull();
+    applyLiveOffer(null);
+  });
+
   it('every step goes up, stays below regular and above AI cost, with the 5-pack cheapest per resume', () => {
     YEAR_END_STEPS.forEach((step, i) => {
       applyLiveOffer(step);
@@ -92,7 +106,9 @@ describe('Year-End Offer (27-31 Dec 2026)', () => {
         expect(sale.price).toBe(price);
         expect(price).toBeLessThan(regular.price);
         expect(price / sale.quantity).toBeGreaterThan(AI_COST[sale.optimizationTier!]);
-        if (i > 0) expect(price).toBeGreaterThan(YEAR_END_STEPS[i - 1].prices[id]);
+        const before = YEAR_END_STEPS[i - 1]?.prices[id];
+        // The last day's packs are the one planned price drop.
+        if (before && id !== 'jd_optimization_smart_5_sale') expect(price).toBeGreaterThan(YEAR_END_STEPS[i - 1].prices[id]);
       }
       expect(step.prices.jd_optimization_smart_5_sale / 5).toBeLessThan(step.prices.jd_optimization_smart_1_sale);
     });

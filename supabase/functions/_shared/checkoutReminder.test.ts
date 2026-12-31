@@ -32,10 +32,10 @@ describe('checkout reminder', () => {
 
   it('writes the approved text with the reasons and an unsubscribe link', () => {
     applyLiveOffer(YEAR_END_STEPS[2]);
-    const order = describeOrder(addOn('jd_optimization_smart_5_sale', 5), 149, new Date('2026-12-31T12:00:00+05:30'));
-    expect(reminderSubject(order)).toBe('Your 5 Smart resumes for ₹149 are still available');
+    const order = describeOrder(addOn('jd_optimization_smart_5_sale', 5), 99, new Date('2026-12-31T12:00:00+05:30'));
+    expect(reminderSubject(order)).toBe('Your 5 Smart resumes for ₹99 are still available');
     const html = reminderHtml({ name: 'Ravi Kumar', order, unsubscribeUrl: 'https://primoboostai.in/unsubscribe?u=x&t=y' });
-    expect(html).toContain("Hi Ravi, you didn't finish your payment for <b>5 Smart resumes (₹149)</b>. This price is available until 31 Dec.");
+    expect(html).toContain("Hi Ravi, you didn't finish your payment for <b>5 Smart resumes (₹99)</b>. This price is available until 31 Dec.");
     expect(html).toContain('/?offer=smart&amp;utm_source=email');
     expect(html).toContain('<li>Price is too high</li>');
     expect(html).toContain('unsubscribe?u=x&amp;t=y');

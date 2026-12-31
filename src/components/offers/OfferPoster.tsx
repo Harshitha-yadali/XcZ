@@ -3,12 +3,15 @@
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { findPaymentAddOn, QUICK_SALE_ADDON_IDS, SALE_NAME, SALE_NEXT_PRICES, SALE_PRICES_UP_LABEL, saleEndsAt, saleUsualPrice, singleSaleAddOn, untilWords } from '../../../supabase/functions/_shared/paymentCatalog';
+import { findPaymentAddOn, packSaleOff, QUICK_SALE_ADDON_IDS, SALE_NAME, SALE_NEXT_PRICES, SALE_PRICES_UP_LABEL, saleEndsAt, saleUsualPrice, singleSaleAddOn, untilWords } from '../../../supabase/functions/_shared/paymentCatalog';
 import { useSaleCountdown } from './QuickSale';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const PACKS = [
   { id: 'jd_optimization_smart_5_sale', tier: 'smart', name: '5 Smart' },
+  { id: 'jd_optimization_smart_10_sale', tier: 'smart', name: '10 Smart' },
+  { id: 'jd_optimization_deep_5_sale', tier: 'deep', name: '5 Deep' },
+  { id: 'jd_optimization_deep_10_sale', tier: 'deep', name: '10 Deep' },
   { id: 'jd_optimization_quick_10_sale', tier: 'quick', name: '10 Quick' },
 ] as const;
 
@@ -94,6 +97,7 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'quick' 
       return item ? [{ key: k.id as string, tier: k.tier as 'quick' | 'smart' | 'deep', name: k.name, was: saleUsualPrice(item), now: item.price }] : [];
     }),
   ];
+  const packOff = packSaleOff();
   const nextPrice = SALE_NEXT_PRICES?.[`jd_optimization_${hero.tier}_1_sale`];
 
   const rise = (delay: number) => (still ? {} : {
@@ -153,7 +157,11 @@ export const OfferPoster: React.FC<{ onClose: () => void; onBuy: (tier: 'quick' 
             </span>
           </motion.button>
 
-          <div className={`mt-2.5 grid gap-2.5 ${['', '', 'grid-cols-2', 'grid-cols-3'][tiles.length] ?? 'grid-cols-2'}`}>
+          {packOff && (
+            <p className="mt-3 rounded-xl bg-rose-600 px-3 py-2 text-base font-extrabold">Today only: {packOff}% OFF Smart and Deep packs</p>
+          )}
+
+          <div className={`mt-2.5 grid gap-2.5 ${tiles.length < 2 ? '' : tiles.length % 3 === 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
             {tiles.map((tile) => (
               <button key={tile.key} type="button" onClick={() => onBuy(tile.tier)} className="rounded-2xl border border-indigo-300/40 bg-white/5 px-2 py-2.5 hover:bg-white/10">
                 <span className="block text-sm font-bold">{tile.name}</span>
