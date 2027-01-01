@@ -1,4 +1,4 @@
-// Unsubscribes a user from the daily job marketing email. No login: the link
+// Unsubscribes a user from marketing mail, or with l=job_alerts from their job alerts. No login: the link
 // carries the user id and an HMAC token (see _shared/marketingEmail.ts).
 // Called by the /unsubscribe page (GET) and by mail apps' one-click
 // List-Unsubscribe (POST). Deployed with --no-verify-jwt.
@@ -23,8 +23,9 @@ Deno.serve(async (req) => {
     return json({ success: false, error: 'This unsubscribe link is not valid.' }, 400);
   }
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey);
-  const { error } = await supabase.from('marketing_emails')
-    .upsert({ user_id: u, unsubscribed_at: new Date().toISOString() });
+  const { error } = url.searchParams.get('l') === 'job_alerts'
+    ? await supabase.from('job_notification_subscriptions').update({ is_subscribed: false }).eq('user_id', u)
+    : await supabase.from('marketing_emails').upsert({ user_id: u, unsubscribed_at: new Date().toISOString() });
   if (error) return json({ success: false, error: 'Could not unsubscribe. Please try again.' }, 500);
   return json({ success: true });
 });

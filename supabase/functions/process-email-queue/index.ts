@@ -1,13 +1,17 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { EmailService, logEmailSend, replaceTemplateVariables } from '../_shared/emailService.ts';
+import { isFinal } from '../_shared/mailPolicy.ts';
 import { denyUnlessServiceOrAdmin } from "../_shared/auth.ts";
+import { cleanupExpiredSessionResumes } from '../_shared/sessionResumeStorage.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
 };
+
+const TRANSACTIONAL = new Set(['session_reminder_24h']);
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -25,6 +29,12 @@ Deno.serve(async (req: Request) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // Resumes uploaded for a session are deleted after a day, whether or not there is mail to send.
+    const cleaned = await cleanupExpiredSessionResumes(supabase, 100).catch((error) => {
+      console.error('Failed to clean up expired session resumes:', error);
+      return { deleted: 0 };
+    });
+
     // Get pending emails from queue
     const { data: pendingEmails, error: queueError } = await supabase.rpc('get_pending_emails', {
       p_limit: 50
@@ -41,7 +51,8 @@ Deno.serve(async (req: Request) => {
         JSON.stringify({
           success: true,
           message: 'No pending emails to process',
-          processed: 0
+          processed: 0,
+          cleanedSessionResumes: cleaned.deleted
         }),
         {
           status: 200,
@@ -58,13 +69,15 @@ Deno.serve(async (req: Request) => {
     const emailService = new EmailService();
     let processedCount = 0;
     let failedCount = 0;
+    let stopped: string | undefined;
 
     for (const queuedEmail of pendingEmails) {
       try {
         console.log(`Processing queued email ${queuedEmail.id} for ${queuedEmail.recipient_email}`);
 
-        // Check if user should receive this email type
-        if (queuedEmail.user_id) {
+        // Things the person booked are sent as booked; anything else obeys their mail settings.
+        const bulk = !TRANSACTIONAL.has(queuedEmail.email_type);
+        if (bulk && queuedEmail.user_id) {
           const { data: shouldSend } = await supabase.rpc('should_send_email', {
             p_user_id: queuedEmail.user_id,
             p_email_type: queuedEmail.email_type,
@@ -112,11 +125,21 @@ Deno.serve(async (req: Request) => {
 
         // Send email
         const result = await emailService.sendEmail({
+          ...(bulk ? { kind: 'bulk' as const, list: 'marketing' as const } : {}),
+          userId: queuedEmail.user_id ?? undefined,
+          key: `queue:${queuedEmail.id}`,
           to: queuedEmail.recipient_email,
           subject: subject,
           html: htmlContent,
           text: textContent
         });
+
+        if (result.stop || result.reason === 'in_progress') {
+          // Nothing wrong with this mail: put it back without using up a try.
+          await supabase.from('email_queue').update({ status: 'pending' }).eq('id', queuedEmail.id);
+          if (result.stop) { stopped = result.reason; break; }
+          continue;
+        }
 
         if (result.success) {
           // Update queue status to sent
@@ -127,7 +150,7 @@ Deno.serve(async (req: Request) => {
           });
 
           // Log email send
-          if (queuedEmail.user_id) {
+          if (queuedEmail.user_id && !result.duplicate) {
             await logEmailSend(
               supabase,
               queuedEmail.user_id,
@@ -144,7 +167,7 @@ Deno.serve(async (req: Request) => {
           // Update queue status to failed (will retry if attempts < max_attempts)
           await supabase.rpc('update_email_queue_status', {
             p_queue_id: queuedEmail.id,
-            p_status: queuedEmail.attempts + 1 >= queuedEmail.max_attempts ? 'failed' : 'pending',
+            p_status: isFinal(result.reason) ? 'failed' : 'pending',
             p_error_message: result.error || 'Failed to send email'
           });
 
@@ -178,7 +201,12 @@ Deno.serve(async (req: Request) => {
       }
 
       // Small delay between emails to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    if (stopped) {
+      await supabase.from('email_queue').update({ status: 'pending' })
+        .in('id', pendingEmails.map((q: { id: string }) => q.id)).eq('status', 'processing');
     }
 
     return new Response(
@@ -187,7 +215,9 @@ Deno.serve(async (req: Request) => {
         message: `Email queue processing complete`,
         total: pendingEmails.length,
         processed: processedCount,
-        failed: failedCount
+        failed: failedCount,
+        cleanedSessionResumes: cleaned.deleted,
+        stopped
       }),
       {
         status: 200,

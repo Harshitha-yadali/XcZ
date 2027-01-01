@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   if (lastSeen) {
     const since = new Date(lastSeen).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
     const sent = await new EmailService().sendEmail({
-      to: OWNER,
+      kind: 'internal', to: OWNER,
       subject: 'Auto Apply is down: restart the server worker',
       html: `<p>The Auto Apply worker last answered on <b>${since}</b>.</p><p>Until it is back, every job is offered as Smart Apply, so nobody is charged for an application we cannot send.</p><p>On the server, open PowerShell as Administrator and run:<br><code>Start-ScheduledTask -TaskName 'PrimoBoost Apply Worker'</code></p>`,
     }).catch((error) => ({ success: false, error: String(error) }));

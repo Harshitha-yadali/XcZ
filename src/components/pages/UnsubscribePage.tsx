@@ -10,6 +10,7 @@ export const UnsubscribePage = () => {
   const [params] = useSearchParams();
   const u = params.get('u') ?? '';
   const t = params.get('t') ?? '';
+  const alerts = params.get('l') === 'job_alerts';
   const linkOk = Boolean(u && t);
   const [state, setState] = useState<'ask' | 'working' | 'done' | 'error'>(linkOk ? 'ask' : 'error');
   const [message, setMessage] = useState(linkOk ? '' : 'This unsubscribe link is incomplete. Please use the link from the email.');
@@ -20,7 +21,7 @@ export const UnsubscribePage = () => {
 
   const unsubscribe = () => {
     setState('working');
-    fetch(getSupabaseEdgeFunctionUrl('marketing-unsubscribe', new URLSearchParams({ u, t })))
+    fetch(getSupabaseEdgeFunctionUrl('marketing-unsubscribe', new URLSearchParams({ u, t, ...(alerts ? { l: 'job_alerts' } : {}) })))
       .then((r) => r.json())
       .then((d) => {
         setState(d.success ? 'done' : 'error');
@@ -33,7 +34,7 @@ export const UnsubscribePage = () => {
   };
 
   const heading = {
-    ask: 'Stop the daily job emails?',
+    ask: alerts ? 'Stop your job alert emails?' : 'Stop job, offer and reminder emails?',
     working: 'Unsubscribing…',
     done: "You're unsubscribed",
     error: "We couldn't unsubscribe you",
@@ -44,9 +45,9 @@ export const UnsubscribePage = () => {
       <div className="max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-8 text-center">
         <h1 className="text-2xl font-semibold text-white">{heading}</h1>
         <p className="mt-3 text-sm leading-6 text-slate-400">
-          {state === 'ask' && "You'll stop getting new-job emails from PrimoBoost AI. Your account and Auto Apply keep working."}
+          {state === 'ask' && "You'll stop getting these emails from PrimoBoost AI. Your account and Auto Apply keep working."}
           {state === 'working' && 'One moment.'}
-          {state === 'done' && "You won't get the daily job emails any more. Your account and Auto Apply keep working as before."}
+          {state === 'done' && "You won't get these emails any more. Your account and Auto Apply keep working as before."}
           {state === 'error' && message}
         </p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">

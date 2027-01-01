@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { EmailService, logEmailSend } from '../_shared/emailService.ts';
+import { EmailService, logEmailSend, type SendResult } from '../_shared/emailService.ts';
 import { REFERRAL_RESUME_BUCKET_ID } from '../_shared/referralResumeStorage.ts';
 
 const corsHeaders = {
@@ -194,6 +194,8 @@ Deno.serve(async (req: Request) => {
 
     const adminSubject = `New referral submission: ${companyName} - ${roleTitle}`;
     const adminResult = await emailService.sendEmail({
+      kind: 'internal',
+      key: `referral:${submission.id}:admin`,
       to: adminRecipientList,
       subject: adminSubject,
       html: buildAdminHtml({
@@ -207,7 +209,7 @@ Deno.serve(async (req: Request) => {
       }),
     });
 
-    await logEmailSend(
+    if (!adminResult.duplicate) await logEmailSend(
       supabase,
       submission.user_id,
       'referral_submission_admin_notification',
@@ -217,10 +219,11 @@ Deno.serve(async (req: Request) => {
       adminResult.error,
     );
 
-    let clientResult = { success: false, error: 'Client email skipped' };
+    let clientResult: SendResult = { success: false, error: 'Client email skipped' };
     if (submission.contact_email) {
       const clientSubject = `Referral request received: ${companyName} - ${roleTitle}`;
       clientResult = await emailService.sendEmail({
+        key: `referral:${submission.id}:client`,
         to: submission.contact_email,
         subject: clientSubject,
         html: buildClientHtml({
@@ -230,7 +233,7 @@ Deno.serve(async (req: Request) => {
         }),
       });
 
-      await logEmailSend(
+      if (!clientResult.duplicate) await logEmailSend(
         supabase,
         submission.user_id,
         'referral_submission_client_confirmation',

@@ -102,12 +102,12 @@ Deno.serve(async (req) => {
 
     const mail = new EmailService();
     await mail.sendEmail({
-      to: user.email!, subject: `PrimoBoost support ticket #${ticket.id}`,
+      key: `ticket:${ticket.id}`, to: user.email!, subject: `PrimoBoost support ticket #${ticket.id}`,
       html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;max-width:600px"><p>We got your message:</p><blockquote style="color:#555">${esc(text)}</blockquote><p style="white-space:pre-wrap">${esc(v.reply)}</p><p style="color:#888;font-size:12px">Ticket #${ticket.id}. Reply to primoboostai@gmail.com if you need more help.</p></div>`,
     });
     if (status !== 'answered') {
       await mail.sendEmail({
-        to: OWNER, subject: `Support #${ticket.id} (${status}, ${v.side} side): ${text.slice(0, 50)}`,
+        kind: 'internal', key: `ticket:${ticket.id}:owner`, to: OWNER, subject: `Support #${ticket.id} (${status}, ${v.side} side): ${text.slice(0, 50)}`,
         html: `<div style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">Customer: ${esc(user.email ?? '')}\n\nMessage:\n${esc(text)}\n\nDoctor's diagnosis:\n${esc(v.diagnosis)}\n\nReply sent:\n${esc(v.reply)}${recovered.length ? `\n\nAuto-fixed: ${esc(recovered.join(', '))}` : ''}${v.bug ? `\n\nBug: ${esc(v.bug)}\nAuto-fix PR: ${dispatched ? 'started (waits for your merge)' : 'not started'}` : ''}</div>`,
       });
     }
@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     console.error('support_ticket_failed', ticket.id, String(e));
     await supabase.from('support_tickets').update({ status: 'escalated', diagnosis: `Doctor failed: ${String(e).slice(0, 300)}` }).eq('id', ticket.id);
-    await new EmailService().sendEmail({ to: OWNER, subject: `Support #${ticket.id} needs you (Doctor failed)`, html: `<pre>${esc(user.email ?? '')}\n\n${esc(text)}</pre>` });
+    await new EmailService().sendEmail({ kind: 'internal', key: `ticket:${ticket.id}:owner`, to: OWNER, subject: `Support #${ticket.id} needs you (Doctor failed)`, html: `<pre>${esc(user.email ?? '')}\n\n${esc(text)}</pre>` });
     return json({ ticket: ticket.id, status: 'escalated', reply: 'Thanks, your ticket is open. The founder will check your account and reply by email.' });
   }
 });

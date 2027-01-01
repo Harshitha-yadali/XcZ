@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
     const title = broken.length ? `QA: ${broken.length} broken (${today})` : `QA: all working (${today})`;
     const report = broken.length ? broken.map((b) => `- ${b}`).join('\n') : 'Every scheduled job, crew report, Instagram post and workflow checked out.';
     if (preview) return json({ success: true, preview, title, broken, state });
-    const sent = await new EmailService().sendEmail({ to: OWNER, subject: title, html: reportHtml(title, report).replace('Growth crew', 'QA crew') });
+    const sent = await new EmailService().sendEmail({ kind: 'internal', to: OWNER, subject: title, html: reportHtml(title, report).replace('Growth crew', 'QA crew') });
     console.log('qa_crew', { broken: broken.length, emailed: sent.success });
     return json({ success: true, broken, emailed: sent.success });
   } catch (e) {

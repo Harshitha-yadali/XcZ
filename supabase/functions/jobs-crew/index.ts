@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
 
     await supabase.from('growth_reports').insert({ mode: 'jobs', numbers: { added: added.length, found: finds.length, new: picked.length, filled }, report });
     const sent = await new EmailService().sendEmail({
-      to: OWNER, subject: title,
+      kind: 'internal', to: OWNER, subject: title,
       html: reportHtml(title, report).replace('Growth crew, PrimoBoost AI. Advice only: nothing was sent, posted or changed.', 'Jobs crew, PrimoBoost AI. The jobs above are live on the site; the daily job emails pick them up.'),
     });
     console.log('jobs_crew', { added: added.length, found: finds.length, skipped: skipped.length, emailed: sent.success });

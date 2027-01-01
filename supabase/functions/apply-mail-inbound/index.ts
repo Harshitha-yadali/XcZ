@@ -118,6 +118,7 @@ async function keep(supabase: any, to: string, message: any): Promise<boolean> {
     const files = (message.attachments || []).length;
     const note = `From ${mail.from_address}, sent to your PrimoBoost job address. Reply to this email to answer them.${files ? ` It came with ${files} attachment(s), which are not included here.` : ''}`;
     const sent = await new EmailService().sendEmail({
+      key: `forward:${kept.id}`,
       to: forwardTo,
       subject: mail.subject || 'A message about your application',
       text: `${note}\n\n${mail.body}`,

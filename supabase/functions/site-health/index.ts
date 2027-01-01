@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     const report = `${problems.map((p) => `- ${p}`).join('\n')}\n\nThe product crew is looking for a code fix; a PR comes if it finds one. Check https://primoboostai.in and Admin → Funnel.`;
     await supabase.from('growth_reports').insert({ mode: 'health', numbers: { key, problems }, report });
     const title = `⚠ Site problem: ${problems[0].slice(0, 60)}`;
-    const sent = await new EmailService().sendEmail({ to: OWNER, subject: title, html: reportHtml('Site health alert', report) });
+    const sent = await new EmailService().sendEmail({ kind: 'internal', to: OWNER, subject: title, html: reportHtml('Site health alert', report) });
     // Product crew auto-fix (.github/workflows/auto-fix.yml). The repo is public: no numbers.
     let dispatched = false;
     const gh = Deno.env.get('GITHUB_DISPATCH_TOKEN');

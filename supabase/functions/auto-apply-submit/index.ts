@@ -391,8 +391,10 @@ async function emailLoginRequest(
 
     // Loaded only here: the mail library is not needed on a normal run.
     const { EmailService, logEmailSend } = await import('../_shared/emailService.ts');
-    const sent = await new EmailService().sendEmail({ to: user.email, subject, html });
-    await logEmailSend(supabase, user.id, 'notification', user.email, subject, sent.success ? 'sent' : 'failed', sent.error);
+    const sent = await new EmailService().sendEmail({
+      key: `signin:${user.id}:${site}:${refused}:${new Date().toISOString().slice(0, 10)}`, to: user.email, subject, html,
+    });
+    if (!sent.duplicate) await logEmailSend(supabase, user.id, 'notification', user.email, subject, sent.success ? 'sent' : 'failed', sent.error);
   } catch (error) {
     console.error('Could not email the sign-in request:', error);
   }
