@@ -94,23 +94,6 @@ export const SessionPayment: React.FC<SessionPaymentProps> = ({
     };
   }, [service.id]);
 
-  const enrichBookingResultWithCredits = async (result: BookingResult): Promise<BookingResult> => {
-    if (!result.booking_id) {
-      return result;
-    }
-
-    const creditsResult = await sessionBookingService.grantSessionBookingCredits(result.booking_id);
-    if (!creditsResult.success) {
-      console.error('Failed to grant session score check credits:', creditsResult.error);
-      return result;
-    }
-
-    return {
-      ...result,
-      score_check_credits: creditsResult.scoreCheckCredits,
-    };
-  };
-
   const sendClientConfirmationEmail = async (
     result: BookingResult,
     serviceToUse: SessionService
@@ -174,9 +157,8 @@ export const SessionPayment: React.FC<SessionPaymentProps> = ({
     setProcessing(false);
 
     if (result.success) {
-      const enrichedResult = await enrichBookingResultWithCredits(result);
-      await sendClientConfirmationEmail(enrichedResult, serviceToUse);
-      onSuccess(enrichedResult);
+      await sendClientConfirmationEmail(result, serviceToUse);
+      onSuccess(result);
       return;
     }
 
@@ -352,15 +334,6 @@ export const SessionPayment: React.FC<SessionPaymentProps> = ({
         (promoToUse?.couponApplied && freeCheckout && expectedAmount > 0) ||
         (promoToUse?.couponApplied && !freeCheckout && Number(serverAmount) !== expectedAmount)
       ) {
-        if (transactionId) {
-          await sessionBookingService.updatePaymentTransaction(
-            transactionId,
-            '',
-            orderId || '',
-            'cancelled'
-          );
-        }
-
         setError(
           'Promo pricing is not updated on the server yet. Deploy the latest create-order and validate-coupon functions in Supabase, then try again.'
         );
@@ -381,20 +354,27 @@ export const SessionPayment: React.FC<SessionPaymentProps> = ({
         description: effectiveService.title,
         order_id: orderId,
         handler: async (response: any) => {
-          const updated = await sessionBookingService.updatePaymentTransaction(
-            transactionId,
-            response.razorpay_payment_id,
-            response.razorpay_order_id || orderId,
-            'success'
-          );
+          try {
+            // The server checks the payment with Razorpay; the slot is booked only after that.
+            const verifyResponse = await fetchWithSupabaseFallback(getSupabaseEdgeFunctionUrl('verify-payment'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                transactionId,
+              }),
+            });
+            const verified = await verifyResponse.json();
+            if (!verifyResponse.ok || !verified.success) throw new Error(verified.error || 'Payment not verified');
 
-          if (!updated) {
-            setError('Payment recorded but booking failed. Contact support.');
+            await finalizeBooking(effectiveService, transactionId);
+          } catch (err) {
+            console.error('Session payment verification failed:', err);
+            setError(`We could not confirm your payment. Please do not pay again. Contact support with payment ID ${response.razorpay_payment_id}.`);
             setProcessing(false);
-            return;
           }
-
-          await finalizeBooking(effectiveService, transactionId);
         },
         prefill: {
           name: user.name,
@@ -406,12 +386,6 @@ export const SessionPayment: React.FC<SessionPaymentProps> = ({
         modal: {
           ondismiss: () => {
             setProcessing(false);
-            sessionBookingService.updatePaymentTransaction(
-              transactionId,
-              '',
-              '',
-              'cancelled'
-            );
           },
         },
       };
@@ -476,7 +450,7 @@ export const SessionPayment: React.FC<SessionPaymentProps> = ({
           <div className="flex items-center gap-2 text-amber-400">
             <Gift className="w-4 h-4" />
             <span className="text-sm font-medium">
-              Bonus: +{currentService.bonus_credits} JD Credits + {SESSION_SCORE_CHECK_BONUS} Score Checks
+              Bonus: {currentService.bonus_credits > 0 && `+${currentService.bonus_credits} JD Credits `}+{SESSION_SCORE_CHECK_BONUS} Score Checks
             </span>
           </div>
         </div>

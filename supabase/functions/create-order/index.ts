@@ -215,7 +215,7 @@ Deno.serve(async (req: Request) => {
           .eq('user_id', user.id)
           .eq('purchase_type', 'session_booking')
           .ilike('coupon_code', normalizedCoupon)
-          .in('status', ['success', 'pending']);
+          .or(`status.eq.success,and(status.eq.pending,created_at.gte.${getPricingPlanCouponPendingHoldSinceIso()})`);
 
         if (sessionCouponUsageError) {
           throw new Error('Failed to verify session promo usage.');

@@ -219,7 +219,7 @@ export const SessionBookingSuccess: React.FC<SessionBookingSuccessProps> = ({
       )}
 
       {/* Credits Badge */}
-      {bookingResult.bonus_credits && bookingResult.bonus_credits > 0 && (
+      {((bookingResult.bonus_credits ?? 0) > 0 || (bookingResult.score_check_credits ?? 0) > 0) && (
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -228,8 +228,11 @@ export const SessionBookingSuccess: React.FC<SessionBookingSuccessProps> = ({
         >
           <Gift className="w-6 h-6 text-amber-400 flex-shrink-0" />
           <p className="text-amber-300 text-sm font-medium text-left">
-            {bookingResult.bonus_credits} JD Optimization Credits have been added to your
-            account!
+            {[
+              (bookingResult.bonus_credits ?? 0) > 0 && `${bookingResult.bonus_credits} JD Optimization Credits`,
+              (bookingResult.score_check_credits ?? 0) > 0 && `${bookingResult.score_check_credits} Resume Score Checks`,
+            ].filter(Boolean).join(' and ')}{' '}
+            have been added to your account!
           </p>
         </motion.div>
       )}

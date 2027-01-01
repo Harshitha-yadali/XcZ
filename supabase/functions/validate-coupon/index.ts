@@ -82,7 +82,7 @@ serve(async (req) => {
         .eq('user_id', userId)
         .eq('purchase_type', 'session_booking')
         .ilike('coupon_code', normalizedCouponKey)
-        .in('status', ['success', 'pending']);
+        .or(`status.eq.success,and(status.eq.pending,created_at.gte.${getPricingPlanCouponPendingHoldSinceIso()})`);
 
       if (couponUsageError) {
         console.error('Error checking session promo usage:', couponUsageError);

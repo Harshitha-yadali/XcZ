@@ -60,6 +60,8 @@ describe('processPayment', () => {
     opened.modal.ondismiss();
     expect(await done).toMatchObject({ success: false, cancelled: true });
     expect(pending.announceLeft).toHaveBeenCalledWith({ plan: 'addon_only_purchase', amount: 49 });
+    // A late UPI payment still needs the order to be pending, so closing must not cancel it.
+    expect(fetchFn.mock.calls.map((c) => c[0])).toEqual(['create-order']);
   });
 
   it('only passes real Indian mobile numbers', async () => {
