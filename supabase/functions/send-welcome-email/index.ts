@@ -270,14 +270,15 @@ Deno.serve(async (req: Request) => {
     const subject = 'Welcome to PrimoBoost AI!';
 
     const result = await emailService.sendEmail({
+      key: `welcome:${user.id}`,
       to: emailData.recipientEmail,
       subject: subject,
       html: emailHtml,
     });
 
-    await logEmailSend(
+    if (!result.duplicate) await logEmailSend(
       supabase,
-      emailData.userId,
+      user.id,
       'welcome',
       emailData.recipientEmail,
       subject,

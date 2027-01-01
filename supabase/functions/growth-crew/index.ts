@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     if (preview) return json({ success: true, preview, title, facts, report });
 
     await supabase.from('growth_reports').insert({ mode: plan.mode, numbers: { now, prev }, report });
-    const sent = await new EmailService().sendEmail({ to: OWNER, subject: title, html: reportHtml(title, report) });
+    const sent = await new EmailService().sendEmail({ kind: 'internal', to: OWNER, subject: title, html: reportHtml(title, report) });
     console.log('growth_crew', { mode: plan.mode, emailed: sent.success, error: sent.error });
     return json({ success: true, mode: plan.mode, emailed: sent.success, error: sent.error });
   } catch (e) {

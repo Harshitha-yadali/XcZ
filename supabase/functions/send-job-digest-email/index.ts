@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { EmailService } from '../_shared/emailService.ts';
-import { denyUnlessServiceOrAdmin } from "../_shared/auth.ts";
+import { istDate } from '../_shared/mailPolicy.ts';
+import { denyUnlessServiceOrAdmin, getCaller } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -47,6 +48,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const emailData: JobDigestRequest = await req.json();
+    // From the admin page it is a test: sent as asked, and no subscriber's record changes.
+    const test = !(await getCaller(req)).isService;
     const siteUrl = Deno.env.get('SITE_URL') || 'https://primoboostai.in';
     const logoUrl = 'https://res.cloudinary.com/dlkovvlud/image/upload/w_1000,c_fill,ar_1:1,g_auto,r_max,bo_5px_solid_red,b_rgb:262c35/v1751536902/a-modern-logo-design-featuring-primoboos_XhhkS8E_Q5iOwxbAXB4CqQ_HnpCsJn4S1yrhb826jmMDw_nmycqj.jpg';
     const jobCount = emailData.jobs.length;
@@ -186,6 +189,7 @@ Manage preferences: ${siteUrl}/profile
 
     const emailService = new EmailService();
     const result = await emailService.sendEmail({
+      ...(test ? {} : { kind: 'bulk' as const, list: 'job_alerts' as const, userId: emailData.userId, key: `digest:${emailData.userId}:${istDate()}` }),
       to: emailData.recipientEmail,
       subject: emailSubject,
       html: emailHtml,
@@ -198,7 +202,7 @@ Manage preferences: ${siteUrl}/profile
 
     const emailStatus = result.success ? 'sent' : 'failed';
 
-    await supabase.from('email_logs').insert({
+    if (!result.duplicate) await supabase.from('email_logs').insert({
       user_id: emailData.userId,
       recipient_email: emailData.recipientEmail,
       email_type: 'job_digest',
@@ -209,7 +213,7 @@ Manage preferences: ${siteUrl}/profile
       sent_at: result.success ? new Date().toISOString() : null,
     });
 
-    if (result.success) {
+    if (result.success && !test && !result.duplicate) {
       for (const job of emailData.jobs) {
         try {
           await supabase.rpc('log_notification_send', {
@@ -233,9 +237,9 @@ Manage preferences: ${siteUrl}/profile
     }
 
     return new Response(
-      JSON.stringify({ success: result.success, messageId: result.messageId }),
+      JSON.stringify(result),
       {
-        status: 200,
+        status: result.success ? 200 : 502,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );

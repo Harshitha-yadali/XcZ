@@ -46,6 +46,12 @@ export function describeOrder(notes: { planId?: string; selectedAddOns?: string 
   return fallback;
 }
 
+/** Any sign of money at Razorpay: captured, held, or taken and given back. */
+export function orderLooksPaid(order: { status?: string; amount_paid?: number }, payments: { items?: { status?: string }[] }): boolean {
+  return order.status === 'paid' || Number(order.amount_paid) > 0 ||
+    (payments.items ?? []).some((p) => ['authorized', 'captured', 'refunded'].includes(p.status ?? ''));
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const firstName = (name: string) => (name || '').trim().split(/\s+/)[0] || 'there';
 

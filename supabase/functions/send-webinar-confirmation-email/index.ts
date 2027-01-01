@@ -40,6 +40,12 @@ Deno.serve(async (req: Request) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    const { data: registration } = await supabase.from('webinar_registrations')
+      .select('user_id, email').eq('id', emailData.registrationId).maybeSingle();
+    if (!registration || (registration.user_id !== user.id && registration.email?.toLowerCase() !== user.email.toLowerCase())) {
+      return denied("Registration not found.", 403, corsHeaders);
+    }
+
     const emailHtml = `
 <!DOCTYPE html>
 <html lang="en">
@@ -247,14 +253,15 @@ Deno.serve(async (req: Request) => {
     const subject = `Webinar Confirmed: ${emailData.webinarTitle}`;
 
     const result = await emailService.sendEmail({
+      key: `webinar:${emailData.registrationId}`,
       to: emailData.recipientEmail,
       subject: subject,
       html: emailHtml,
     });
 
-    await logEmailSend(
+    if (!result.duplicate) await logEmailSend(
       supabase,
-      emailData.registrationId,
+      user.id,
       'webinar_confirmation',
       emailData.recipientEmail,
       subject,

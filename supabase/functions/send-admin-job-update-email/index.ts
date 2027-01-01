@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { EmailService, logEmailSend } from '../_shared/emailService.ts';
+import { istDate } from '../_shared/mailPolicy.ts';
 import { denyUnlessServiceOrAdmin } from "../_shared/auth.ts";
 
 const corsHeaders = {
@@ -78,6 +79,7 @@ Deno.serve(async (req: Request) => {
     const emailService = new EmailService();
     let sentCount = 0;
     let failedCount = 0;
+    let stopped: string | undefined;
 
     // Generate changes HTML if available
     let changesHtml = '';
@@ -302,11 +304,15 @@ Deno.serve(async (req: Request) => {
         const subject = `${actionIcon} ${actionText}: ${emailData.jobTitle} at ${emailData.companyName}`;
 
         const result = await emailService.sendEmail({
+          kind: 'bulk', list: 'marketing', userId: user.id,
+          key: `jobupdate:${emailData.jobId}:${emailData.updateType}:${istDate()}:${user.id}`,
           to: user.email!,
           subject: subject,
           html: emailHtml,
         });
 
+        if (result.stop) { stopped = result.reason; break; }
+        if (result.duplicate) continue;
         if (result.success) {
           sentCount++;
           await logEmailSend(
@@ -341,6 +347,7 @@ Deno.serve(async (req: Request) => {
         message: `Job update notifications sent successfully`,
         sentCount: sentCount,
         failedCount: failedCount,
+        stopped,
         totalUsers: usersWithPreferences.length
       }),
       {

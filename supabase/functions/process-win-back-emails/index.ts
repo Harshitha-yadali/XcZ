@@ -101,6 +101,11 @@ Deno.serve(async (req: Request) => {
 
     for (const userId of eligibleUserIds) {
       try {
+        // Asked per person: the list above stops at the API's row limit.
+        const { data: paid, error: paidCheck } = await supabase
+          .from('payment_transactions').select('id').eq('user_id', userId).eq('status', 'success').limit(1);
+        if (paidCheck || paid.length) continue;
+
         const { data: userData, error: userError } = await supabase.auth.admin.getUserById(userId);
         if (userError || !userData?.user?.email) {
           errors.push(`User ${userId}: failed to fetch email`);
@@ -123,15 +128,14 @@ Deno.serve(async (req: Request) => {
             recipientName: userName,
             overallScore: score.overall_score,
             jobTitle: score.job_title || undefined,
+            sequence: sendCountByUser.get(userId) || 0,
           }),
         });
 
-        if (!emailResponse.ok) {
-          errors.push(`User ${userId}: send failed (${emailResponse.status})`);
-          continue;
-        }
-
-        emailsSent++;
+        const result = await emailResponse.json().catch(() => ({}));
+        if (result.stop) { errors.push(`Stopped: ${result.reason}`); break; }
+        if (!result.success) errors.push(`User ${userId}: ${result.reason ?? emailResponse.status}`);
+        else if (!result.duplicate) emailsSent++;
       } catch (err) {
         errors.push(`User ${userId}: ${err.message}`);
       }

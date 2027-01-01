@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { digestDue } from '../_shared/mailPolicy.ts';
 import { denyUnlessServiceOrAdmin } from "../_shared/auth.ts";
 
 const corsHeaders = {
@@ -50,6 +51,7 @@ Deno.serve(async (req: Request) => {
       .select(`
         user_id,
         preferred_domains,
+        notification_frequency,
         last_sent_at
       `)
       .eq('is_subscribed', true)
@@ -87,6 +89,8 @@ Deno.serve(async (req: Request) => {
     // Process each user
     for (const subscription of subscriptions) {
       try {
+        if (!digestDue(subscription.notification_frequency, subscription.last_sent_at)) continue;
+
         // Get user email from auth.users
         const { data: userData, error: userError } = await supabase.auth.admin.getUserById(
           subscription.user_id
@@ -141,15 +145,14 @@ Deno.serve(async (req: Request) => {
           }
         );
 
-        if (!emailResponse.ok) {
-          const errorText = await emailResponse.text();
-          console.error(`Failed to send email to ${userEmail}:`, errorText);
-          errors.push(`User ${subscription.user_id}: Failed to send email`);
+        const emailResult = await emailResponse.json().catch(() => ({}));
+        if (emailResult.stop) { errors.push(`Stopped: ${emailResult.reason}`); break; }
+        if (!emailResult.success) {
+          errors.push(`User ${subscription.user_id}: ${emailResult.reason ?? emailResponse.status}`);
           continue;
         }
-
-        const emailResult = await emailResponse.json();
-        console.log(`Successfully sent digest to ${userEmail}: ${jobs.length} jobs`);
+        if (emailResult.duplicate) continue;
+        console.log(`Sent digest to ${subscription.user_id}: ${jobs.length} jobs`);
 
         emailsSent++;
         totalJobsSent += jobs.length;

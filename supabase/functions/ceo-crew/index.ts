@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
     const stop = offerId
       ? `<p><a href="${Deno.env.get('SUPABASE_URL')}/functions/v1/ceo-crew?stop=${offerId}&sig=${await sign(String(offerId))}" style="background:#dc2626;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Stop this offer</a></p>`
       : '';
-    const sent = await new EmailService().sendEmail({ to: OWNER, subject: title, html: reportHtml(title, report).replace('Advice only: nothing was sent, posted or changed.', 'The offer above is live if it says LIVE; everything else is advice.') + stop });
+    const sent = await new EmailService().sendEmail({ kind: 'internal', to: OWNER, subject: title, html: reportHtml(title, report).replace('Advice only: nothing was sent, posted or changed.', 'The offer above is live if it says LIVE; everything else is advice.') + stop });
     console.log('ceo_crew', { offerId, broken, emailed: sent.success });
     return json({ success: true, offerId, broken, emailed: sent.success });
   } catch (e) {

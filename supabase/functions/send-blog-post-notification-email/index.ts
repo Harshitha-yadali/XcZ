@@ -80,6 +80,7 @@ Deno.serve(async (req: Request) => {
     const emailService = new EmailService();
     let sentCount = 0;
     let failedCount = 0;
+    let stopped: string | undefined;
 
     const siteUrl = Deno.env.get('SITE_URL') || 'https://primoboostai.in';
     const blogPostUrl = `${siteUrl}/blog/${emailData.slug}`;
@@ -271,11 +272,15 @@ Deno.serve(async (req: Request) => {
         const subject = `📝 New Blog Post: ${emailData.title}`;
 
         const result = await emailService.sendEmail({
+          kind: 'bulk', list: 'marketing', userId: user.id,
+          key: `blog:${emailData.slug}:${user.id}`,
           to: user.email!,
           subject: subject,
           html: emailHtml,
         });
 
+        if (result.stop) { stopped = result.reason; break; }
+        if (result.duplicate) continue;
         if (result.success) {
           sentCount++;
           await logEmailSend(
@@ -310,6 +315,7 @@ Deno.serve(async (req: Request) => {
         message: `Blog post notifications sent successfully`,
         sentCount: sentCount,
         failedCount: failedCount,
+        stopped,
         totalUsers: usersWithPreferences.length,
         blogPostUrl: blogPostUrl
       }),

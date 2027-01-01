@@ -432,12 +432,13 @@ export async function sendPurchaseConfirmationEmail(params: {
 
   const emailService = new EmailService();
   const result = await emailService.sendEmail({
+    key: `purchase:${transactionId}`,
     to: recipient.email,
     subject,
     html: emailHtml,
   });
 
-  await logEmailSend(
+  if (!result.duplicate) await logEmailSend(
     supabase,
     userId,
     'purchase_confirmation',

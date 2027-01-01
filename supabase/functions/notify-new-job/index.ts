@@ -93,6 +93,7 @@ Deno.serve(async (req: Request) => {
     const emailSubject = `New: ${job.role_title} at ${job.company_name}`;
 
     let notified = 0;
+    let stopped: string | undefined;
     const errors: string[] = [];
 
     for (const sub of subs) {
@@ -153,7 +154,12 @@ Deno.serve(async (req: Request) => {
         const plainText = `New ${job.domain} job: ${job.role_title} at ${job.company_name}\n${metaLine}${salaryText ? ' | ' + salaryText : ''}\nApply: ${job.application_link}\nDetails: ${siteUrl}/jobs/${job.id}`;
 
         const emailService = new EmailService();
-        const result = await emailService.sendEmail({ to: recipientEmail, subject: emailSubject, html: emailHtml, text: plainText });
+        const result = await emailService.sendEmail({
+          kind: 'bulk', list: 'job_alerts', userId: sub.user_id, key: `newjob:${job.id}:${sub.user_id}`,
+          to: recipientEmail, subject: emailSubject, html: emailHtml, text: plainText,
+        });
+        if (result.stop) { stopped = result.reason; break; }
+        if (result.duplicate) continue;
 
         await supabase.from('email_logs').insert({
           user_id: sub.user_id,
@@ -166,10 +172,11 @@ Deno.serve(async (req: Request) => {
           sent_at: result.success ? new Date().toISOString() : null,
         });
 
-        await supabase.rpc('log_notification_send', {
+        // Only a mail that went out counts: a logged job is left out of their digest.
+        if (result.success) await supabase.rpc('log_notification_send', {
           p_user_id: sub.user_id,
           p_job_id: job.id,
-          p_email_status: result.success ? 'sent' : 'failed',
+          p_email_status: 'sent',
           p_notification_type: 'immediate',
         });
 
@@ -180,7 +187,7 @@ Deno.serve(async (req: Request) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, notified, eligible: subs.length, errors: errors.length ? errors : undefined }),
+      JSON.stringify({ success: true, notified, eligible: subs.length, stopped, errors: errors.length ? errors : undefined }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {

@@ -149,20 +149,26 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
     const siteUrl = Deno.env.get('SITE_URL') || 'https://primoboostai.in';
 
+    // The booking must be theirs and cancelled: it also puts a mail in our own inbox.
+    const { data: booking } = await supabase.from('session_bookings')
+      .select('status').eq('id', emailData.bookingId).eq('user_id', user.id).maybeSingle();
+    if (booking?.status !== 'cancelled') return denied("Booking not found.", 403, corsHeaders);
+
     const emailService = new EmailService();
 
     const clientSubject = `Session Cancelled: ${emailData.serviceTitle} on ${emailData.bookingDate}`;
     const clientHtml = buildClientCancellationHtml(emailData, siteUrl);
 
     const clientResult = await emailService.sendEmail({
+      key: `cancellation:${emailData.bookingId}:client`,
       to: emailData.recipientEmail,
       subject: clientSubject,
       html: clientHtml,
     });
 
-    await logEmailSend(
+    if (!clientResult.duplicate) await logEmailSend(
       supabase,
-      emailData.bookingId,
+      user.id,
       'session_cancellation',
       emailData.recipientEmail,
       clientSubject,
@@ -175,14 +181,16 @@ Deno.serve(async (req: Request) => {
     const mentorHtml = buildMentorCancellationHtml(emailData);
 
     const mentorResult = await emailService.sendEmail({
+      kind: 'internal',
+      key: `cancellation:${emailData.bookingId}:mentor`,
       to: mentorEmail,
       subject: mentorSubject,
       html: mentorHtml,
     });
 
-    await logEmailSend(
+    if (!mentorResult.duplicate) await logEmailSend(
       supabase,
-      emailData.bookingId,
+      user.id,
       'session_cancellation_mentor',
       mentorEmail,
       mentorSubject,

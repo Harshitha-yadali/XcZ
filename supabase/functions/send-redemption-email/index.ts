@@ -180,6 +180,8 @@ Deno.serve(async (req) => {
     const subject = `New Redemption Request - ₹${amount.toFixed(2)} - ${userProfile.full_name}`;
 
     const emailResult = await emailService.sendEmail({
+      kind: 'internal',
+      key: `redemption:${transaction.id}`,
       to: adminEmail,
       subject: subject,
       html: emailHtml,

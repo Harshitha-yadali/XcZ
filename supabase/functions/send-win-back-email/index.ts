@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { EmailService } from '../_shared/emailService.ts';
+import { istDate } from '../_shared/mailPolicy.ts';
 import { denyUnlessServiceOrAdmin } from "../_shared/auth.ts";
 
 const corsHeaders = {
@@ -15,6 +16,8 @@ interface WinBackRequest {
   recipientName: string;
   overallScore: number;
   jobTitle?: string;
+  /** How many they have had; the same number is never sent twice. */
+  sequence?: number;
 }
 
 function getFirstName(fullName: string): string {
@@ -111,6 +114,8 @@ You're receiving this because you checked a resume score on PrimoBoost AI.
 
     const emailService = new EmailService();
     const result = await emailService.sendEmail({
+      kind: 'bulk', list: 'marketing', userId: emailData.userId,
+      key: `winback:${emailData.userId}:${emailData.sequence ?? istDate()}`,
       to: emailData.recipientEmail,
       subject: emailSubject,
       html: emailHtml,
@@ -125,7 +130,7 @@ You're receiving this because you checked a resume score on PrimoBoost AI.
     // 'welcome' | 'job_digest' | 'notification' | 'other' — 'win_back' is not a
     // valid value, so the sub-type is tracked in metadata.category instead and
     // filtered on in JS by process-win-back-emails (see there for why).
-    await supabase.from('email_logs').insert({
+    if (!result.duplicate) await supabase.from('email_logs').insert({
       user_id: emailData.userId,
       recipient_email: emailData.recipientEmail,
       email_type: 'notification',
@@ -137,8 +142,8 @@ You're receiving this because you checked a resume score on PrimoBoost AI.
     });
 
     return new Response(
-      JSON.stringify({ success: result.success, messageId: result.messageId }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      JSON.stringify(result),
+      { status: result.success ? 200 : 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
     console.error('Error sending win-back email:', error);
