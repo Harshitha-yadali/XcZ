@@ -171,7 +171,7 @@ export const SessionLandingPage: React.FC<SessionLandingPageProps> = ({ onShowAu
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/60 text-slate-300 text-sm">
                   <Gift className="w-4 h-4 text-amber-400" />
-                  <span>+{service.bonus_credits} JD Credits + {SESSION_SCORE_CHECK_BONUS} Score Checks</span>
+                  <span>{service.bonus_credits > 0 && `+${service.bonus_credits} JD Credits `}+{SESSION_SCORE_CHECK_BONUS} Score Checks</span>
                 </div>
               </div>
             </div>

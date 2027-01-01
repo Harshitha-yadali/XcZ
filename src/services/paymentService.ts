@@ -1178,23 +1178,6 @@ class PaymentService {
     return { couponApplied: null, discountAmount: 0, finalAmount: 0, error: 'Authentication required for coupon validation', isValid: false, message: 'Authentication required for coupon validation' };
   }
 
-  private async cancelPendingTransaction(transactionId: string, accessToken: string): Promise<void> {
-    try {
-      const response = await fetchWithSupabaseFallback(getSupabaseEdgeFunctionUrl('cancel-payment-transaction'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ transactionId }),
-      });
-
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        console.error('PaymentService: Failed to cancel pending transaction:', result.error || response.statusText);
-      }
-    } catch (error: any) {
-      console.error('PaymentService: Error cancelling pending transaction:', error.message);
-    }
-  }
-
   // ---------- Payment / free subscription flows ----------
   async processPayment(
     paymentData: { planId: string; amount: number; currency: string },
@@ -1289,8 +1272,8 @@ class PaymentService {
               track('payment_failed', { plan: paymentData.planId, reason: 'cancelled' });
               forgetPayment(transactionId);
               announceLeft({ plan: paymentData.planId, amount: rupees });
-              // Do not make the buyer wait for our own bookkeeping.
-              void this.cancelPendingTransaction(transactionId, verifiedAccessToken);
+              // The order stays pending on purpose: a UPI payment can still land after
+              // closing, and the webhook only gives credits to a pending order.
               resolve({ success: false, cancelled: true, error: 'Payment cancelled by user.' });
             },
           },

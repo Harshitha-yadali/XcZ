@@ -467,32 +467,6 @@ class SessionBookingService {
     };
   }
 
-  async grantSessionBookingCredits(
-    bookingId: string
-  ): Promise<{ success: boolean; scoreCheckCredits: number; alreadyGranted?: boolean; error?: string }> {
-    const { data, error } = await supabase.functions.invoke('grant-session-booking-credits', {
-      body: { bookingId },
-    });
-
-    if (error || !data?.success) {
-      console.error(
-        'SessionBookingService: Error granting session booking credits:',
-        error?.message || data?.error || 'Unknown error'
-      );
-      return {
-        success: false,
-        scoreCheckCredits: 0,
-        error: data?.error || error?.message || 'Failed to grant session booking credits.',
-      };
-    }
-
-    return {
-      success: true,
-      scoreCheckCredits: Number(data.scoreCheckCredits || 0),
-      alreadyGranted: Boolean(data.alreadyGranted),
-    };
-  }
-
   async cancelBooking(bookingId: string, reason?: string): Promise<{ success: boolean; error?: string }> {
     const { data: booking, error: fetchErr } = await supabase
       .from('session_bookings')
@@ -534,55 +508,6 @@ class SessionBookingService {
     }
 
     return { success: true };
-  }
-
-  async createPaymentTransaction(
-    userId: string,
-    serviceId: string,
-    amount: number
-  ): Promise<string | null> {
-    const { data, error } = await supabase
-      .from('payment_transactions')
-      .insert({
-        user_id: userId,
-        status: 'pending',
-        amount: amount,
-        currency: 'INR',
-        final_amount: amount,
-        purchase_type: 'session_booking',
-        plan_id: null,
-        metadata: { service_id: serviceId },
-      })
-      .select('id')
-      .single();
-
-    if (error) {
-      console.error('SessionBookingService: Error creating payment:', error.message);
-      return null;
-    }
-    return data.id;
-  }
-
-  async updatePaymentTransaction(
-    transactionId: string,
-    paymentId: string,
-    orderId: string,
-    status: string
-  ): Promise<boolean> {
-    const { error } = await supabase
-      .from('payment_transactions')
-      .update({
-        payment_id: paymentId,
-        order_id: orderId,
-        status: status,
-      })
-      .eq('id', transactionId);
-
-    if (error) {
-      console.error('SessionBookingService: Error updating payment:', error.message);
-      return false;
-    }
-    return true;
   }
 
   getSlotLabel(timeSlot: string): string {
